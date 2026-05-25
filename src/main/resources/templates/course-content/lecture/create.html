@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Добавление лекции</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/course-content/lectures(subjectId=${lectureDto.subjectId})}"
+           class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к списку лекций
+        </a>
+        <h2 class="fw-bold mt-2">Новая лекция</h2>
+    </div>
+
+    <hr/>
+
+    <div class="row">
+        <div class="col-lg-8">
+
+            <div class="mb-4 p-3 bg-white border rounded shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <label class="form-label fw-bold text-dark m-0"><i class="bi bi-folder2-open me-2"></i>Файлы
+                        материалов</label>
+                    <button type="button" class="btn btn-sm btn-primary" id="customAddFileBtn">
+                        <i class="bi bi-plus-lg"></i> Добавить файл
+                    </button>
+                </div>
+
+                <ul class="list-group mb-0" id="unifiedFileList">
+                    <li id="emptyState" class="list-group-item text-center text-muted border-dashed py-4">
+                        <i class="bi bi-file-earmark-x fs-4 opacity-50 d-block mb-1"></i>
+                        Нет прикрепленных файлов
+                    </li>
+                </ul>
+            </div>
+
+            <form th:action="@{/course-content/lecture/create}" th:object="${lectureDto}" method="post"
+                  enctype="multipart/form-data" id="mainCreateForm">
+                <input type="hidden" th:field="*{subjectId}"/>
+
+                <input type="file" th:field="*{newFiles}" id="hiddenFileInput" multiple style="display: none;"
+                       accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip,.rar,.xls,.xlsx"/>
+
+                <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger">
+                    <ul class="mb-0">
+                        <li th:each="err : ${#fields.allErrors()}" th:text="${err}"></li>
+                    </ul>
+                </div>
+
+                <div class="mb-3">
+                    <label th:for="title" class="form-label fw-bold">Название лекции</label>
+                    <input th:field="*{title}" class="form-control form-control-lg"
+                           placeholder="Например: Введение в тему" required/>
+                </div>
+
+                <h5 class="mt-4 mb-3 border-bottom pb-2 text-muted">Статус публикации</h5>
+
+                <div class="alert alert-info border-0 shadow-sm d-flex align-items-center mb-4 py-3">
+                    <i class="bi bi-info-circle-fill text-info fs-3 me-3"></i>
+                    <div class="small">
+                        Лекция будет создана со статусом <strong>Скрыто</strong>.<br/>
+                        Вы сможете опубликовать её в панели управления после проверки материалов.
+                    </div>
+                </div>
+
+                <div class="d-flex mt-4 border-top pt-3">
+                    <button type="submit" class="btn btn-success px-4 me-2">Сохранить лекцию</button>
+                    <a th:href="@{/course-content/lectures(subjectId=${lectureDto.subjectId})}"
+                       class="btn btn-secondary">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const addBtn = document.getElementById('customAddFileBtn');
+            const hiddenInput = document.getElementById('hiddenFileInput');
+            const fileList = document.getElementById('unifiedFileList');
+            const emptyState = document.getElementById('emptyState');
+
+            const dt = new DataTransfer();
+
+            addBtn.addEventListener('click', () => hiddenInput.click());
+
+            hiddenInput.addEventListener('change', function() {
+                for (let i = 0; i < this.files.length; i++) {
+                    dt.items.add(this.files[i]);
+                }
+                updateUI();
+            });
+
+            function updateUI() {
+                hiddenInput.files = dt.files;
+                document.querySelectorAll('.new-file-item').forEach(el => el.remove());
+
+                if (dt.files.length > 0) {
+                    emptyState.style.display = 'none';
+                } else {
+                    emptyState.style.display = 'block';
+                }
+
+                Array.from(dt.files).forEach((file, index) => {
+                    const name = file.name.toLowerCase();
+                    const isOutdated = name.endsWith('.doc') || name.endsWith('.ppt') || name.endsWith('.xls');
+
+                    const li = document.createElement('li');
+                    li.className = 'list-group-item d-flex justify-content-between align-items-center new-file-item bg-light';
+
+                    const nameDiv = document.createElement('div');
+                    nameDiv.className = 'text-truncate me-3';
+
+                    let innerHtml = `<i class="bi bi-paperclip text-primary me-2"></i> <span class="fw-medium text-dark">${file.name}</span>`;
+
+                    if (isOutdated) {
+                        innerHtml += ` <small class="text-danger ms-2"><i class="bi bi-exclamation-triangle"></i> Устаревший формат</small>`;
+                    }
+
+                    nameDiv.innerHTML = innerHtml;
+
+                    const actionsDiv = document.createElement('div');
+                    actionsDiv.className = 'd-flex gap-2';
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'btn btn-sm btn-outline-danger border-0';
+                    delBtn.innerHTML = '<i class="bi bi-trash fs-5"></i>';
+                    delBtn.title = 'Удалить файл';
+                    delBtn.onclick = function() { removeNewFile(index); };
+
+                    actionsDiv.appendChild(delBtn);
+
+                    li.appendChild(nameDiv);
+                    li.appendChild(actionsDiv);
+                    fileList.appendChild(li);
+                });
+            }
+
+            function removeNewFile(indexToRemove) {
+                const newDt = new DataTransfer();
+                Array.from(dt.files).forEach((file, index) => {
+                    if (index !== indexToRemove) newDt.items.add(file);
+                });
+                dt.items.clear();
+                Array.from(newDt.files).forEach(f => dt.items.add(f));
+                updateUI();
+            }
+        });
+    </script>
+</div>
+</body>
+</html>

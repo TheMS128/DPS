@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Редактирование вопроса</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/course-content/test/questions(testId=${questionDto.testId})}"
+           class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к вопросам теста
+        </a>
+        <h2 class="fw-bold mt-2">Редактирование вопроса</h2>
+    </div>
+
+    <hr/>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <form th:action="@{/course-content/test/question-edit}" th:object="${questionDto}" method="post"
+                  id="questionForm">
+                <input type="hidden" th:field="*{id}"/>
+                <input type="hidden" th:field="*{testId}"/>
+                <input type="hidden" th:field="*{subjectId}"/>
+
+                <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger">
+                    <ul>
+                        <li th:each="err : ${#fields.allErrors()}" th:text="${err}"></li>
+                    </ul>
+                </div>
+
+                <div class="mb-3">
+                    <label th:for="text" class="form-label fw-bold">Текст вопроса</label>
+                    <textarea th:field="*{text}" class="form-control" rows="3" required></textarea>
+                    <span th:if="${#fields.hasErrors('text')}" th:errors="*{text}" class="text-danger"></span>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label th:for="type" class="form-label">Тип вопроса</label>
+                        <select th:field="*{type}" class="form-select" id="questionType">
+                            <option value="SINGLE">Один правильный ответ</option>
+                            <option value="MULTIPLE">Несколько правильных ответов</option>
+                            <option value="OPEN">Открытый вопрос (ИИ-проверка)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label th:for="points" class="form-label">Баллы</label>
+                        <input th:field="*{points}" class="form-control" type="number" min="1"/>
+                    </div>
+                </div>
+
+                <div id="referenceAnswerBlock" style="display: none;" class="mb-4 bg-light p-3 rounded border">
+                    <label class="form-label fw-bold text-primary"><i class="bi bi-robot"></i> Эталонный ответ для
+                        ИИ-проверки</label>
+                    <textarea th:field="*{referenceAnswer}" class="form-control" rows="4"
+                              placeholder="Введите ключевые понятия..."></textarea>
+                    <div class="form-text text-muted mt-2">Система сравнит смысл ответа студента с этим эталоном.
+                        Варианты ниже будут проигнорированы.
+                    </div>
+                </div>
+
+                <div id="answersBlock">
+                    <h5 class="mt-4 mb-3 border-bottom pb-2 text-muted">Варианты ответов</h5>
+                    <div id="answersContainer">
+                        <div th:each="answer, stat : *{answers}" class="input-group mb-2 answer-row">
+                            <div class="input-group-text bg-white">
+                                <input type="checkbox" class="form-check-input mt-0 correct-checkbox"
+                                       th:name="|answers[${stat.index}].correct|"
+                                       value="true"
+                                       th:checked="${answer.correct}"
+                                       title="Отметить как правильный">
+                                <input type="hidden" th:name="|_answers[${stat.index}].correct|" value="on"/>
+                            </div>
+                            <input type="text" th:name="|answers[${stat.index}].text|" class="form-control option-text"
+                                   th:value="${answer.text}"/>
+                            <button type="button" class="btn btn-outline-danger remove-answer" title="Удалить вариант">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-primary mb-4 mt-2" id="addAnswerBtn">
+                        <i class="bi bi-plus-lg"></i> Добавить вариант
+                    </button>
+                </div>
+
+                <div class="d-flex mt-4 border-top pt-3">
+                    <button type="submit" class="btn btn-primary px-4 me-2">Сохранить изменения</button>
+                    <a th:href="@{/course-content/test/questions(testId=${questionDto.testId})}"
+                       class="btn btn-secondary">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const container = document.getElementById('answersContainer');
+            const addBtn = document.getElementById('addAnswerBtn');
+            const typeSelect = document.getElementById('questionType');
+            const refBlock = document.getElementById('referenceAnswerBlock');
+            const ansBlock = document.getElementById('answersBlock');
+
+            function toggleBlocks() {
+                if (typeSelect.value === 'OPEN') {
+                    refBlock.style.display = 'block';
+                    ansBlock.style.display = 'none';
+                    container.querySelectorAll('.option-text').forEach(input => input.removeAttribute('required'));
+                } else {
+                    refBlock.style.display = 'none';
+                    ansBlock.style.display = 'block';
+                    container.querySelectorAll('.option-text').forEach(input => input.setAttribute('required', 'required'));
+                }
+            }
+            typeSelect.addEventListener('change', toggleBlocks);
+            toggleBlocks();
+
+            container.addEventListener('change', function(e) {
+                if (e.target.classList.contains('correct-checkbox') && typeSelect.value === 'SINGLE' && e.target.checked) {
+                    const checkboxes = container.querySelectorAll('.correct-checkbox');
+                    checkboxes.forEach(cb => {
+                        if (cb !== e.target) cb.checked = false;
+                    });
+                }
+            });
+
+            addBtn.addEventListener('click', function () {
+                const count = container.querySelectorAll('.answer-row').length;
+                const div = document.createElement('div');
+                div.className = 'input-group mb-2 answer-row';
+                div.innerHTML = `
+                    <div class="input-group-text bg-white">
+                        <input class="form-check-input mt-0 correct-checkbox" type="checkbox" name="answers[${count}].correct" value="true" title="Отметить как правильный">
+                        <input type="hidden" name="_answers[${count}].correct" value="on" />
+                    </div>
+                    <input type="text" name="answers[${count}].text" class="form-control option-text" placeholder="Новый вариант" required />
+                    <button type="button" class="btn btn-outline-danger remove-answer" title="Удалить вариант">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                `;
+                container.appendChild(div);
+                updateRemoveButtons();
+            });
+
+            container.addEventListener('click', function (e) {
+                if (e.target.closest('.remove-answer')) {
+                    e.target.closest('.answer-row').remove();
+                    reindexAnswers();
+                    updateRemoveButtons();
+                }
+            });
+
+            function updateRemoveButtons() {
+                const rows = container.querySelectorAll('.answer-row');
+                rows.forEach(row => {
+                    const btn = row.querySelector('.remove-answer');
+                    if(btn) btn.disabled = rows.length <= 2;
+                });
+            }
+
+            function reindexAnswers() {
+                container.querySelectorAll('.answer-row').forEach((row, index) => {
+                    const textInput = row.querySelector('input[type="text"]');
+                    const checkbox = row.querySelector('input[type="checkbox"]');
+                    const hidden = row.querySelector('input[type="hidden"]');
+                    if(textInput) textInput.name = `answers[${index}].text`;
+                    if(checkbox) checkbox.name = `answers[${index}].correct`;
+                    if(hidden) hidden.name = `_answers[${index}].correct`;
+                });
+            }
+            updateRemoveButtons();
+        });
+    </script>
+</div>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8"/>
+    <title>Практика</title>
+    <script src="js/mock-layout.js"></script>
+</head>
+<body>
+<div class="container py-4">
+
+    <div class="mb-3">
+        <a href="manage-subject-content.html" th:href="@{/subjects/{id}(id=${subjectId})}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад в меню предмета
+        </a>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">Практические работы</h2>
+        <a href="#" class="btn btn-success"><i class="bi bi-plus-lg"></i> Добавить работу</a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle border bg-white">
+            <thead class="table-light">
+            <tr>
+                <th style="width: 40%">Тема задания</th>
+                <th>Дедлайн</th>
+                <th>Баллы</th>
+                <th>Статистика</th>
+                <th class="text-end">Действия</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td>
+                    <a href="check.html" class="fw-bold text-decoration-none d-block text-dark">Лабораторная №1. Основы Java</a>
+                    <small class="text-muted text-truncate" style="max-width: 300px;">Консольное приложение...</small>
+                </td>
+                <td>
+                    <span class="text-danger fw-bold"><i class="bi bi-calendar-event"></i> 20.10</span>
+                </td>
+                <td><span class="badge bg-light text-dark border">10 б.</span></td>
+                <td>
+                    <div class="d-flex align-items-center">
+                        <div class="progress flex-grow-1 me-2" style="height: 6px; width: 80px;">
+                            <div class="progress-bar bg-success" style="width: 50%"></div>
+                        </div>
+                        <small class="text-muted">15/30</small>
+                    </div>
+                </td>
+                <td class="text-end">
+                    <a href="check.html" class="btn btn-sm btn-primary" title="Проверить работы">
+                        <i class="bi bi-check2-circle"></i> Проверка
+                    </a>
+                    <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>
+
+            <tr>
+                <td>
+                    <a href="#" class="fw-bold text-decoration-none d-block text-dark">Лабораторная №2. ООП</a>
+                </td>
+                <td>
+                    <span class="text-dark"><i class="bi bi-calendar-event"></i> 01.11</span>
+                </td>
+                <td><span class="badge bg-light text-dark border">15 б.</span></td>
+                <td>
+                    <div class="d-flex align-items-center">
+                        <div class="progress flex-grow-1 me-2" style="height: 6px; width: 80px;">
+                            <div class="progress-bar" style="width: 0%"></div>
+                        </div>
+                        <small class="text-muted">0/30</small>
+                    </div>
+                </td>
+                <td class="text-end">
+                    <a href="#" class="btn btn-sm btn-primary disabled"><i class="bi bi-check2-circle"></i> Проверка</a>
+                    <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

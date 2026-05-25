@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8"/>
+    <title>Журнал посещаемости</title>
+    <script src="js/mock-layout.js"></script>
+    <style>
+        .sticky-col { position: sticky; left: 0; background-color: #fff; z-index: 10; border-right: 1px solid #dee2e6; }
+        .cursor-pointer { cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="container-fluid py-4">
+    <div class="mb-4">
+        <a href="manage-subject-content.html" th:href="@{/subjects/1}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к предмету
+        </a>
+    </div>
+
+    <h2 class="fw-bold mb-4">Журнал посещаемости: <span class="text-primary" th:text="${groupName}">ИВТ-41</span></h2>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="btn-group">
+                    <button class="btn btn-outline-secondary active">Сентябрь</button>
+                    <button class="btn btn-outline-secondary">Октябрь</button>
+                    <button class="btn btn-outline-secondary">Ноябрь</button>
+                </div>
+                <div>
+                    <span class="badge bg-success me-2">П</span> Присутствовал
+                    <span class="badge bg-danger me-2">Н</span> Не был
+                    <span class="badge bg-warning text-dark">О</span> Опоздал
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover mb-0 text-center align-middle" style="min-width: 1000px;">
+                <thead class="table-light">
+                <tr>
+                    <th class="text-start sticky-col" style="width: 250px; z-index: 11 !important;">Студент</th>
+                    <th style="width: 60px;">01.09<br><small class="text-muted">Лек</small></th>
+                    <th style="width: 60px;">05.09<br><small class="text-muted">Прак</small></th>
+                    <th style="width: 60px;">12.09<br><small class="text-muted">Лек</small></th>
+                    <th>Итог %</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td class="text-start sticky-col">
+                        <strong>Иванов Иван</strong>
+                    </td>
+                    <td class="bg-success bg-opacity-25 text-success cursor-pointer"><i class="bi bi-check-lg"></i></td>
+                    <td class="bg-danger bg-opacity-25 text-danger cursor-pointer">Н</td>
+                    <td class="bg-warning bg-opacity-25 text-dark cursor-pointer">О</td>
+                    <td class="fw-bold text-warning">66%</td>
+                </tr>
+                <tr>
+                    <td class="text-start sticky-col">
+                        <strong>Петров Петр</strong>
+                    </td>
+                    <td class="bg-success bg-opacity-25 text-success cursor-pointer"><i class="bi bi-check-lg"></i></td>
+                    <td class="bg-success bg-opacity-25 text-success cursor-pointer"><i class="bi bi-check-lg"></i></td>
+                    <td class="bg-success bg-opacity-25 text-success cursor-pointer"><i class="bi bi-check-lg"></i></td>
+                    <td class="fw-bold text-success">100%</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer text-muted small">
+            Кликните по ячейке, чтобы изменить статус (в макете не сохраняется).
+        </div>
+    </div>
+</div>
+</body>
+</html>

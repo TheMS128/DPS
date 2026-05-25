@@ -1,0 +1,44 @@
+package com.project.dto.course.tests;
+
+import com.project.models.enums.QuestionType;
+import lombok.Data;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * DTO вопроса, адаптированный для отображения в интерфейсе тестирования.
+ * <p>
+ * Передает студенту только необходимую для ответа информацию,
+ * скрывая внутренние механизмы проверки.
+ *
+ * @author Anonymous
+ * @version 1.0
+ */
+@Data
+public class QuestionTakeDto {
+
+    /**
+     * Идентификатор вопроса.
+     */
+    private Long questionId;
+
+    /**
+     * Текст вопроса.
+     */
+    private String text;
+
+    /**
+     * Тип вопроса для выбора корректного UI-компонента (радиокнопки/чекбоксы).
+     */
+    private QuestionType type;
+
+    /**
+     * Потенциальная ценность вопроса в баллах.
+     */
+    private int points;
+
+    /**
+     * Доступные варианты ответов.
+     */
+    private List<AnswerOptionTakeDto> options = new ArrayList<>();
+}

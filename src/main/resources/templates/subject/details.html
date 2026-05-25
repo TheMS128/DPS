@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Детали курса</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+
+    <div th:if="${errorMessage != null}" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i> <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${successMessage != null}" class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i> <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <div class="mb-3">
+        <a th:href="@{/subjects}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к списку курсов
+        </a>
+    </div>
+
+    <div class="mb-4">
+        <h1 class="fw-bold display-6">
+            <span th:text="${subject.title}">Название предмета</span>
+            <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary fs-6 align-middle ms-2"
+                  th:text="${subject.subjectType?.name() == 'COURSE_PROJECT' ? 'Курсовой проект' : (subject.subjectType?.name() == 'PRACTICE' ? 'Практика' : (subject.subjectType?.name() == 'DIPLOMA' ? 'ВКР/Диплом' : 'Стандартная'))}">
+            </span>
+            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary fs-6 align-middle ms-2"
+                  th:text="${subject.assessmentType?.name() == 'EXAM' ? 'Экзамен' : (subject.assessmentType?.name() == 'DIFF_CREDIT' ? 'Диф. зачет' : 'Зачет')}">
+            </span>
+        </h1>
+        <p class="text-muted lead fs-6" th:text="${subject.description}">Описание</p>
+    </div>
+
+    <div th:if="${isStudent and gradeInfo != null}" class="mb-4">
+        <div class="card border-0 shadow-sm transition-all"
+             th:classappend="${gradeInfo.finalGrade != null} ? 'bg-success bg-opacity-10 border-start border-success border-5' : 'bg-primary bg-opacity-10 border-start border-primary border-5'">
+            <div class="card-body d-flex flex-column flex-md-row align-items-md-center justify-content-between p-4">
+                <div class="mb-3 mb-md-0">
+                    <h4 class="fw-bold mb-2"
+                        th:classappend="${gradeInfo.finalGrade != null} ? 'text-success' : 'text-primary'">
+                        <i class="bi"
+                           th:classappend="${gradeInfo.finalGrade != null} ? 'bi-trophy-fill' : 'bi-bar-chart-fill'"></i>
+                        Ваша успеваемость
+                    </h4>
+                    <p class="text-muted mb-0 small" th:if="${!gradeInfo.isAllMandatoryLabsSubmitted}">
+                        <i class="bi bi-info-circle"></i> Сдайте все обязательные практические работы, чтобы получить
+                        итоговую оценку.
+                    </p>
+                    <p class="text-success fw-bold mb-0 small" th:if="${gradeInfo.isAllMandatoryLabsSubmitted}">
+                        <i class="bi bi-check-circle-fill"></i> Все обязательные работы сданы! Курс успешно завершен.
+                    </p>
+                </div>
+                <div class="text-md-end text-start">
+                    <div class="fs-5 text-muted mb-1">
+                        Текущий балл: <span class="fw-bold text-dark fs-2"
+                                            th:text="${#numbers.formatDecimal(gradeInfo.currentScore, 1, 1)}">0.0</span>
+                        <span class="fs-4">/ 100</span>
+                    </div>
+                    <div th:if="${gradeInfo.finalGrade != null}"
+                         class="badge fs-5 p-2 px-3 shadow-sm mt-1"
+                         th:classappend="${
+                             gradeInfo.finalGrade.contains('Отлично') or gradeInfo.finalGrade.contains('Зачтено') ? 'bg-success' :
+                             (gradeInfo.finalGrade.contains('Хорошо') ? 'bg-info text-dark' :
+                             (gradeInfo.finalGrade.contains('Удовлетворительно') ? 'bg-warning text-dark' : 'bg-danger'))
+                         }">
+                        Итог: <span th:text="${gradeInfo.finalGrade}"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow-sm h-100 border-0 bg-light">
+                <div class="card-header bg-white border-0 pt-4 pb-2">
+                    <h4 class="card-title text-primary fw-bold"><i class="bi bi-collection-play"></i> Материалы</h4>
+                </div>
+                <div class="card-body">
+                    <div th:if="${not #lists.isEmpty(subject.lectures)}"
+                         class="list-group list-group-flush bg-transparent">
+
+                        <div th:each="lecture : ${subject.lectures}"
+                             th:if="${lecture.status.name() == 'PUBLISHED' or !isStudent}"
+                             class="list-group-item bg-transparent px-0 border-bottom py-3">
+                            <div class="d-flex align-items-center mb-1">
+                                <div class="fw-bold text-dark" th:text="${lecture.title}">Название лекции</div>
+                                <span th:if="${lecture.status.name() == 'HIDDEN'}" class="badge bg-secondary ms-2"
+                                      style="font-size: 0.65rem;">Скрыто</span>
+                            </div>
+                            <small class="text-muted d-block mb-3"
+                                   th:text="${#temporals.format(lecture.dateAdded, 'd MMMM yyyy')}">Дата</small>
+
+                            <div th:if="${#lists.isEmpty(lecture.attachments)}" class="small text-muted fst-italic">Нет
+                                прикрепленных файлов
+                            </div>
+
+                            <ul class="list-unstyled mb-0">
+                                <li th:each="att : ${lecture.attachments}"
+                                    class="d-flex justify-content-between align-items-center mb-2 bg-white p-2 border rounded shadow-sm">
+                                    <div class="d-flex align-items-center text-truncate pe-2">
+                                        <i class="bi bi-file-earmark-text text-primary me-2 fs-5"></i>
+                                        <span class="small text-truncate"
+                                              th:text="${att.originalFileName}">Файл.pdf</span>
+                                    </div>
+                                    <a th:href="@{/subjects/download-lecture(id=${lecture.id}, fileId=${att.id})}"
+                                       class="btn btn-sm btn-outline-primary py-0 px-2" title="Скачать"><i
+                                            class="bi bi-download"></i></a>
+                                </li>
+                            </ul>
+                        </div>
+
+                    </div>
+                    <div th:if="${#lists.isEmpty(subject.lectures)}" class="text-center py-4 text-muted">
+                        <i class="bi bi-journal-x fs-2 opacity-50"></i>
+                        <p class="mt-2 small">Материалов пока нет.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow-sm h-100 border-0 bg-light">
+                <div class="card-header bg-white border-0 pt-4 pb-2">
+                    <h4 class="card-title text-danger fw-bold"><i class="bi bi-check2-circle"></i> Тестирование</h4>
+                </div>
+                <div class="card-body">
+                    <div th:if="${not #lists.isEmpty(subject.tests)}"
+                         class="list-group list-group-flush bg-transparent">
+
+                        <div th:each="test : ${subject.tests}"
+                             th:if="${test.status.name() == 'PUBLISHED' or !isStudent}"
+                             class="list-group-item bg-transparent px-0 py-3 border-bottom">
+                            <h6 class="mb-1 fw-bold d-flex align-items-center flex-wrap gap-1">
+                                <span th:text="${test.title}"></span>
+                                <span th:if="${test.isMandatory == null or test.isMandatory}"
+                                      class="badge bg-danger bg-opacity-10 text-danger border border-danger fw-normal"
+                                      style="font-size: 0.7rem;">Обязательный</span>
+                                <span th:if="${test.isMandatory != null and !test.isMandatory}"
+                                      class="badge bg-info bg-opacity-10 text-info border border-info fw-normal"
+                                      style="font-size: 0.7rem;">Доп.</span>
+                                <span th:if="${test.status.name() == 'HIDDEN'}" class="badge bg-secondary"
+                                      style="font-size: 0.65rem;">Скрыто</span>
+                            </h6>
+
+                            <div class="small text-muted mt-1 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="me-2"><i class="bi bi-clock"></i> <span
+                                            th:text="${test.timeLimitMinutes != null ? test.timeLimitMinutes + ' мин' : 'Без лимита'}"></span></span>
+                                    <span><i class="bi bi-arrow-repeat"></i> Попыток: <span
+                                            th:text="${test.maxAttempts != null ? test.maxAttempts : '∞'}"></span></span>
+                                </div>
+                                <div th:if="${myTestScores != null and myTestScores[test.id] != null}"
+                                     class="badge bg-success">
+                                    <i class="bi bi-check2-circle"></i> Сдано: <span
+                                        th:text="${#numbers.formatDecimal(myTestScores[test.id], 1, 1)}"></span> б.
+                                </div>
+                            </div>
+                            <a th:href="@{/subjects/start-test(testId=${test.id})}"
+                               class="btn btn-sm btn-outline-danger w-100 mt-2">Открыть тест</a>
+                        </div>
+                    </div>
+                    <div th:if="${#lists.isEmpty(subject.tests)}" class="text-center py-4 text-muted">
+                        <i class="bi bi-clipboard-x fs-2 opacity-50"></i>
+                        <p class="mt-2 small">Тестов пока нет.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow-sm h-100 border-0 bg-light">
+                <div class="card-header bg-white border-0 pt-4 pb-2">
+                    <h4 class="card-title text-info fw-bold"><i class="bi bi-beaker"></i> Практика</h4>
+                </div>
+                <div class="card-body">
+                    <div th:if="${not #lists.isEmpty(subject.labWorks)}"
+                         class="list-group list-group-flush bg-transparent">
+                        <div th:each="lab : ${subject.labWorks}"
+                             class="list-group-item bg-transparent px-0 py-3 border-bottom"
+                             th:with="subm=${mySubmissions != null ? mySubmissions[lab.id] : null}">
+
+                            <h6 class="mb-1 fw-bold">
+                                <span th:text="${lab.title}"></span>
+                                <span th:if="${lab.isMandatory == null or lab.isMandatory}"
+                                      class="badge bg-danger bg-opacity-10 text-danger border border-danger fw-normal ms-1"
+                                      style="font-size: 0.7rem;">Обяз.</span>
+                            </h6>
+
+                            <div class="small text-muted mb-2">
+                                <span th:if="${lab.deadline != null}"><i class="bi bi-calendar-x text-danger"></i> Дедлайн: <span
+                                        th:text="${#temporals.format(lab.deadline, 'dd.MM.yyyy HH:mm')}"></span><br></span>
+                                <span th:unless="${lab.deadline != null}"><i class="bi bi-infinity text-success"></i> Дедлайн: Нет ограничений<br></span>
+                                <i class="bi bi-star text-primary"></i> Макс. балл: <span
+                                    th:text="${lab.maxScore}"></span>
+                            </div>
+
+                            <div th:if="${not #lists.isEmpty(lab.attachments)}"
+                                 class="mb-3 p-2 bg-white border rounded small">
+                                <div class="fw-bold mb-1"><i class="bi bi-paperclip"></i> Методические материалы:</div>
+                                <ul class="list-unstyled mb-0 ps-3">
+                                    <li th:each="att : ${lab.attachments}" class="mb-1">
+                                        <a th:href="@{${att.filePath}}" target="_blank" class="text-decoration-none"
+                                           th:text="${att.originalFileName}"></a>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <div th:if="${subm != null}" class="mb-2 p-2 rounded"
+                                 th:classappend="${subm.score != null ? 'bg-success bg-opacity-10 border border-success' : (subm.isLate ? 'bg-warning bg-opacity-10 border border-warning' : 'bg-primary bg-opacity-10 border border-primary')}">
+                                <div th:if="${subm.score == null}">
+                                    <span th:if="${!subm.isLate}" class="text-primary fw-bold small"><i
+                                            class="bi bi-check-circle"></i> Отправлено на проверку</span>
+                                    <span th:if="${subm.isLate}" class="text-warning fw-bold small"><i
+                                            class="bi bi-exclamation-triangle"></i> Сдано с опозданием</span>
+                                </div>
+                                <div th:if="${subm.score != null}">
+                                    <span class="text-success fw-bold small"><i class="bi bi-check-all"></i> Проверено. Оценка: <span
+                                            th:text="${subm.score}"></span>/<span
+                                            th:text="${lab.maxScore}"></span></span>
+                                    <div th:if="${subm.teacherComment != null and !subm.teacherComment.isEmpty()}"
+                                         class="mt-1 small text-dark fst-italic">«<span
+                                            th:text="${subm.teacherComment}"></span>»
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div th:if="${subm == null}" class="mb-2">
+                                <span class="badge bg-secondary">Не сдано</span>
+                            </div>
+
+                            <form th:if="${subm == null or subm.score == null}" th:action="@{/labs/submit}"
+                                  method="post" enctype="multipart/form-data" class="mt-3 lab-submit-form"
+                                  th:data-lab-id="${lab.id}">
+                                <input type="hidden" name="labId" th:value="${lab.id}"/>
+                                <input type="hidden" name="subjectId" th:value="${subject.id}"/>
+
+                                <div class="mb-3 border rounded p-2 bg-white">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="fw-bold small text-dark"><i class="bi bi-folder2-open me-1"></i>Ваши файлы</span>
+                                        <button type="button" class="btn btn-sm btn-outline-primary add-file-btn">
+                                            <i class="bi bi-plus-lg"></i> Добавить
+                                        </button>
+                                    </div>
+
+                                    <ul class="list-group mb-0 file-list" th:id="'fileList_' + ${lab.id}">
+                                        <li class="list-group-item text-center text-muted border-dashed py-3 empty-state"
+                                            th:id="'emptyState_' + ${lab.id}">
+                                            <i class="bi bi-file-earmark-x fs-5 opacity-50 d-block mb-1"></i>
+                                            <small style="font-size: 0.75rem;">Нет прикрепленных файлов</small>
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                <input type="file" name="files" th:id="'hiddenFileInput_' + ${lab.id}" multiple
+                                       style="display: none;" required/>
+
+                                <button class="btn btn-primary btn-sm w-100 submit-btn" type="submit"
+                                        th:text="${subm == null ? 'Отправить решение' : 'Пересдать работу'}"></button>
+                            </form>
+                        </div>
+                    </div>
+                    <div th:if="${#lists.isEmpty(subject.labWorks)}" class="text-center py-4 text-muted">
+                        <i class="bi bi-beaker fs-2 opacity-50"></i>
+                        <p class="mt-2 small">Лабораторных пока нет.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const labForms = document.querySelectorAll('.lab-submit-form');
+
+            labForms.forEach(form => {
+                const labId = form.getAttribute('data-lab-id');
+                const addBtn = form.querySelector('.add-file-btn');
+                const hiddenInput = form.querySelector('#hiddenFileInput_' + labId);
+                const fileList = form.querySelector('#fileList_' + labId);
+                const emptyState = form.querySelector('#emptyState_' + labId);
+                const submitBtn = form.querySelector('.submit-btn');
+
+                const dt = new DataTransfer();
+
+                addBtn.addEventListener('click', () => hiddenInput.click());
+
+                hiddenInput.addEventListener('change', function() {
+                    for (let i = 0; i < this.files.length; i++) {
+                        dt.items.add(this.files[i]);
+                    }
+                    updateUI();
+                });
+
+                function updateUI() {
+                    hiddenInput.files = dt.files;
+
+                    form.querySelectorAll('.new-file-item').forEach(el => el.remove());
+
+                    if (dt.files.length > 0) {
+                        emptyState.style.display = 'none';
+                    } else {
+                        emptyState.style.display = 'block';
+                    }
+
+                    Array.from(dt.files).forEach((file, index) => {
+                        const li = document.createElement('li');
+                        li.className = 'list-group-item d-flex justify-content-between align-items-center new-file-item bg-light p-2';
+
+                        const nameDiv = document.createElement('div');
+                        nameDiv.className = 'text-truncate me-2 small';
+                        nameDiv.innerHTML = `<i class="bi bi-paperclip text-primary me-1"></i> <span class="fw-medium text-dark">${file.name}</span>`;
+
+                        const actionsDiv = document.createElement('div');
+                        actionsDiv.className = 'd-flex gap-2';
+
+                        const delBtn = document.createElement('button');
+                        delBtn.type = 'button';
+                        delBtn.className = 'btn btn-sm btn-outline-danger border-0 py-0 px-1';
+                        delBtn.innerHTML = '<i class="bi bi-trash"></i>';
+                        delBtn.title = 'Удалить файл';
+                        delBtn.onclick = function() { removeNewFile(index); };
+
+                        actionsDiv.appendChild(delBtn);
+
+                        li.appendChild(nameDiv);
+                        li.appendChild(actionsDiv);
+                        fileList.appendChild(li);
+                    });
+                }
+
+                function removeNewFile(indexToRemove) {
+                    const newDt = new DataTransfer();
+                    Array.from(dt.files).forEach((file, index) => {
+                        if (index !== indexToRemove) newDt.items.add(file);
+                    });
+                    dt.items.clear();
+                    Array.from(newDt.files).forEach(f => dt.items.add(f));
+                    updateUI();
+                }
+
+                form.addEventListener('submit', function(e) {
+                    if (dt.files.length === 0) {
+                        e.preventDefault();
+                        alert('Пожалуйста, добавьте хотя бы один файл перед отправкой.');
+                    }
+                });
+            });
+        });
+    </script>
+</div>
+</body>
+</html>

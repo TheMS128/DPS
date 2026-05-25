@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8"/>
+    <title>Тест</title>
+    <script src="js/mock-layout.js"></script>
+</head>
+<body>
+
+<div class="container py-4">
+    <div class="mb-4">
+        <a href="manage-tests.html" th:href="@{/tests/manage}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к списку
+        </a>
+        <h2 class="fw-bold mt-2" th:text="${test.id == null} ? 'Создать новый тест' : 'Редактирование теста'">Создать новый тест</h2>
+    </div>
+    <hr/>
+
+    <div class="row">
+        <div class="col-md-8">
+            <form action="manage-tests.html" method="post">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Название теста</label>
+                    <input type="text" name="title" class="form-control form-control-lg" placeholder="Например: Итоговое тестирование" required />
+                </div>
+
+                <h5 class="mt-4 mb-3 text-muted border-bottom pb-2">Настройки ограничений</h5>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Лимит времени (мин)</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-stopwatch"></i></span>
+                            <input type="number" name="timeLimit" class="form-control" placeholder="Неогр." min="1" />
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Попытки</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-arrow-repeat"></i></span>
+                            <input type="number" name="maxAttempts" class="form-control" placeholder="Неогр." min="1" />
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Дней на сдачу</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
+                            <input type="number" name="days" class="form-control" placeholder="Неогр." min="1" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4 mt-2 border rounded p-3 bg-light">
+                    <label class="form-label fw-bold mb-2">Статус</label>
+                    <div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="status" value="0" id="statusHidden" checked>
+                            <label class="form-check-label" for="statusHidden"><i class="bi bi-eye-slash text-secondary"></i> Скрыт</label>
+                        </div>
+                        <div class="form-check form-check-inline ms-3">
+                            <input class="form-check-input" type="radio" name="status" value="1" id="statusPublished">
+                            <label class="form-check-label fw-bold text-success" for="statusPublished"><i class="bi bi-check-circle"></i> Опубликован</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-success px-4">Создать</button>
+                    <a href="manage-tests.html" class="btn btn-secondary ms-2">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

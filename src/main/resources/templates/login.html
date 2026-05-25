@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Вход в систему</title>
+</head>
+<body>
+
+<div id="main-content">
+    <div class="row justify-content-center mt-5">
+        <div class="col-md-4">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">Авторизация</h4>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/login}" method="post">
+
+                        <div th:if="${param.error}" class="alert alert-danger small">
+                            Неверный логин или пароль.
+                        </div>
+                        <div th:if="${param.logout}" class="alert alert-success small">
+                            Вы успешно вышли из системы.
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input name="username" type="email" class="form-control" required autofocus />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Пароль</label>
+                            <input name="password" type="password" class="form-control" required />
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Войти</button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

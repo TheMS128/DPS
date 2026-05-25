@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Проверка решений</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+
+    <div th:if="${errorMessage != null}" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i> <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${successMessage != null}" class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i> <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <div class="mb-4">
+        <a href="javascript:history.back()" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад
+        </a>
+        <h2 class="fw-bold mt-2">Сданные работы</h2>
+    </div>
+
+    <table class="table table-hover align-middle table-bordered">
+        <thead class="table-light">
+        <tr>
+            <th class="text-start">Студент</th>
+            <th class="text-center">Группа</th>
+            <th class="text-center">Время сдачи</th>
+            <th class="text-start">Файлы решения</th>
+            <th class="text-center" style="width: 350px;">Оценка</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:if="${#lists.isEmpty(submissions)}">
+            <td colspan="5" class="text-center py-5 text-muted">Пока никто не сдал работу.</td>
+        </tr>
+
+        <tr th:unless="${#lists.isEmpty(submissions)}" th:each="sub : ${submissions}">
+            <td class="text-start fw-bold" th:text="${sub.studentName}"></td>
+            <td class="text-center" th:text="${sub.groupName}"></td>
+
+            <td class="text-center">
+                <span th:text="${#temporals.format(sub.submissionTime, 'dd.MM.yyyy HH:mm')}"></span><br>
+                <span th:if="${sub.isLate}" class="badge bg-warning text-dark border mt-1">Опоздание</span>
+                <span th:if="${!sub.isLate}" class="badge bg-success text-white border mt-1">В срок</span>
+            </td>
+
+            <td class="text-start">
+                <ul class="list-unstyled mb-0">
+                    <li th:each="file : ${sub.files}" class="mb-1">
+                        <a th:href="@{${file.filePath}}" class="btn btn-sm btn-outline-primary" target="_blank">
+                            <i class="bi bi-download"></i> <span th:text="${file.originalFileName}"></span>
+                        </a>
+                    </li>
+                </ul>
+            </td>
+
+            <td class="text-center">
+                <div th:if="${sub.score != null}" class="bg-light p-2 rounded border">
+                    <div class="fw-bold text-success"><i class="bi bi-check-circle"></i> Оценка: <span th:text="${sub.score}"></span></div>
+                    <div class="small text-muted fst-italic mt-1" th:text="${sub.teacherComment}"></div>
+                    <button class="btn btn-sm btn-link text-primary mt-1" type="button" data-bs-toggle="collapse" th:data-bs-target="'#gradeForm' + ${sub.id}">
+                        Изменить оценку
+                    </button>
+                </div>
+
+                <div th:id="'gradeForm' + ${sub.id}" th:class="${sub.score != null ? 'collapse mt-2' : ''}">
+                    <form th:action="@{/labs/grade}" th:object="${gradeDto}" method="post" class="border p-2 bg-white rounded shadow-sm">
+                        <input type="hidden" name="submissionId" th:value="${sub.id}"/>
+                        <input type="hidden" name="labId" th:value="${labId}"/>
+
+                        <div class="input-group input-group-sm mb-2">
+                            <span class="input-group-text fw-bold">Балл</span>
+                            <input type="number" name="score" class="form-control" step="0.1" min="0" th:value="${sub.score}" required>
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" name="teacherComment" class="form-control form-control-sm" placeholder="Комментарий (необязательно)" th:value="${sub.teacherComment}">
+                        </div>
+                        <button type="submit" class="btn btn-success btn-sm w-100">Сохранить</button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

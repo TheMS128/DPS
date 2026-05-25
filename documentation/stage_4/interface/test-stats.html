@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8"/>
+    <title>Результаты</title>
+    <script src="js/mock-layout.js"></script>
+</head>
+<body>
+<div class="container py-4">
+
+    <div class="mb-3">
+        <a href="manage-tests.html" th:href="@{/tests/manage}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к тестам
+        </a>
+    </div>
+
+    <h2 class="fw-bold mb-4">Результаты: <span class="text-primary">Итоговое тестирование</span></h2>
+
+    <table class="table table-hover align-middle table-bordered">
+        <thead class="table-light">
+        <tr>
+            <th>Студент</th>
+            <th class="text-center">Группа</th>
+            <th class="text-center">Попыток</th>
+            <th class="text-center">Лучший балл</th>
+            <th class="text-end">Последняя сдача</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td>Иванов Иван</td>
+            <td class="text-center">ИВТ-41</td>
+            <td class="text-center">1</td>
+            <td class="text-center">
+                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 fs-6">100</span>
+            </td>
+            <td class="text-end text-muted small">20.10.2023 14:30</td>
+        </tr>
+        <tr>
+            <td>Петров Петр</td>
+            <td class="text-center">ИВТ-41</td>
+            <td class="text-center">2</td>
+            <td class="text-center">
+                <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 fs-6">75</span>
+            </td>
+            <td class="text-end text-muted small">21.10.2023 09:15</td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

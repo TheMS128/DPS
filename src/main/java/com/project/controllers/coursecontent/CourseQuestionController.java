@@ -1,0 +1,208 @@
+package com.project.controllers.coursecontent;
+
+import com.project.dto.course.tests.QuestionDto;
+import com.project.services.coursecontent.CourseDashboardService;
+import com.project.services.coursecontent.CourseQuestionService;
+import com.project.services.coursecontent.CourseTestService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/**
+ * Веб-контроллер управления тестовыми вопросами.
+ * <p>
+ * Обеспечивает создание, редактирование и удаление вопросов
+ * и вариантов ответов внутри конкретного теста.
+ *
+ * @author Anonymous
+ * @version 1.0
+ */
+@Slf4j
+@Controller
+@RequestMapping("/course-content")
+@PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+@RequiredArgsConstructor
+public class CourseQuestionController {
+
+    private final CourseQuestionService questionService;
+    private final CourseTestService testService;
+    private final CourseDashboardService dashboardService;
+
+    /**
+     * Отображает страницу управления вопросами внутри выбранного теста.
+     *
+     * @param testId уникальный идентификатор теста.
+     * @param model  объект для передачи данных в представление.
+     * @param auth   объект аутентификации текущего пользователя.
+     * @return имя представления со списком вопросов.
+     */
+    @GetMapping("/test/questions")
+    public String manageQuestions(@RequestParam Long testId, Model model, Authentication auth) {
+        String email = auth.getName();
+        boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+
+        log.info("User [{}] requested questions management view for test ID: {}", email, testId);
+
+        if (!testService.hasAccessByTest(testId, email, isAdmin)) {
+            log.warn("Access denied for user [{}] attempting to view questions for test ID: {}", email, testId);
+            return "redirect:/access-denied";
+        }
+
+        model.addAttribute("test", testService.getTestById(testId));
+        return "course-content/test/questions";
+    }
+
+    /**
+     * Отображает форму создания нового вопроса для теста.
+     *
+     * @param testId уникальный идентификатор теста.
+     * @param model  объект для передачи DTO в представление.
+     * @param auth   объект аутентификации текущего пользователя.
+     * @return имя представления с формой создания вопроса.
+     */
+    @GetMapping("/test/question-create")
+    public String createQuestion(@RequestParam Long testId, Model model, Authentication auth) {
+        String email = auth.getName();
+        boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+
+        log.info("User [{}] requested question creation form for test ID: {}", email, testId);
+
+        if (!testService.hasAccessByTest(testId, email, isAdmin)) {
+            log.warn("Access denied for user [{}] attempting to access question creation form for test ID: {}", email, testId);
+            return "redirect:/access-denied";
+        }
+
+        model.addAttribute("questionDto", questionService.getNewQuestionDto(testId));
+        return "course-content/test/question-create";
+    }
+
+    /**
+     * Обрабатывает запрос на сохранение нового вопроса и его вариантов ответа.
+     *
+     * @param dto    DTO с данными вопроса.
+     * @param result результаты валидации формы и логики ответов.
+     * @param auth   объект аутентификации текущего пользователя.
+     * @return редирект на список вопросов теста.
+     */
+    @PostMapping("/test/question-create")
+    public String createQuestion(@Valid @ModelAttribute("questionDto") QuestionDto dto, BindingResult result, Authentication auth) {
+        String email = auth.getName();
+        boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+
+        log.info("User [{}] initiated question creation for test ID: {}", email, dto.getTestId());
+
+        if (!dashboardService.hasAccessBySubject(dto.getSubjectId(), email, isAdmin)) {
+            log.warn("Access denied for user [{}] attempting to create question for test ID: {}", email, dto.getTestId());
+            return "redirect:/access-denied";
+        }
+
+        List<String> logicErrors = questionService.validateQuestionDto(dto);
+        for (String err : logicErrors) {
+            result.reject("err", err);
+        }
+
+        if (result.hasErrors()) {
+            log.warn("Validation errors occurred during question creation by user [{}]", email);
+            return "course-content/test/question-create";
+        }
+
+        questionService.createQuestion(dto);
+        log.info("User [{}] successfully created question for test ID: {}", email, dto.getTestId());
+
+        return "redirect:/course-content/test/questions?testId=" + dto.getTestId();
+    }
+
+    /**
+     * Отображает форму редактирования существующего вопроса.
+     *
+     * @param id    уникальный идентификатор вопроса.
+     * @param model объект для передачи DTO в представление.
+     * @param auth  объект аутентификации текущего пользователя.
+     * @return имя представления с формой редактирования вопроса.
+     */
+    @GetMapping("/test/question-edit")
+    public String editQuestion(@RequestParam Long id, Model model, Authentication auth) {
+        String email = auth.getName();
+        boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+
+        log.info("User [{}] requested question edit form for question ID: {}", email, id);
+
+        if (!questionService.hasAccessByQuestion(id, email, isAdmin)) {
+            log.warn("Access denied for user [{}] attempting to edit question ID: {}", email, id);
+            return "redirect:/access-denied";
+        }
+
+        model.addAttribute("questionDto", questionService.getQuestionEditDto(id));
+        return "course-content/test/question-edit";
+    }
+
+    /**
+     * Обрабатывает обновление данных вопроса и его вариантов ответа.
+     *
+     * @param dto    DTO с обновленными данными.
+     * @param result результаты валидации формы.
+     * @param auth   объект аутентификации текущего пользователя.
+     * @return редирект на список вопросов теста.
+     */
+    @PostMapping("/test/question-edit")
+    public String editQuestion(@Valid @ModelAttribute("questionDto") QuestionDto dto, BindingResult result, Authentication auth) {
+        String email = auth.getName();
+        boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+
+        log.info("User [{}] initiated question update for question ID: {}", email, dto.getId());
+
+        if (!dashboardService.hasAccessBySubject(dto.getSubjectId(), email, isAdmin)) {
+            log.warn("Access denied for user [{}] attempting to update question ID: {}", email, dto.getId());
+            return "redirect:/access-denied";
+        }
+
+        List<String> logicErrors = questionService.validateQuestionDto(dto);
+        for (String err : logicErrors) {
+            result.reject("err", err);
+        }
+
+        if (result.hasErrors()) {
+            log.warn("Validation errors occurred during question update by user [{}]", email);
+            return "course-content/test/question-edit";
+        }
+
+        questionService.updateQuestion(dto);
+        log.info("User [{}] successfully updated question ID: {}", email, dto.getId());
+
+        return "redirect:/course-content/test/questions?testId=" + dto.getTestId();
+    }
+
+    /**
+     * Удаляет вопрос из теста.
+     *
+     * @param id   уникальный идентификатор вопроса.
+     * @param auth объект аутентификации текущего пользователя.
+     * @return редирект на список вопросов теста.
+     */
+    @PostMapping("/test/question-delete")
+    public String deleteQuestion(@RequestParam Long id, Authentication auth) {
+        String email = auth.getName();
+        boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+
+        log.info("User [{}] initiated deletion of question ID: {}", email, id);
+
+        if (!questionService.hasAccessByQuestion(id, email, isAdmin)) {
+            log.warn("Access denied for user [{}] attempting to delete question ID: {}", email, id);
+            return "redirect:/access-denied";
+        }
+
+        Long testId = questionService.deleteQuestion(id);
+        log.info("User [{}] successfully deleted question ID: {}", email, id);
+
+        return "redirect:/course-content/test/questions?testId=" + testId;
+    }
+}

@@ -1,0 +1,83 @@
+package com.project.services.admin;
+
+import com.project.models.User;
+import com.project.models.enums.Role;
+import com.project.repositories.UserRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * Общий сервис административной панели для работы с пользователями.
+ * <p>
+ * Предоставляет общие методы поиска, проверки уникальности email
+ * и удаления любых пользователей, избегая дублирования кода в других сервисах.
+ *
+ * @author Anonymous
+ * @version 1.0
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class AdminUserService {
+
+    private final UserRepository userRepository;
+
+    /**
+     * Получает список всех пользователей с указанной ролью.
+     *
+     * @param role роль для фильтрации.
+     * @return отсортированный по ФИО список пользователей.
+     */
+    @Transactional(readOnly = true)
+    public List<User> getUsersByRole(Role role) {
+        log.debug("Fetching all users with role: {}", role);
+        return userRepository.findByRoleOrderByFullNameAsc(role);
+    }
+
+    /**
+     * Выполняет поиск пользователей по роли и строке поиска.
+     *
+     * @param role         роль для фильтрации.
+     * @param searchString строка для поиска по ФИО или email.
+     * @return список найденных пользователей.
+     */
+    @Transactional(readOnly = true)
+    public List<User> searchUsersByRole(Role role, String searchString) {
+        if (searchString == null || searchString.isBlank()) {
+            return getUsersByRole(role);
+        }
+        log.info("Searching for users with role {} by string: '{}'", role, searchString);
+        return userRepository.findByRoleAndSearchString(role, searchString.trim().toLowerCase());
+    }
+
+    /**
+     * Проверяет, занят ли указанный email в системе.
+     *
+     * @param email проверяемый адрес электронной почты.
+     * @return true, если email уже зарегистрирован.
+     */
+    @Transactional(readOnly = true)
+    public boolean isEmailTaken(String email) {
+        boolean isTaken = userRepository.existsByEmail(email);
+        if (isTaken) {
+            log.warn("Validation failed: Email '{}' is already taken", email);
+        }
+        return isTaken;
+    }
+
+    /**
+     * Универсальный метод удаления пользователя по ID.
+     *
+     * @param id идентификатор пользователя.
+     */
+    @Transactional
+    public void deleteUser(String id) {
+        log.info("Initiating deletion of user ID: {}", id);
+        userRepository.deleteById(id);
+        log.info("User ID: {} successfully deleted", id);
+    }
+}

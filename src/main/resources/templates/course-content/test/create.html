@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Создать тест</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/course-content/tests(subjectId=${testDto.subjectId})}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к списку тестов
+        </a>
+        <h2 class="fw-bold mt-2">Создать новый тест</h2>
+    </div>
+
+    <hr/>
+
+    <div class="row">
+        <div class="col-md-8">
+            <form th:action="@{/course-content/test/create}" th:object="${testDto}" method="post">
+                <input type="hidden" th:field="*{subjectId}"/>
+                <input type="hidden" th:field="*{status}" value="HIDDEN"/>
+
+                <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger">
+                    <ul>
+                        <li th:each="err : ${#fields.allErrors()}" th:text="${err}"></li>
+                    </ul>
+                </div>
+
+                <div class="mb-3">
+                    <label th:for="title" class="form-label fw-bold">Название теста</label>
+                    <input th:field="*{title}" class="form-control form-control-lg"
+                           placeholder="Например: Итоговое тестирование"/>
+                    <span th:if="${#fields.hasErrors('title')}" th:errors="*{title}" class="text-danger"></span>
+                </div>
+
+                <div class="mb-4 bg-light p-3 rounded border">
+                    <div class="form-check form-switch fs-5">
+                        <input class="form-check-input cursor-pointer" type="checkbox" th:field="*{isMandatory}" id="isMandatorySwitch" role="switch">
+                        <label class="form-check-label fw-bold cursor-pointer" for="isMandatorySwitch">Обязательный тест</label>
+                    </div>
+                    <div class="form-text mt-1 text-muted">
+                        <i class="bi bi-info-circle"></i> Если выключить, тест будет считаться <b>Дополнительным</b> (для самопроверки), и его баллы не будут учитываться в итоговой ведомости.
+                    </div>
+                </div>
+
+                <h5 class="mt-4 mb-3 text-muted border-bottom pb-2">Настройки ограничений</h5>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label th:for="timeLimitMinutes" class="form-label">Лимит времени (мин)</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-stopwatch"></i></span>
+                            <input th:field="*{timeLimitMinutes}" class="form-control" placeholder="Неогр." min="1"/>
+                        </div>
+                        <span th:if="${#fields.hasErrors('timeLimitMinutes')}" th:errors="*{timeLimitMinutes}"
+                              class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label th:for="maxAttempts" class="form-label">Попытки</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-arrow-repeat"></i></span>
+                            <input th:field="*{maxAttempts}" class="form-control" placeholder="Неогр." min="1"/>
+                        </div>
+                        <span th:if="${#fields.hasErrors('maxAttempts')}" th:errors="*{maxAttempts}"
+                              class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label th:for="deadline" class="form-label">Дедлайн сдачи</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
+                            <input type="datetime-local" th:field="*{deadline}" class="form-control" placeholder="Без дедлайна"/>
+                        </div>
+                        <span th:if="${#fields.hasErrors('deadline')}" th:errors="*{deadline}" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="alert alert-light border mt-3 d-flex align-items-center">
+                    <i class="bi bi-info-circle text-primary fs-4 me-3"></i>
+                    <div>
+                        Тест будет создан в статусе <strong>Скрыт</strong>.<br/>
+                        Вы сможете опубликовать его позже, добавив вопросы.
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-success px-4">Создать тест</button>
+                    <a th:href="@{/course-content/tests(subjectId=${testDto.subjectId})}"
+                       class="btn btn-secondary ms-2">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Создать предмет</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/admin/subjects}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к списку предметов
+        </a>
+        <h2 class="fw-bold mt-2">Создать новый предмет</h2>
+    </div>
+
+    <hr/>
+    <div class="row">
+        <div class="col-md-6">
+            <form th:action="@{/admin/subject/create}" th:object="${createSubjectDto}" method="post">
+                <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger">
+                    <ul>
+                        <li th:each="err : ${#fields.allErrors()}" th:text="${err}"></li>
+                    </ul>
+                </div>
+
+                <div class="mb-3">
+                    <label th:for="title" class="form-label fw-bold">Название предмета</label>
+                    <input th:field="*{title}" class="form-control" placeholder="Например: Высшая математика" required/>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label th:for="subjectType" class="form-label fw-bold">Тип дисциплины</label>
+                        <select th:field="*{subjectType}" class="form-select" id="subjectType" required>
+                            <option value="STANDARD">Стандартная</option>
+                            <option value="COURSE_PROJECT">Курсовой проект</option>
+                            <option value="PRACTICE">Практика</option>
+                            <option value="DIPLOMA">ВКР/Диплом</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mt-3 mt-md-0">
+                        <label th:for="assessmentType" class="form-label fw-bold">Форма контроля</label>
+                        <select th:field="*{assessmentType}" class="form-select" id="assessmentType" required>
+                            <option value="CREDIT">Зачет</option>
+                            <option value="DIFF_CREDIT">Дифференцированный зачет</option>
+                            <option value="EXAM" id="examOption">Экзамен</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label th:for="description" class="form-label">Описание</label>
+                    <textarea th:field="*{description}" class="form-control" rows="3"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Преподаватели</label>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center"
+                                type="button" data-bs-toggle="dropdown" aria-expanded="false" id="teachersBtn">
+                            -- Выберите преподавателей --
+                        </button>
+                        <div class="dropdown-menu w-100 p-3 shadow" onclick="event.stopPropagation()">
+                            <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск..." onkeyup="filterList(this, '.teacher-list')">
+                            <div class="teacher-list" style="max-height: 200px; overflow-y: auto;">
+                                <div th:each="teacher : ${availableTeachers}" class="form-check list-item">
+                                    <input class="form-check-input item-checkbox" type="checkbox" th:field="*{selectedTeacherIds}" th:value="${teacher.id}" th:id="'t_' + ${teacher.id}" onchange="updateLabel('teachersBtn', 'selectedTeacherIds', 'преподавателей')">
+                                    <label class="form-check-label small" th:for="'t_' + ${teacher.id}" th:text="${teacher.fullName}"></label>
+                                </div>
+                                <div class="text-muted small text-center no-results" style="display:none;">Нет совпадений</div>
+                            </div>
+                            <div class="border-top pt-2 mt-2">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="selectAllTeachers" onchange="toggleAllVisible(this, '.teacher-list', 'teachersBtn', 'selectedTeacherIds', 'преподавателей')">
+                                    <label class="form-check-label small text-muted" for="selectAllTeachers">Выбрать все</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Группы</label>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="groupsBtn">-- Выберите группы --</button>
+                        <div class="dropdown-menu w-100 p-3 shadow" onclick="event.stopPropagation()">
+                            <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск..." onkeyup="filterList(this, '.group-list')">
+                            <div class="group-list" style="max-height: 200px; overflow-y: auto;">
+                                <div th:each="group : ${availableGroups}" class="form-check list-item">
+                                    <input class="form-check-input item-checkbox" type="checkbox" th:field="*{selectedGroupIds}" th:value="${group.id}" th:id="'g_' + ${group.id}" onchange="updateLabel('groupsBtn', 'selectedGroupIds', 'групп')">
+                                    <label class="form-check-label small" th:for="'g_' + ${group.id}" th:text="${group.groupName}"></label>
+                                </div>
+                                <div class="text-muted small text-center no-results" style="display:none;">Нет совпадений</div>
+                            </div>
+                            <div class="border-top pt-2 mt-2">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="selectAllGroups" onchange="toggleAllVisible(this, '.group-list', 'groupsBtn', 'selectedGroupIds', 'групп')">
+                                    <label class="form-check-label small text-muted" for="selectAllGroups">Выбрать все</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-text small text-muted">
+                        <i class="bi bi-info-circle"></i> Новый предмет создается в статусе <b>Скрыт</b>. Вы сможете опубликовать его позже в меню управления.
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-success">Создать предмет</button>
+                <a th:href="@{/admin/subjects}" class="btn btn-secondary">Отмена</a>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const subjectTypeSelect = document.getElementById('subjectType');
+            const assessmentTypeSelect = document.getElementById('assessmentType');
+            const examOption = document.getElementById('examOption');
+
+            function updateAssessmentOptions() {
+                if (subjectTypeSelect.value !== 'STANDARD') {
+                    examOption.style.display = 'none';
+                    if (assessmentTypeSelect.value === 'EXAM') {
+                        assessmentTypeSelect.value = 'DIFF_CREDIT';
+                    }
+                } else {
+                    examOption.style.display = 'block';
+                }
+            }
+
+            subjectTypeSelect.addEventListener('change', updateAssessmentOptions);
+            updateAssessmentOptions();
+        });
+
+        function filterList(input, containerSelector) {
+            const filter = input.value.toLowerCase();
+            const container = input.closest('.dropdown-menu').querySelector(containerSelector);
+            const items = container.querySelectorAll('.list-item');
+            let hasVisible = false;
+            items.forEach(item => {
+                const text = item.querySelector('label').innerText.toLowerCase();
+                if (text.includes(filter)) { item.style.display = ""; hasVisible = true; } else { item.style.display = "none"; }
+            });
+            const noRes = container.querySelector('.no-results');
+            if (noRes) noRes.style.display = hasVisible ? "none" : "block";
+        }
+
+        function toggleAllVisible(sourceCheckbox, containerSelector, btnId, inputName, textSuffix) {
+            const container = sourceCheckbox.closest('.dropdown-menu').querySelector(containerSelector);
+            const items = container.querySelectorAll('.list-item');
+            items.forEach(item => {
+                if (item.style.display !== "none") {
+                    item.querySelector('.item-checkbox').checked = sourceCheckbox.checked;
+                }
+            });
+            updateLabel(btnId, inputName, textSuffix);
+        }
+
+        function updateLabel(btnId, inputName, textSuffix) {
+            const count = document.querySelectorAll(`input[name="${inputName}"]:checked`).length;
+            const btn = document.getElementById(btnId);
+            if (count > 0) {
+                btn.innerText = `Выбрано: ${count} ${textSuffix}`;
+                btn.classList.add("text-primary", "fw-bold");
+            } else {
+                btn.innerText = `-- Выберите ${textSuffix} --`;
+                btn.classList.remove("text-primary", "fw-bold");
+            }
+        }
+    </script>
+</div>
+</body>
+</html>

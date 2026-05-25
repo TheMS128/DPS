@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Управление студентами</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/admin}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад в панель администратора
+        </a>
+        <h2 class="fw-bold mt-2">Управление студентами</h2>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+        <a th:href="@{/admin/student/create}" class="btn btn-success">
+            <i class="bi bi-plus-lg"></i> Добавить студента
+        </a>
+
+        <form th:action="@{/admin/students}" method="get" class="d-flex">
+            <input type="text" name="searchString" th:value="${searchString}" class="form-control me-2"
+                   placeholder="Поиск студента..." style="width: 250px;"/>
+            <button type="submit" class="btn btn-outline-primary">Поиск</button>
+            <a th:href="@{/admin/students}" class="btn btn-outline-secondary ms-1">Сброс</a>
+        </form>
+    </div>
+
+    <table class="table table-hover align-middle table-bordered bg-white shadow-sm data-table">
+        <thead class="table-light">
+        <tr>
+            <th class="text-start">ФИО и Описание</th>
+            <th class="text-center">Email</th>
+            <th class="text-center" style="width: 250px;">Группа</th>
+            <th class="text-end no-sort" style="width: 150px;">Действия</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="student : ${students}">
+
+            <td class="text-start">
+                <strong th:text="${student.fullName}"></strong>
+                <div class="text-muted small mt-1" th:text="${student.description}"></div>
+            </td>
+
+            <td class="text-center" th:text="${student.email}"></td>
+
+            <td class="text-center">
+                <div class="dropdown d-inline-block w-100">
+                    <button class="btn btn-outline-secondary dropdown-toggle btn-sm w-100" type="button"
+                            data-bs-toggle="dropdown" aria-expanded="false"
+                            th:text="${student.group != null ? student.group.groupName : 'Нет группы'}">
+                    </button>
+
+                    <div class="dropdown-menu p-3 shadow text-start" style="width: 300px;"
+                         onclick="event.stopPropagation()">
+                        <form th:action="@{/admin/student/update-group}" method="post">
+                            <input type="hidden" name="studentId" th:value="${student.id}"/>
+
+                            <h6 class="dropdown-header px-0">Выберите группу:</h6>
+                            <input type="text" class="form-control form-control-sm mb-2 group-search-input"
+                                   placeholder="Поиск группы..." onkeyup="filterGroups(this)">
+
+                            <div class="group-list-container"
+                                 style="max-height: 200px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px; padding: 5px;">
+                                <div class="form-check group-item">
+                                    <input class="form-check-input" type="radio" name="selectedGroupId" value=""
+                                           th:id="'grp_none_' + ${student.id}" th:checked="${student.group == null}">
+                                    <label class="form-check-label small text-danger"
+                                           th:for="'grp_none_' + ${student.id}"><i>Без группы</i></label>
+                                </div>
+                                <hr class="my-1">
+                                <div th:each="group : ${allGroups}" class="form-check group-item">
+                                    <input class="form-check-input" type="radio" name="selectedGroupId"
+                                           th:value="${group.id}" th:id="'grp_' + ${student.id} + '_' + ${group.id}"
+                                           th:checked="${student.group != null && student.group.id == group.id}">
+                                    <label class="form-check-label small"
+                                           th:for="'grp_' + ${student.id} + '_' + ${group.id}"
+                                           th:text="${group.groupName}"></label>
+                                </div>
+                                <div class="text-muted small text-center no-results" style="display:none;">Нет
+                                    совпадений
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-end align-items-center mt-2 border-top pt-2">
+                                <button type="submit" class="btn btn-primary btn-sm w-100">Сохранить</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </td>
+
+            <td class="text-end text-nowrap">
+                <a th:href="@{/admin/student/edit(id=${student.id})}" class="btn btn-sm btn-warning me-1"
+                   title="Редактировать">
+                    <i class="bi bi-pencil"></i>
+                </a>
+                <form th:action="@{/admin/student/delete}" method="post" class="d-inline"
+                      onsubmit="return confirm('Удалить студента?');">
+                    <input type="hidden" name="id" th:value="${student.id}"/>
+                    <button type="submit" class="btn btn-sm btn-danger" title="Удалить">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(students)}" class="empty-row">
+            <td colspan="4" class="text-center text-muted py-5">
+                <i class="bi bi-people display-4 opacity-25 d-block mb-2"></i>
+                Студенты не найдены.
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <script>
+        function filterGroups(inputElement) {
+            const searchTerms = inputElement.value.toLowerCase().split(" ").filter(t => t.length > 0);
+            const container = inputElement.closest('form').querySelector('.group-list-container');
+            const items = container.querySelectorAll('.group-item');
+            let hasVisibleItems = false;
+
+            items.forEach(item => {
+                const label = item.querySelector('label').innerText.toLowerCase();
+                const isMatch = searchTerms.every(term => label.includes(term));
+
+                if (isMatch || item.querySelector('input').value === "") {
+                    item.style.display = "";
+                    hasVisibleItems = true;
+                } else {
+                    item.style.display = "none";
+                }
+            });
+
+            const noResultsMsg = container.querySelector('.no-results');
+            if (noResultsMsg) {
+                noResultsMsg.style.display = hasVisibleItems ? "none" : "block";
+            }
+        }
+    </script>
+</div>
+</body>
+</html>

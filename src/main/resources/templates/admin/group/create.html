@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Создать группу</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/admin/groups}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к списку групп
+        </a>
+        <h2 class="fw-bold mt-2">Создать новую группу</h2>
+    </div>
+
+    <hr/>
+    <div class="row">
+        <div class="col-md-5">
+            <form th:action="@{/admin/group/create}" th:object="${createGroupDto}" method="post">
+                <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger">
+                    <ul>
+                        <li th:each="err : ${#fields.allErrors()}" th:text="${err}"></li>
+                    </ul>
+                </div>
+
+                <div class="mb-3">
+                    <label th:for="groupName" class="form-label">Название группы</label>
+                    <input th:field="*{groupName}" class="form-control" required/>
+                    <span th:if="${#fields.hasErrors('groupName')}" th:errors="*{groupName}" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Назначить свободных студентов:</label>
+
+                    <div th:if="${#lists.isEmpty(availableStudents)}" class="alert alert-info small">
+                        <i class="bi bi-info-circle"></i> Нет доступных студентов или все уже распределены по группам.
+                        <br/><a th:href="@{/admin/student/create}" class="alert-link">Создать студента?</a>
+                    </div>
+
+                    <div th:unless="${#lists.isEmpty(availableStudents)}">
+                        <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск студента..."
+                               onkeyup="filterList(this)">
+
+                        <div class="border rounded p-2 student-list-container"
+                             style="max-height: 200px; overflow-y: auto;">
+                            <div th:each="student : ${availableStudents}" class="form-check student-item">
+                                <input class="form-check-input" type="checkbox"
+                                       th:field="*{selectedStudentIds}"
+                                       th:value="${student.id}"
+                                       th:id="'chk_' + ${student.id}">
+                                <label class="form-check-label small" th:for="'chk_' + ${student.id}"
+                                       th:text="${student.fullName}">
+                                    Имя студента
+                                </label>
+                            </div>
+                            <div class="text-muted small text-center no-results" style="display:none;">Нет совпадений
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-success">Создать</button>
+                <a th:href="@{/admin/groups}" class="btn btn-secondary">Отмена</a>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function filterList(input) {
+            const filter = input.value.toLowerCase();
+            const container = document.querySelector('.student-list-container');
+            const items = container.querySelectorAll('.student-item');
+            let hasVisible = false;
+
+            items.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                if (text.includes(filter)) {
+                    item.style.display = "";
+                    hasVisible = true;
+                } else {
+                    item.style.display = "none";
+                }
+            });
+
+            const noRes = container.querySelector('.no-results');
+            if(noRes) noRes.style.display = hasVisible ? "none" : "block";
+        }
+    </script>
+</div>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8"/>
+    <title>Студент</title>
+    <script src="js/mock-layout.js"></script>
+</head>
+<body>
+<div class="container py-4">
+    <div class="mb-4">
+        <a href="manage-students.html" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад
+        </a>
+        <h2 class="fw-bold mt-2">Новый студент</h2>
+    </div>
+    <hr/>
+
+    <div class="row">
+        <div class="col-md-5">
+            <form action="manage-students.html" method="post">
+                <div class="mb-3">
+                    <label class="form-label">ФИО</label>
+                    <input type="text" name="fullName" class="form-control" required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email" class="form-control" required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Пароль</label>
+                    <input type="password" name="password" class="form-control" required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Группа</label>
+                    <select name="groupId" class="form-select">
+                        <option value="">-- Без группы --</option>
+                        <option value="1">ИВТ-41</option>
+                        <option value="2">ИСТ-20</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Заметки</label>
+                    <textarea name="description" class="form-control" rows="2"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

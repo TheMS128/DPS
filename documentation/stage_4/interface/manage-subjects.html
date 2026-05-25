@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8"/>
+    <title>Управление предметами</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script src="js/mock-layout.js"></script>
+</head>
+<body>
+<div class="container py-4">
+
+    <div class="mb-4">
+        <a href="admin-dashboard.html" th:href="@{/admin}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад в админку
+        </a>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">Управление предметами</h2>
+        <a href="create-subject.html" th:href="@{/admin/subjects/create}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Добавить предмет</a>
+    </div>
+
+    <table class="table table-hover align-middle table-bordered bg-white">
+        <thead class="table-light">
+        <tr>
+            <th>Название</th>
+            <th class="text-center">Статус</th>
+            <th class="text-center">Преподаватели</th>
+            <th class="text-center">Группы</th>
+            <th class="text-end">Действия</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="subj : ${subjects}">
+            <td>
+                <strong th:text="${subj.title}">Высшая математика</strong><br/>
+                <small class="text-muted" th:text="${subj.description}">Базовый курс</small>
+            </td>
+            <td class="text-center">
+                <span class="badge bg-success" th:classappend="${subj.status == 1} ? 'bg-success' : 'bg-secondary'" th:text="${subj.status == 1} ? 'Опубликован' : 'Скрыт'">Опубликован</span>
+            </td>
+            <td class="text-center">
+                <button class="btn btn-outline-secondary btn-sm dropdown-toggle">
+                    Преподавателей: <span th:text="${#lists.size(subj.teachers)}">2</span>
+                </button>
+            </td>
+            <td class="text-center">
+                <span class="badge bg-info text-dark" th:text="${#lists.size(subj.enrolledGroups)} + ' групп'">3 групп</span>
+            </td>
+            <td class="text-end">
+                <a href="manage-subject-content.html" th:href="@{/subjects/{id}(id=${subj.id})}" class="btn btn-sm btn-info text-white"><i class="bi bi-collection-play-fill"></i></a>
+                <button class="btn btn-sm btn-warning"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+            </td>
+        </tr>
+
+        <tr th:remove="all">
+            <td>
+                <strong>Философия</strong><br/>
+                <small class="text-muted">История мысли</small>
+            </td>
+            <td class="text-center"><span class="badge bg-secondary">Скрыт</span></td>
+            <td class="text-center"><button class="btn btn-outline-secondary btn-sm dropdown-toggle">Преподавателей: 1</button></td>
+            <td class="text-center"><span class="badge bg-info text-dark">1 группа</span></td>
+            <td class="text-end">
+                <a href="#" class="btn btn-sm btn-info text-white"><i class="bi bi-collection-play-fill"></i></a>
+                <button class="btn btn-sm btn-warning"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>
