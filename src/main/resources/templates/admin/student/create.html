@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Создать студента</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/admin/students}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к списку студентов
+        </a>
+        <h2 class="fw-bold mt-2">Создать нового студента</h2>
+    </div>
+
+    <hr/>
+    <div class="row">
+        <div class="col-md-5">
+            <form th:action="@{/admin/student/create}" th:object="${createStudentDto}" method="post">
+                <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger">
+                    <ul>
+                        <li th:each="err : ${#fields.allErrors()}" th:text="${err}"></li>
+                    </ul>
+                </div>
+
+                <div class="mb-3">
+                    <label th:for="fullName" class="form-label">ФИО</label>
+                    <input th:field="*{fullName}" class="form-control"/>
+                </div>
+                <div class="mb-3">
+                    <label th:for="email" class="form-label">Email (Логин)</label>
+                    <input th:field="*{email}" class="form-control" type="email"/>
+                </div>
+                <div class="mb-3">
+                    <label th:for="password" class="form-label">Пароль</label>
+                    <input th:field="*{password}" class="form-control" type="password"/>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Группа</label>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center"
+                                type="button"
+                                id="groupDropdownBtn"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false">
+                            -- Без группы --
+                        </button>
+
+                        <div class="dropdown-menu w-100 p-3 shadow" aria-labelledby="groupDropdownBtn">
+
+                            <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск группы..."
+                                   onkeyup="filterGroupsInForm(this)">
+
+                            <div class="group-list-container" style="max-height: 250px; overflow-y: auto;">
+
+                                <div class="form-check group-item">
+                                    <input class="form-check-input" type="radio" th:field="*{groupId}" value=""
+                                           id="grp_none"
+                                           onclick="updateDropdownLabel(this, '-- Без группы --')">
+                                    <label class="form-check-label small text-danger fw-bold" for="grp_none">
+                                        -- Без группы --
+                                    </label>
+                                </div>
+                                <hr class="my-1">
+
+                                <div th:each="group : ${groupsList}" class="form-check group-item">
+                                    <input class="form-check-input" type="radio" th:field="*{groupId}"
+                                           th:value="${group.id}" th:id="'grp_' + ${group.id}"
+                                           th:data-name="${group.groupName}"
+                                           onclick="updateDropdownLabel(this, this.getAttribute('data-name'))">
+                                    <label class="form-check-label small" th:for="'grp_' + ${group.id}"
+                                           th:text="${group.groupName}">
+                                    </label>
+                                </div>
+
+                                <div class="text-muted small text-center no-results" style="display:none;">Нет
+                                    совпадений
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <span th:if="${#fields.hasErrors('groupId')}" th:errors="*{groupId}" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label th:for="description" class="form-label">Описание</label>
+                    <textarea th:field="*{description}" class="form-control" rows="2"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-success">Создать</button>
+                <a th:href="@{/admin/students}" class="btn btn-secondary">Отмена</a>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function filterGroupsInForm(inputElement) {
+            const searchTerms = inputElement.value.toLowerCase().split(" ").filter(t => t.length > 0);
+            const container = inputElement.closest('.dropdown-menu').querySelector('.group-list-container');
+            const items = container.querySelectorAll('.group-item');
+            let hasVisibleItems = false;
+
+            items.forEach(item => {
+                const label = item.querySelector('label').innerText.toLowerCase();
+                const isMatch = searchTerms.every(term => label.includes(term));
+
+                if (isMatch || (inputElement.value === "" && item.querySelector('input').value === "")) {
+                    item.style.display = "";
+                    hasVisibleItems = true;
+                } else {
+                    item.style.display = "none";
+                }
+            });
+
+            const noResultsMsg = container.querySelector('.no-results');
+            if (noResultsMsg) {
+                noResultsMsg.style.display = hasVisibleItems ? "none" : "block";
+            }
+        }
+
+        function updateDropdownLabel(radioInput, text) {
+            const btn = document.getElementById('groupDropdownBtn');
+            btn.innerText = text;
+        }
+    </script>
+</div>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Редактирование группы</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/admin/groups}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к списку групп
+        </a>
+        <h2 class="fw-bold mt-2">Редактирование группы</h2>
+    </div>
+
+    <hr/>
+    <div class="row">
+        <div class="col-md-5">
+            <form th:action="@{/admin/group/edit}" th:object="${editGroupDto}" method="post">
+                <input type="hidden" th:field="*{id}"/>
+                <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger">
+                    <ul>
+                        <li th:each="err : ${#fields.allErrors()}" th:text="${err}"></li>
+                    </ul>
+                </div>
+
+                <div class="mb-3">
+                    <label th:for="groupName" class="form-label">Название группы</label>
+                    <input th:field="*{groupName}" class="form-control" required/>
+                    <span th:if="${#fields.hasErrors('groupName')}" th:errors="*{groupName}" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Состав группы:</label>
+
+                    <div th:if="${#lists.isEmpty(allStudentsInSystem)}" class="alert alert-warning small">
+                        <i class="bi bi-exclamation-circle"></i> В системе вообще нет зарегистрированных студентов.
+                    </div>
+
+                    <div th:if="${not #lists.isEmpty(allStudentsInSystem) and #lists.isEmpty(availableForThisGroup)}"
+                         class="alert alert-info small">
+                        <i class="bi bi-info-circle"></i> В системе нет свободных студентов. (Все студенты либо уже привязаны к этой группе, либо распределены по другим).
+                    </div>
+
+                    <div th:if="${not #lists.isEmpty(availableForThisGroup)}">
+                        <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск студента..."
+                               onkeyup="filterList(this)">
+
+                        <div class="border rounded p-2 student-list-container" style="max-height: 200px; overflow-y: auto;">
+                            <div th:each="student : ${availableForThisGroup}" class="form-check student-item">
+                                <input class="form-check-input" type="checkbox"
+                                       th:field="*{selectedStudentIds}"
+                                       th:value="${student.id}"
+                                       th:id="'chk_' + ${student.id}">
+                                <label class="form-check-label small" th:for="'chk_' + ${student.id}" th:text="${student.fullName}"></label>
+                            </div>
+                            <div class="text-muted small text-center no-results" style="display:none;">Нет совпадений</div>
+                        </div>
+                        <div class="form-text small">Студенты из других групп здесь не отображаются. Чтобы добавить студента из другой группы, сначала исключите его оттуда.</div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <a th:href="@{/admin/groups}" class="btn btn-secondary">Отмена</a>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function filterList(input) {
+            const filter = input.value.toLowerCase();
+            const container = document.querySelector('.student-list-container');
+            if (!container) return;
+
+            const items = container.querySelectorAll('.student-item');
+            let hasVisible = false;
+
+            items.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                if (text.includes(filter)) { item.style.display = ""; hasVisible = true; } else { item.style.display = "none"; }
+            });
+
+            const noRes = container.querySelector('.no-results');
+            if(noRes) noRes.style.display = hasVisible ? "none" : "block";
+        }
+    </script>
+</div>
+</body>
+</html>

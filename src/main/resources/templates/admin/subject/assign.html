@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Управление преподавателями курса</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/admin/subjects}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к списку предметов
+        </a>
+        <h2 class="fw-bold mt-2">Управление курсом: <span class="text-primary"
+                                                          th:text="${assignTeacherDto.subjectTitle}"></span></h2>
+    </div>
+
+    <hr/>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card border-success shadow-sm h-100">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-person-plus-fill"></i> Назначить преподавателя</h5>
+                </div>
+                <div class="card-body">
+                    <div th:if="${not #lists.isEmpty(availableTeachers)}">
+                        <p class="text-muted">Выберите преподавателя из списка доступных:</p>
+                        <form th:action="@{/admin/teacher/assign}" th:object="${assignTeacherDto}" method="post">
+                            <input type="hidden" th:field="*{subjectId}"/>
+
+                            <div class="mb-3">
+                                <select th:field="*{selectedTeacherId}" class="form-select" required>
+                                    <option value="" disabled selected>-- Выберите для добавления --</option>
+                                    <option th:each="teacher : ${availableTeachers}" th:value="${teacher.id}"
+                                            th:text="${teacher.fullName} + ' (' + ${teacher.email} + ')'"></option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100">Добавить на курс</button>
+                        </form>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(availableTeachers)}" class="alert alert-info mb-0">
+                        Нет доступных преподавателей для назначения. Либо все уже назначены, либо база пуста.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card border-danger shadow-sm h-100">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="bi bi-person-dash-fill"></i> Снять преподавателя</h5>
+                </div>
+                <div class="card-body">
+                    <div th:if="${not #lists.isEmpty(assignedTeachers)}">
+                        <p class="text-muted">Выберите преподавателя для снятия с курса:</p>
+                        <form th:action="@{/admin/teacher/unassign}" th:object="${assignTeacherDto}" method="post"
+                              onsubmit="return confirm('Вы уверены, что хотите снять этого преподавателя с курса?');">
+                            <input type="hidden" th:field="*{subjectId}"/>
+
+                            <div class="mb-3">
+                                <select th:field="*{selectedTeacherToRemoveId}" class="form-select" required>
+                                    <option value="" disabled selected>-- Выберите для удаления --</option>
+                                    <option th:each="teacher : ${assignedTeachers}" th:value="${teacher.id}"
+                                            th:text="${teacher.fullName} + ' (' + ${teacher.email} + ')'"></option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-danger w-100">Снять с курса</button>
+                        </form>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(assignedTeachers)}" class="alert alert-secondary mb-0">
+                        На этот курс еще никто не назначен.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

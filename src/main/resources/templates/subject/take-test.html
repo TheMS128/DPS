@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Тестирование</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+
+    <style>
+        .blink { animation: blinker 1s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0.5; } }
+    </style>
+
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+        <div>
+            <h2 class="fw-bold mb-0" th:text="${takeTestDto.title}">Название теста</h2>
+            <small class="text-muted">Ответьте на все вопросы и нажмите "Завершить"</small>
+        </div>
+
+        <div th:if="${takeTestDto.timeLimitMinutes > 0}" class="text-end">
+            <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.7rem;">Осталось времени</small>
+            <div class="text-danger fw-bold fs-4 font-monospace">
+                <i class="bi bi-stopwatch me-1"></i><span id="timeRemaining">--:--</span>
+            </div>
+        </div>
+    </div>
+
+    <form th:action="@{/subjects/submit-test}" th:object="${takeTestDto}" method="post" id="testForm">
+        <input type="hidden" th:field="*{testAttemptId}"/>
+        <input type="hidden" th:field="*{timeLimitMinutes}"/>
+        <input type="hidden" th:field="*{startTime}"/>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+
+                <div th:each="q, stat : *{questions}" class="mb-5 question-container" th:data-index="${stat.index}">
+                    <div class="d-flex align-items-baseline mb-3">
+                        <h5 class="fw-bold me-2 text-muted" th:text="${stat.count} + '.'"></h5>
+                        <h5 class="fw-bold text-dark" th:text="${q.text}">Текст вопроса</h5>
+                    </div>
+
+                    <div class="mb-3">
+                        <span class="badge bg-light text-secondary border" th:text="${q.points} + ' баллов'"></span>
+                        <span th:if="${q.type.name() == 'MULTIPLE'}" class="badge bg-light text-info border">Несколько ответов</span>
+                        <span th:if="${q.type.name() == 'OPEN'}" class="badge bg-light text-primary border"><i class="bi bi-robot"></i> ИИ-проверка</span>
+                    </div>
+
+                    <input type="hidden" th:name="|answers[${stat.index}].questionId|" th:value="${q.questionId}"/>
+
+                    <div th:if="${q.type.name() != 'OPEN'}" class="ps-4 border-start border-3 border-light">
+                        <div th:each="opt : ${q.options}" class="form-check mb-3">
+                            <input th:if="${q.type.name() == 'SINGLE'}"
+                                   class="form-check-input single-radio" type="radio"
+                                   th:name="|answers[${stat.index}].selectedOptionIds|"
+                                   th:value="${opt.id}"
+                                   th:id="'opt_' + ${opt.id}"
+                                   style="transform: scale(1.2); margin-top: 0.3rem;">
+
+                            <input th:if="${q.type.name() == 'MULTIPLE'}"
+                                   class="form-check-input" type="checkbox"
+                                   th:name="|answers[${stat.index}].selectedOptionIds|"
+                                   th:value="${opt.id}"
+                                   th:id="'opt_' + ${opt.id}"
+                                   style="transform: scale(1.2); margin-top: 0.3rem;">
+
+                            <label class="form-check-label fs-5 ms-2" th:for="'opt_' + ${opt.id}" style="cursor: pointer;" th:text="${opt.text}"></label>
+                        </div>
+                    </div>
+
+                    <div th:if="${q.type.name() == 'OPEN'}" class="ps-4 border-start border-3 border-primary">
+                        <textarea class="form-control" th:name="|answers[${stat.index}].textAnswer|" rows="5" placeholder="Напишите ваш развернутый ответ здесь..." required></textarea>
+                        <small class="text-muted mt-2 d-block">Постарайтесь ответить своими словами, раскрывая суть.</small>
+                    </div>
+
+                    <hr th:if="${!stat.last}" class="my-5 opacity-25"/>
+                </div>
+
+                <div class="d-grid mt-5 pt-4 border-top">
+                    <button type="submit" class="btn btn-primary btn-lg py-3" onclick="return confirm('Вы уверены, что хотите завершить тест? Изменить ответы будет нельзя.');">
+                        Завершить и отправить <i class="bi bi-send-fill ms-2"></i>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </form>
+
+    <script th:inline="javascript">
+        document.querySelectorAll('.single-radio').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const parentContainer = this.closest('.question-container');
+                if(parentContainer) {
+                    parentContainer.querySelectorAll('.single-radio').forEach(otherRadio => {
+                        if(otherRadio !== this) {
+                            otherRadio.checked = false;
+                        }
+                    });
+                }
+            });
+        });
+
+        const limitMinutes = /*[[${takeTestDto.timeLimitMinutes}]]*/ 0;
+        if (limitMinutes > 0) {
+            const startTimeStr = /*[[${#temporals.format(takeTestDto.startTime, 'yyyy-MM-dd''T''HH:mm:ss')}]]*/ '';
+            const startTime = new Date(startTimeStr);
+            const endTime = new Date(startTime.getTime() + limitMinutes * 60000);
+
+            const timerElement = document.getElementById('timeRemaining');
+            const form = document.getElementById('testForm');
+
+            function updateTimer() {
+                const now = new Date();
+                const diff = endTime - now;
+
+                if (diff <= 0) {
+                    timerElement.innerText = "00:00";
+                    clearInterval(timerInterval);
+                    alert("Время вышло! Тест будет отправлен автоматически.");
+                    form.submit();
+                    return;
+                }
+
+                const hours = Math.floor(diff / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+                let timeString = "";
+                if (hours > 0) timeString += (hours < 10 ? "0" : "") + hours + ":";
+                timeString += (minutes < 10 ? "0" : "") + minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
+
+                timerElement.innerText = timeString;
+                if (diff < 60000) timerElement.parentElement.classList.add("text-danger", "blink");
+            }
+            const timerInterval = setInterval(updateTimer, 1000);
+            updateTimer();
+        }
+    </script>
+</div>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title th:text="'Результаты: ' + ${statsModel.testTitle}"></title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-2">
+        <a th:href="@{/course-content/tests(subjectId=${statsModel.subjectId})}"
+           class="text-decoration-none text-muted small">
+            <i class="bi bi-arrow-left"></i> Назад к тестам
+        </a>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0" th:text="'Результаты теста: ' + ${statsModel.testTitle}"></h2>
+
+        <div class="d-flex align-items-center">
+            <a th:href="@{/course-content/test/export-results(testId=${param.testId})}"
+               class="btn btn-success shadow-sm me-3 text-nowrap" title="Скачать результаты">
+                <i class="bi bi-file-earmark-excel me-1"></i> Экспорт в Excel
+            </a>
+
+            <input type="text" id="statsSearchInput" class="form-control me-2"
+                   placeholder="Поиск пользователя..." style="width: 250px;" onkeyup="filterStats()"/>
+
+            <button type="button" class="btn btn-outline-primary" onclick="filterStats()">Поиск</button>
+            <button type="button" class="btn btn-outline-secondary ms-1" onclick="resetSearch()">Сброс</button>
+        </div>
+    </div>
+
+    <table class="table table-hover align-middle table-bordered" id="statsTable">
+        <thead class="table-light">
+        <tr>
+            <th class="text-start">Пользователь</th>
+            <th class="text-center" style="width: 150px;">Группа</th>
+            <th class="text-center" style="width: 120px;">Попыток</th>
+            <th class="text-center" style="width: 150px;">Лучший балл</th>
+            <th class="text-end" style="width: 200px;">Дата сдачи</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:if="${#lists.isEmpty(statsModel.results)}">
+            <td colspan="5" class="text-center py-5 text-muted">
+                <p class="mb-0">Пока никто не проходил этот тест.</p>
+            </td>
+        </tr>
+
+        <tr th:unless="${#lists.isEmpty(statsModel.results)}" th:each="item : ${statsModel.results}" class="stats-row">
+            <td class="text-start" th:text="${item.studentName}"></td>
+            <td class="text-center" th:text="${#strings.isEmpty(item.groupName) ? '—' : item.groupName}"></td>
+            <td class="text-center" th:text="${item.attemptsCount}"></td>
+
+            <td class="text-center">
+                <span th:if="${item.bestScore != null}"
+                      class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 fs-6"
+                      th:text="${item.bestScore}">
+                </span>
+                <span th:unless="${item.bestScore != null}" class="text-muted small">—</span>
+            </td>
+
+            <td class="text-end text-muted small"
+                th:text="${item.lastAttemptDate != null ? #temporals.format(item.lastAttemptDate, 'dd.MM.yyyy HH:mm') : '—'}">
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div id="noStatsFound" class="text-center py-4 text-muted" style="display: none;">
+        По вашему запросу ничего не найдено.
+    </div>
+
+    <script>
+        function filterStats() {
+            const input = document.getElementById("statsSearchInput");
+            const filter = input.value.toLowerCase();
+            const table = document.getElementById("statsTable");
+            const rows = table.getElementsByClassName("stats-row");
+            let hasVisible = false;
+
+            for (let i = 0; i < rows.length; i++) {
+                const nameCell = rows[i].getElementsByTagName("td")[0];
+                const groupCell = rows[i].getElementsByTagName("td")[1];
+
+                if (nameCell && groupCell) {
+                    const nameText = nameCell.textContent || nameCell.innerText;
+                    const groupText = groupCell.textContent || groupCell.innerText;
+
+                    if (nameText.toLowerCase().indexOf(filter) > -1 || groupText.toLowerCase().indexOf(filter) > -1) {
+                        rows[i].style.display = "";
+                        hasVisible = true;
+                    } else {
+                        rows[i].style.display = "none";
+                    }
+                }
+            }
+
+            const noDataMsg = document.getElementById("noStatsFound");
+            if (noDataMsg) {
+                noDataMsg.style.display = hasVisible ? "none" : "block";
+            }
+        }
+
+        function resetSearch() {
+            const input = document.getElementById("statsSearchInput");
+            input.value = "";
+            filterStats();
+        }
+    </script>
+</div>
+</body>
+</html>

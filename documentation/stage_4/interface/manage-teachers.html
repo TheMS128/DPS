@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8"/>
+    <title>Преподаватели</title>
+    <script src="js/mock-layout.js"></script>
+</head>
+<body>
+<div class="container py-4">
+
+    <div class="mb-4">
+        <a href="admin-dashboard.html" th:href="@{/admin}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад в админку
+        </a>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">Управление преподавателями</h2>
+        <div>
+            <a href="create-teacher.html" th:href="@{/admin/teachers/create}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Добавить преподавателя</a>
+        </div>
+    </div>
+
+    <form class="d-flex mb-3" method="get">
+        <input type="text" name="search" class="form-control me-2" placeholder="Поиск преподавателя..." style="width: 300px;">
+        <button type="button" class="btn btn-outline-primary">Поиск</button>
+    </form>
+
+    <table class="table table-hover align-middle table-bordered">
+        <thead class="table-light">
+        <tr>
+            <th>ФИО</th>
+            <th>Email</th>
+            <th>Описание</th>
+            <th class="text-center">Предметы</th>
+            <th class="text-end">Действия</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td>Сидоров Сидор Сидорович</td>
+            <td>sidorov@example.com</td>
+            <td>Кафедра ВМ</td>
+            <td class="text-center">
+                <div class="dropdown">
+                    <button class="btn btn-outline-secondary dropdown-toggle btn-sm" type="button" data-bs-toggle="dropdown">
+                        Предметов: 2
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="#">Математический анализ</a></li>
+                        <li><a class="dropdown-item" href="#">Линейная алгебра</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-primary" href="assign-subject-teacher.html">Управление назначениями</a></li>
+                    </ul>
+                </div>
+            </td>
+            <td class="text-end text-nowrap">
+                <a href="edit-teacher.html" class="btn btn-sm btn-warning me-1" title="Редактировать"><i class="bi bi-pencil"></i></a>
+                <button class="btn btn-sm btn-danger" title="Удалить"><i class="bi bi-trash"></i></button>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

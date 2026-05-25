@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+  <title>Управление сотрудниками деканата</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+  <div class="mb-4">
+    <a th:href="@{/admin}" class="text-decoration-none text-muted">
+      <i class="bi bi-arrow-left"></i> Назад в панель администратора
+    </a>
+    <h2 class="fw-bold mt-2">Сотрудники деканата</h2>
+    <p class="text-muted small">Данные пользователи имеют доступ к отчетам и ведомостям всех курсов.</p>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+    <a th:href="@{/admin/deanery/create}" class="btn btn-success">
+      <i class="bi bi-plus-lg"></i> Добавить сотрудника
+    </a>
+
+    <form th:action="@{/admin/deanery/manage}" method="get" class="d-flex">
+      <input type="text" name="searchString" th:value="${searchString}" class="form-control me-2"
+             placeholder="Поиск по ФИО или Email..." style="width: 280px;"/>
+      <button type="submit" class="btn btn-outline-primary">Поиск</button>
+      <a th:href="@{/admin/deanery/manage}" class="btn btn-outline-secondary ms-1">Сброс</a>
+    </form>
+  </div>
+
+  <table class="table table-hover align-middle table-bordered bg-white shadow-sm data-table">
+    <thead class="table-light">
+    <tr>
+      <th class="text-start">ФИО и Должность</th>
+      <th class="text-center" style="width: 250px;">Email</th>
+      <th class="text-end no-sort" style="width: 150px;">Действия</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="staff : ${deaneryStaff}">
+      <td class="text-start">
+        <strong th:text="${staff.fullName}"></strong>
+        <div class="text-muted small mt-1" th:text="${staff.description}">Описание / Кафедра</div>
+      </td>
+
+      <td class="text-center">
+        <span th:text="${staff.email}">email@example.com</span>
+      </td>
+
+      <td class="text-end text-nowrap">
+        <a th:href="@{/admin/deanery/edit(id=${staff.id})}" class="btn btn-sm btn-warning me-1"
+           title="Редактировать профиль">
+          <i class="bi bi-pencil"></i>
+        </a>
+        <form th:action="@{/admin/deanery/delete}" method="post" class="d-inline"
+              onsubmit="return confirm('Удалить сотрудника деканата? Доступ к системе будет закрыт.');">
+          <input type="hidden" name="id" th:value="${staff.id}"/>
+          <button type="submit" class="btn btn-sm btn-danger" title="Удалить">
+            <i class="bi bi-trash"></i>
+          </button>
+        </form>
+      </td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(deaneryStaff)}" class="empty-row">
+      <td colspan="3" class="text-center text-muted py-5">
+        <i class="bi bi-people display-4 opacity-25 d-block mb-2"></i>
+        Сотрудники деканата не найдены.
+      </td>
+    </tr>
+    </tbody>
+  </table>
+</div>
+</body>
+</html>

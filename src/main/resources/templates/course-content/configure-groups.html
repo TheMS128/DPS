@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Доступ к курсу</title>
+</head>
+<body>
+<div id="main-content" class="container mt-4" style="max-width: 700px;">
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-people-fill me-2"></i> Настройка доступа</h5>
+            <small th:text="${configureGroupsDto.subjectTitle}"></small>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-light border mb-3">
+                <i class="bi bi-info-circle text-primary"></i>
+                Отметьте группы, студенты которых должны иметь доступ к материалам этого курса.
+            </div>
+
+            <form th:action="@{/course-content/update-groups}" th:object="${configureGroupsDto}" method="post">
+                <input type="hidden" th:field="*{subjectId}"/>
+
+                <input type="text" class="form-control mb-3" placeholder="Быстрый поиск группы..."
+                       onkeyup="filterGroups(this)">
+
+                <div class="list-group mb-4" id="groupsList"
+                     style="max-height: 400px; overflow-y: auto; border: 1px solid #dee2e6;">
+                    <div th:if="${not #lists.isEmpty(configureGroupsDto.allGroups)}">
+                        <label th:each="group : ${configureGroupsDto.allGroups}"
+                               class="list-group-item list-group-item-action d-flex gap-3 align-items-center group-item"
+                               style="cursor: pointer;">
+                            <input class="form-check-input flex-shrink-0"
+                                   type="checkbox"
+                                   th:field="*{selectedGroupIds}"
+                                   th:value="${group.id}"
+                                   style="transform: scale(1.2);">
+                            <span class="form-checked-content user-select-none group-name" th:text="${group.groupName}">
+                            </span>
+                        </label>
+                    </div>
+                    <div th:if="${#lists.isEmpty(configureGroupsDto.allGroups)}" class="text-center p-4 text-muted">
+                        Нет доступных групп в системе.
+                    </div>
+                    <div class="text-center p-3 text-muted no-results" style="display: none;">Ничего не найдено</div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <a th:href="@{/course-content(subjectId=${configureGroupsDto.subjectId})}"
+                       class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Назад
+                    </a>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check-lg"></i> Сохранить изменения
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function filterGroups(input) {
+            const filter = input.value.toLowerCase();
+            const list = document.getElementById('groupsList');
+            const items = list.querySelectorAll('.group-item');
+            let hasVisible = false;
+
+            items.forEach(item => {
+                const text = item.querySelector('.group-name').innerText.toLowerCase();
+                if (text.includes(filter)) {
+                    item.style.display = "";
+                    hasVisible = true;
+                } else {
+                    item.style.display = "none";
+                }
+            });
+
+            const noRes = list.querySelector('.no-results');
+            if (noRes) noRes.style.display = hasVisible ? "none" : "block";
+        }
+    </script>
+</div>
+</body>
+</html>

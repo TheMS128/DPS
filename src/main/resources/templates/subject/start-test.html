@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Начало теста</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/subjects/details/{id}(id=${test.subject.id})}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к курсу
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <h1 class="fw-bold mb-3" th:text="${test.title}">Название теста</h1>
+            <p class="lead text-muted mb-4">
+                Тестирование по предмету <span class="text-dark fw-semibold" th:text="${test.subject.title}">Название предмета</span>.
+            </p>
+
+            <div class="d-flex flex-wrap gap-4 mb-5 pb-3 border-bottom">
+                <div class="d-flex align-items-center">
+                    <div class="bg-light rounded-circle p-2 me-3 text-primary">
+                        <i class="bi bi-clock fs-4"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.75rem;">Время на
+                            тест</small>
+                        <span class="fw-bold fs-5"
+                              th:text="${test.timeLimitMinutes != null ? test.timeLimitMinutes + ' мин.' : 'Без лимита'}"></span>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center">
+                    <div class="bg-light rounded-circle p-2 me-3 text-warning">
+                        <i class="bi bi-arrow-repeat fs-4"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block text-uppercase fw-bold"
+                               style="font-size: 0.75rem;">Попытки</small>
+                        <span class="fw-bold fs-5"
+                              th:text="${attemptsUsed + ' / ' + (test.maxAttempts != null ? test.maxAttempts : '∞')}"></span>
+                    </div>
+                </div>
+
+                <div th:if="${test.deadline != null}" class="d-flex align-items-center">
+                    <div class="bg-light rounded-circle p-2 me-3 text-danger">
+                        <i class="bi bi-calendar-x fs-4"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block text-uppercase fw-bold"
+                               style="font-size: 0.75rem;">Дедлайн</small>
+                        <span class="fw-bold fs-5"
+                              th:text="${#temporals.format(test.deadline, 'dd.MM.yyyy HH:mm')}"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-5">
+                <div th:if="${canTake}">
+                    <div th:if="${hasActiveAttempt}">
+                        <div class="alert alert-warning border-warning d-flex align-items-center mb-3">
+                            <i class="bi bi-exclamation-circle fs-4 me-3"></i>
+                            <div>
+                                <strong>У вас есть незавершенная попытка.</strong><br/>
+                                Вы можете продолжить её с того места, где остановились.
+                            </div>
+                        </div>
+                        <a th:href="@{/subjects/take-test(testId=${test.id})}"
+                           class="btn btn-warning btn-lg px-5 rounded-pill shadow-sm">
+                            <i class="bi bi-play-fill me-2"></i> Продолжить тест
+                        </a>
+                    </div>
+                    <div th:unless="${hasActiveAttempt}">
+                        <a th:href="@{/subjects/take-test(testId=${test.id})}"
+                           class="btn btn-success btn-lg px-5 rounded-pill shadow-sm">
+                            <i class="bi bi-play-fill me-2"></i> Начать тестирование
+                        </a>
+                    </div>
+                </div>
+
+                <div th:unless="${canTake}">
+                    <div class="alert alert-secondary d-flex align-items-center">
+                        <i class="bi bi-lock-fill fs-4 me-3 opacity-50"></i>
+                        <div>
+                            <strong>Тестирование недоступно.</strong><br/>
+                            Вы исчерпали все попытки или срок сдачи истек.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${not #lists.isEmpty(pastAttempts)}">
+                <h5 class="fw-bold mb-3 mt-5">Ваши результаты</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle border-top">
+                        <thead class="table-light small text-uppercase text-muted">
+                        <tr>
+                            <th class="py-3 ps-4">Дата завершения</th>
+                            <th class="py-3 text-center">Результат</th>
+                            <th class="py-3 text-end pe-4">Действия</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="attempt : ${pastAttempts}">
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center">
+                                    <i class="bi bi-check2-circle text-success me-2"></i>
+                                    <span th:text="${#temporals.format(attempt.endTime, 'dd MMMM yyyy, HH:mm')}"></span>
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-light text-dark border fs-6"
+                                      th:text="${attempt.score} + ' баллов'"></span>
+                            </td>
+                            <td class="text-end pe-4">
+                                <a th:href="@{/subjects/test-result(attemptId=${attempt.id})}"
+                                   class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                    Подробнее
+                                </a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 d-none d-lg-block ps-lg-5 border-start">
+            <div class="sticky-top" style="top: 2rem;">
+                <h6 class="text-uppercase text-muted fw-bold small mb-3">Информация</h6>
+                <div class="alert alert-light border">
+                    <p class="mb-2 small">
+                        <i class="bi bi-info-circle-fill text-primary me-1"></i>
+                        Перед началом убедитесь, что у вас стабильное подключение к интернету.
+                    </p>
+                    <p class="mb-0 small text-muted">
+                        Таймер запустится сразу после нажатия кнопки "Начать".
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8"/>
+    <title>Предмет</title>
+    <script src="js/mock-layout.js"></script>
+</head>
+<body>
+<div class="container py-4">
+    <div class="mb-4">
+        <a href="manage-subjects.html" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> К списку предметов
+        </a>
+        <h2 class="fw-bold mt-2">Создать предмет</h2>
+    </div>
+    <hr/>
+
+    <div class="row">
+        <div class="col-md-6">
+            <form action="manage-subjects.html" method="post">
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Название</label>
+                    <input type="text" name="title" class="form-control" required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Описание</label>
+                    <textarea name="description" class="form-control" rows="3"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Статус</label>
+                    <div class="border rounded p-3 bg-light">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="status" value="0" checked>
+                            <label class="form-check-label">Скрыт</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="status" value="1">
+                            <label class="form-check-label text-success fw-bold">Опубликован</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Преподаватели</label>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside">
+                            -- Выберите преподавателей --
+                        </button>
+                        <div class="dropdown-menu w-100 p-3 shadow">
+                            <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск..." onkeyup="filterList(this, '.teacher-item')">
+
+                            <div class="overflow-auto list-container" style="max-height: 200px;">
+                                <div class="form-check teacher-item">
+                                    <input class="form-check-input" type="checkbox" name="teacherIds" value="1" />
+                                    <label class="form-check-label small">Иванов И.И.</label>
+                                </div>
+                                <div class="form-check teacher-item">
+                                    <input class="form-check-input" type="checkbox" name="teacherIds" value="2" />
+                                    <label class="form-check-label small">Петров П.П.</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Доступ групп</label>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside">
+                            -- Выберите группы --
+                        </button>
+                        <div class="dropdown-menu w-100 p-3 shadow">
+                            <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск..." onkeyup="filterList(this, '.group-item')">
+
+                            <div class="overflow-auto list-container" style="max-height: 200px;">
+                                <div class="form-check group-item">
+                                    <input class="form-check-input" type="checkbox" name="groupIds" value="1" />
+                                    <label class="form-check-label small">ИВТ-41</label>
+                                </div>
+                                <div class="form-check group-item">
+                                    <input class="form-check-input" type="checkbox" name="groupIds" value="2" />
+                                    <label class="form-check-label small">ИСТ-20</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-text small">
+                        <i class="bi bi-info-circle"></i> Предмет создается скрытым.
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-success px-4">Сохранить</button>
+                <a href="manage-subjects.html" class="btn btn-secondary">Отмена</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function filterList(input, selector) {
+        const filter = input.value.toLowerCase();
+        const items = input.closest('.dropdown-menu').querySelectorAll(selector);
+        items.forEach(item => {
+            const text = item.innerText.toLowerCase();
+            item.style.display = text.includes(filter) ? "" : "none";
+        });
+    }
+</script>
+</body>
+</html>

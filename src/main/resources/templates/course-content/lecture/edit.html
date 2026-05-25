@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Редактирование лекции</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/course-content/lectures(subjectId=${lectureDto.subjectId})}"
+           class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к списку лекций
+        </a>
+        <h2 class="fw-bold mt-2">Редактирование лекции</h2>
+    </div>
+
+    <hr/>
+
+    <div class="row">
+        <div class="col-lg-8">
+
+            <div class="mb-4 p-3 bg-white border rounded shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <label class="form-label fw-bold text-dark m-0"><i class="bi bi-folder2-open me-2"></i>Файлы
+                        материалов</label>
+                    <button type="button" class="btn btn-sm btn-primary" id="customAddFileBtn">
+                        <i class="bi bi-plus-lg"></i> Добавить файл
+                    </button>
+                </div>
+
+                <ul class="list-group mb-0" id="unifiedFileList">
+                    <li th:each="att : ${lectureDto.attachments}"
+                        class="list-group-item d-flex justify-content-between align-items-center bg-light existing-file-item">
+                        <div class="text-truncate me-3">
+                            <i class="bi bi-paperclip text-primary me-2"></i>
+                            <a th:href="@{${att.filePath}}" target="_blank"
+                               class="text-decoration-none text-dark fw-medium" th:text="${att.originalFileName}"></a>
+                            <small class="text-danger ms-2"
+                                   th:if="${#strings.endsWith(#strings.toLowerCase(att.originalFileName), '.doc') or #strings.endsWith(#strings.toLowerCase(att.originalFileName), '.ppt') or #strings.endsWith(#strings.toLowerCase(att.originalFileName), '.xls')}">
+                                <i class="bi bi-exclamation-triangle"></i> Устаревший формат
+                            </small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0"
+                                    th:onclick="'deleteAttachment(' + ${att.id} + ')'" title="Удалить файл">
+                                <i class="bi bi-trash fs-5"></i>
+                            </button>
+                        </div>
+                    </li>
+
+                    <li id="emptyState" class="list-group-item text-center text-muted border-dashed py-4"
+                        th:style="${#lists.isEmpty(lectureDto.attachments)} ? '' : 'display: none;'">
+                        <i class="bi bi-file-earmark-x fs-4 opacity-50 d-block mb-1"></i>
+                        Нет прикрепленных файлов
+                    </li>
+                </ul>
+
+                <div id="outdatedWarning" class="alert alert-warning mt-3 mb-0 py-2 small" style="display:none;">
+                    <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>
+                    <strong>Внимание:</strong> Выбраны устаревшие форматы (.doc, .ppt, .xls). Рекомендуется использовать
+                    <b>.docx, .pptx</b> или <b>.pdf</b>.
+                </div>
+            </div>
+
+            <form th:action="@{/course-content/lecture/edit}" th:object="${lectureDto}" method="post"
+                  enctype="multipart/form-data" id="editLectureForm">
+                <input type="hidden" th:field="*{id}"/>
+                <input type="hidden" th:field="*{subjectId}"/>
+
+                <input type="file" th:field="*{newFiles}" id="hiddenFileInput" multiple style="display: none;"
+                       accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip,.rar,.xls,.xlsx"/>
+
+                <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger">
+                    <ul class="mb-0">
+                        <li th:each="err : ${#fields.allErrors()}" th:text="${err}"></li>
+                    </ul>
+                </div>
+
+                <div class="mb-3">
+                    <label th:for="title" class="form-label fw-bold">Название лекции</label>
+                    <input th:field="*{title}" class="form-control form-control-lg" required/>
+                </div>
+
+                <h5 class="mt-4 mb-3 border-bottom pb-2 text-muted">Статус публикации</h5>
+
+                <div class="mb-4">
+                    <div class="border rounded p-3 bg-light d-flex gap-4">
+                        <div class="form-check m-0">
+                            <input class="form-check-input" type="radio" th:field="*{status}" value="HIDDEN"
+                                   id="statusHidden">
+                            <label class="form-check-label" for="statusHidden"><i
+                                    class="bi bi-eye-slash text-secondary me-1"></i> Скрыто</label>
+                        </div>
+                        <div class="form-check m-0">
+                            <input class="form-check-input" type="radio" th:field="*{status}" value="PUBLISHED"
+                                   id="statusPublished">
+                            <label class="form-check-label fw-bold text-success" for="statusPublished"><i
+                                    class="bi bi-check-circle me-1"></i> Опубликовано</label>
+                        </div>
+                    </div>
+                    <div id="fileMissingWarning" class="alert alert-danger mt-2 py-2 small" style="display:none;">
+                        <i class="bi bi-shield-exclamation me-2"></i> Нельзя опубликовать лекцию без файлов.
+                    </div>
+                </div>
+
+                <div class="d-flex mt-4 border-top pt-3">
+                    <button type="submit" class="btn btn-primary px-4 me-2">Сохранить изменения</button>
+                    <a th:href="@{/course-content/lectures(subjectId=${lectureDto.subjectId})}"
+                       class="btn btn-secondary">Отмена</a>
+                </div>
+            </form>
+
+            <form id="deleteFileForm" th:action="@{/course-content/lecture/delete-file}" method="post"
+                  style="display: none;">
+                <input type="hidden" name="fileId" id="deleteFileId"/>
+                <input type="hidden" name="lectureId" th:value="${lectureDto.id}"/>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function deleteAttachment(fileId) {
+            if(confirm('Удалить этот файл? Это действие нельзя отменить.')) {
+                document.getElementById('deleteFileId').value = fileId;
+                document.getElementById('deleteFileForm').submit();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const addBtn = document.getElementById('customAddFileBtn');
+            const hiddenInput = document.getElementById('hiddenFileInput');
+            const fileList = document.getElementById('unifiedFileList');
+            const emptyState = document.getElementById('emptyState');
+            const warningBox = document.getElementById('outdatedWarning');
+
+            const dt = new DataTransfer();
+
+            addBtn.addEventListener('click', () => hiddenInput.click());
+
+            hiddenInput.addEventListener('change', function() {
+                for (let i = 0; i < this.files.length; i++) {
+                    dt.items.add(this.files[i]);
+                }
+                updateUI();
+            });
+
+            function updateUI() {
+                hiddenInput.files = dt.files;
+                document.querySelectorAll('.new-file-item').forEach(el => el.remove());
+
+                const hasExisting = document.querySelectorAll('.existing-file-item').length > 0;
+                if (dt.files.length > 0 || hasExisting) {
+                    emptyState.style.display = 'none';
+                } else {
+                    emptyState.style.display = 'block';
+                }
+
+                let hasOutdated = false;
+
+                Array.from(dt.files).forEach((file, index) => {
+                    const name = file.name.toLowerCase();
+                    if(name.endsWith('.doc') || name.endsWith('.ppt') || name.endsWith('.xls')) {
+                        hasOutdated = true;
+                    }
+
+                    const li = document.createElement('li');
+                    li.className = 'list-group-item d-flex justify-content-between align-items-center new-file-item border-success border-opacity-50 bg-success bg-opacity-10';
+
+                    const nameDiv = document.createElement('div');
+                    nameDiv.className = 'text-truncate me-3';
+                    nameDiv.innerHTML = `<i class="bi bi-file-earmark-plus text-success me-2"></i> <span class="fw-medium text-dark">${file.name}</span> <span class="badge bg-success ms-2" style="font-size:0.65rem;">К загрузке</span>`;
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'btn btn-sm btn-outline-danger border-0';
+                    delBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
+                    delBtn.title = 'Отменить загрузку';
+                    delBtn.onclick = function() { removeNewFile(index); };
+
+                    li.appendChild(nameDiv);
+                    li.appendChild(delBtn);
+                    fileList.appendChild(li);
+                });
+
+                warningBox.style.display = hasOutdated ? 'block' : 'none';
+            }
+
+            function removeNewFile(indexToRemove) {
+                const newDt = new DataTransfer();
+                Array.from(dt.files).forEach((file, index) => {
+                    if (index !== indexToRemove) newDt.items.add(file);
+                });
+                dt.items.clear();
+                Array.from(newDt.files).forEach(f => dt.items.add(f));
+                updateUI();
+            }
+
+            document.getElementById('editLectureForm').addEventListener('submit', function (e) {
+                const statusPublished = document.getElementById('statusPublished');
+                const hasExistingFiles = document.querySelectorAll('.list-group-item').length > 0 && document.querySelectorAll('.existing-file-item, .new-file-item').length > 0;
+                const warningBoxNoFile = document.getElementById('fileMissingWarning');
+
+                if (statusPublished.checked) {
+                    if (!hasExistingFiles) {
+                        e.preventDefault();
+                        warningBoxNoFile.style.display = 'block';
+                    } else {
+                        warningBoxNoFile.style.display = 'none';
+                    }
+                }
+            });
+        });
+    </script>
+</div>
+</body>
+</html>

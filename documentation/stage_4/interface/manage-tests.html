@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8"/>
+    <title>Управление тестами</title>
+    <script src="js/mock-layout.js"></script>
+</head>
+<body>
+
+<div class="container py-4">
+
+    <div class="mb-4">
+        <a href="manage-subject-content.html" th:href="@{/subjects/1}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад в меню предмета
+        </a>
+        <h2 class="fw-bold mt-2">Тесты: <span class="text-primary">Высшая математика</span></h2>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <a href="create-test.html" th:href="@{/tests/create}" class="btn btn-success">
+            <i class="bi bi-plus-lg"></i> Добавить тест
+        </a>
+        <input type="text" class="form-control" style="width: 250px;" placeholder="Поиск...">
+    </div>
+
+    <table class="table table-hover align-middle table-bordered">
+        <thead class="table-light">
+        <tr>
+            <th>Название</th>
+            <th class="text-center" style="width: 150px;">Статус</th>
+            <th class="text-center">Ограничения</th>
+            <th class="text-center" style="width: 120px;">Вопросы</th>
+            <th class="text-end" style="width: 320px;">Действия</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td class="fw-bold">Промежуточный контроль</td>
+            <td class="text-center">
+                <div class="dropdown">
+                    <button class="btn btn-sm dropdown-toggle btn-success" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-check-circle"></i> Активен
+                    </button>
+                    <ul class="dropdown-menu shadow">
+                        <li><a class="dropdown-item" href="#">Опубликовать</a></li>
+                        <li><a class="dropdown-item" href="#">Скрыть</a></li>
+                    </ul>
+                </div>
+            </td>
+            <td class="text-center">
+                 <span class="badge bg-light text-dark border">
+                    <i class="bi bi-stopwatch"></i> 45 мин
+                 </span>
+            </td>
+            <td class="text-center">
+                <span class="badge bg-info text-info bg-opacity-10 border-info">15 вопр.</span>
+            </td>
+            <td class="text-end">
+                <a href="manage-questions.html" class="btn btn-sm btn-outline-primary me-1" title="Вопросы"><i class="bi bi-list-task"></i></a>
+                <a href="create-test.html" class="btn btn-sm btn-warning me-1" title="Редактировать"><i class="bi bi-pencil"></i></a>
+                <button class="btn btn-sm btn-danger" title="Удалить"><i class="bi bi-trash"></i></button>
+            </td>
+        </tr>
+
+        <tr>
+            <td class="fw-bold">Итоговый экзамен</td>
+            <td class="text-center">
+                <button class="btn btn-sm dropdown-toggle btn-secondary" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-eye-slash"></i> Скрыт
+                </button>
+            </td>
+            <td class="text-center">
+                <span class="badge bg-light text-muted border">∞ время</span>
+            </td>
+            <td class="text-center">
+                <span class="badge bg-danger text-danger bg-opacity-10 border-danger">0 вопр.</span>
+            </td>
+            <td class="text-end">
+                <a href="manage-questions.html" class="btn btn-sm btn-outline-primary me-1" title="Вопросы"><i class="bi bi-list-task"></i></a>
+                <a href="create-test.html" class="btn btn-sm btn-warning me-1" title="Редактировать"><i class="bi bi-pencil"></i></a>
+                <button class="btn btn-sm btn-danger" title="Удалить"><i class="bi bi-trash"></i></button>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+</div>
+</body>
+</html>

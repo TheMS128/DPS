@@ -1,0 +1,66 @@
+package com.project.dto.course.tests;
+
+import com.project.models.enums.QuestionType;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import lombok.Data;
+import java.util.ArrayList;
+import java.util.List;
+import static com.project.models.enums.QuestionType.SINGLE;
+
+/**
+ * Полный DTO вопроса для административного управления.
+ * <p>
+ * Содержит исчерпывающую информацию о вопросе, включая настройки баллов,
+ * эталонные ответы и список вариантов для закрытых типов вопросов.
+ *
+ * @author Anonymous
+ * @version 1.0
+ */
+@Data
+public class QuestionDto {
+
+    /**
+     * Идентификатор вопроса.
+     */
+    private Long id;
+
+    /**
+     * Идентификатор теста, к которому привязан вопрос.
+     */
+    private Long testId;
+
+    /**
+     * Идентификатор предмета для контроля прав доступа.
+     */
+    private Long subjectId;
+
+    /**
+     * Формулировка вопроса.
+     */
+    @NotBlank(message = "Текст вопроса обязателен")
+    private String text;
+
+    /**
+     * Тип вопроса (одиночный выбор, множественный, открытый).
+     */
+    private QuestionType type = SINGLE;
+
+    /**
+     * Эталонный текстовый ответ (используется для типа OPEN).
+     */
+    private String referenceAnswer;
+
+    /**
+     * Количество баллов, начисляемых за правильный ответ.
+     */
+    @Min(value = 1, message = "Баллы должны быть от 1")
+    @Max(value = 100, message = "Баллы должны быть до 100")
+    private int points = 1;
+
+    /**
+     * Список вариантов ответа для вопросов с выбором.
+     */
+    private List<AnswerOptionDto> answers = new ArrayList<>();
+}

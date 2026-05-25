@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8"/>
+    <title>Вопросы теста</title>
+    <script src="js/mock-layout.js"></script>
+</head>
+<body>
+
+<div class="container py-4">
+    <div class="mb-4">
+        <a href="manage-tests.html" th:href="@{/tests/manage}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к тестам
+        </a>
+        <h2 class="fw-bold mt-2">Вопросы: <span class="text-primary">Итоговое тестирование</span></h2>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <a href="create-question.html" th:href="@{/questions/create}" class="btn btn-success">
+            <i class="bi bi-plus-lg"></i> Добавить вопрос
+        </a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle table-bordered">
+            <thead class="table-light">
+            <tr>
+                <th class="text-start">Текст вопроса</th>
+                <th class="text-center" style="width: 180px;">Тип</th>
+                <th class="text-center" style="width: 100px;">Баллы</th>
+                <th class="text-end" style="width: 220px;">Действия</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td class="text-start">
+                    <span class="fw-bold text-dark">Что такое класс в Java?</span>
+                    <div class="small text-muted mt-1">
+                        <i class="bi bi-list-ul"></i> Вариантов: 4
+                    </div>
+                </td>
+                <td class="text-center">
+                    <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary">Один ответ</span>
+                </td>
+                <td class="text-center">
+                    <span class="badge bg-light text-dark border border-secondary">1 б.</span>
+                </td>
+                <td class="text-end">
+                    <a href="create-question.html" class="btn btn-sm btn-warning me-1"><i class="bi bi-pencil"></i></a>
+                    <button class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>
+
+            <tr>
+                <td class="text-start">
+                    <span class="fw-bold text-dark">Принципы ООП</span>
+                    <div class="small text-muted mt-1">
+                        <i class="bi bi-list-ul"></i> Вариантов: 5
+                    </div>
+                </td>
+                <td class="text-center">
+                    <span class="badge rounded-pill bg-warning bg-opacity-10 text-warning">Несколько</span>
+                </td>
+                <td class="text-center">
+                    <span class="badge bg-light text-dark border border-secondary">2 б.</span>
+                </td>
+                <td class="text-end">
+                    <a href="create-question.html" class="btn btn-sm btn-warning me-1"><i class="bi bi-pencil"></i></a>
+                    <button class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

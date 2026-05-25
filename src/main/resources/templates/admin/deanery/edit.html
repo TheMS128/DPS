@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Редактировать сотрудника деканата</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/admin/deanery/manage}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к списку
+        </a>
+        <h2 class="fw-bold mt-2">Редактирование профиля</h2>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <form th:action="@{/admin/deanery/edit}" th:object="${editDeaneryDto}" method="post">
+                        <input type="hidden" th:field="*{id}"/>
+
+                        <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger">
+                            <ul class="mb-0">
+                                <li th:each="err : ${#fields.allErrors()}" th:text="${err}"></li>
+                            </ul>
+                        </div>
+
+                        <div class="mb-3">
+                            <label th:for="fullName" class="form-label fw-bold">ФИО сотрудника</label>
+                            <input th:field="*{fullName}" class="form-control" required/>
+                        </div>
+
+                        <div class="mb-3">
+                            <label th:for="email" class="form-label fw-bold">Электронная почта</label>
+                            <input type="email" th:field="*{email}" class="form-control" required/>
+                        </div>
+
+                        <div class="mb-3">
+                            <label th:for="password" class="form-label fw-bold">Новый пароль</label>
+                            <input type="password" th:field="*{password}" class="form-control" placeholder="Оставьте пустым, если не хотите менять"/>
+                            <div class="form-text small">Минимум 6 символов, если заполняете.</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label th:for="description" class="form-label">Описание / Должность</label>
+                            <textarea th:field="*{description}" class="form-control" rows="3"></textarea>
+                        </div>
+
+                        <div class="d-flex gap-2 pt-2 border-top">
+                            <button type="submit" class="btn btn-primary px-4">Сохранить изменения</button>
+                            <a th:href="@{/admin/deanery/manage}" class="btn btn-secondary">Отмена</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

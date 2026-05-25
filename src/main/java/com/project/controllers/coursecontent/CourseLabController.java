@@ -1,0 +1,206 @@
+package com.project.controllers.coursecontent;
+
+import com.project.dto.course.labs.LabWorkDto;
+import com.project.services.coursecontent.CourseDashboardService;
+import com.project.services.lab.LabService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.*;
+
+import java.io.IOException;
+
+/**
+ * Веб-контроллер управления лабораторными и практическими работами.
+ * <p>
+ * Обеспечивает интерфейс создания заданий, изменения баллов и дедлайнов.
+ *
+ * @author Anonymous
+ * @version 1.0
+ */
+@Slf4j
+@Controller
+@RequiredArgsConstructor
+@RequestMapping("/course-content")
+@PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+public class CourseLabController {
+
+    private final LabService labService;
+    private final CourseDashboardService courseDashboardService;
+
+    /**
+     * Отображает страницу управления лабораторными работами.
+     * <p>
+     *
+     * @param subjectId идентификатор предмета.
+     * @param model     модель для представления.
+     * @param auth      аутентификация.
+     * @return представление управления лабами.
+     */
+    @GetMapping("/labs")
+    public String manageLabs(@RequestParam Long subjectId, Model model, Authentication auth) {
+        String email = auth.getName();
+        boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+
+        log.info("User [{}] requested labs management view for subject ID: {}", email, subjectId);
+
+        if (!courseDashboardService.hasAccessBySubject(subjectId, email, isAdmin)) {
+            log.warn("Access denied for user [{}] attempting to view labs for subject ID: {}", email, subjectId);
+            return "redirect:/access-denied";
+        }
+
+        model.addAttribute("subject", courseDashboardService.getSubjectById(subjectId));
+        return "course-content/lab/manage";
+    }
+
+    /**
+     * Форма создания лабораторной работы.
+     * <p>
+     *
+     * @param subjectId идентификатор предмета.
+     * @param model     модель для передачи DTO.
+     * @param auth      аутентификация.
+     * @return представление формы создания лабы.
+     */
+    @GetMapping("/lab/create")
+    public String createLabForm(@RequestParam Long subjectId, Model model, Authentication auth) {
+        String email = auth.getName();
+        boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+
+        log.info("User [{}] requested lab creation form for subject ID: {}", email, subjectId);
+
+        if (!courseDashboardService.hasAccessBySubject(subjectId, email, isAdmin)) {
+            log.warn("Access denied for user [{}] attempting to view lab creation form for subject ID: {}", email, subjectId);
+            return "redirect:/access-denied";
+        }
+
+        LabWorkDto dto = new LabWorkDto();
+        dto.setSubjectId(subjectId);
+        model.addAttribute("labWorkDto", dto);
+        return "course-content/lab/create";
+    }
+
+    /**
+     * Обработка создания лабораторной работы.
+     * <p>
+     *
+     * @param dto    передаваемый DTO с параметрами задания.
+     * @param result результаты валидации.
+     * @param auth   объект аутентификации.
+     * @return редирект на список лаб.
+     * @throws IOException при ошибке сохранения файлов задания.
+     */
+    @PostMapping("/lab/create")
+    public String createLab(@Valid @ModelAttribute("labWorkDto") LabWorkDto dto, BindingResult result, Authentication auth) throws IOException {
+        String email = auth.getName();
+        log.info("User [{}] initiated lab creation for subject ID: {}", email, dto.getSubjectId());
+
+        if (result.hasErrors()) {
+            log.warn("Validation errors occurred during lab creation by user [{}]", email);
+            return "course-content/lab/create";
+        }
+
+        labService.createLabWork(dto);
+        log.info("User [{}] successfully created lab for subject ID: {}", email, dto.getSubjectId());
+
+        return "redirect:/course-content/labs?subjectId=" + dto.getSubjectId();
+    }
+
+    /**
+     * Форма редактирования лабораторной работы.
+     * <p>
+     *
+     * @param id    идентификатор лабораторной работы.
+     * @param model модель для передачи предзаполненного DTO.
+     * @param auth  аутентификация.
+     * @return представление формы редактирования.
+     */
+    @GetMapping("/lab/edit")
+    public String editLabForm(@RequestParam Long id, Model model, Authentication auth) {
+        log.info("User [{}] requested lab edit form for lab ID: {}", auth.getName(), id);
+        model.addAttribute("labWorkDto", labService.getLabWorkEditDto(id));
+        return "course-content/lab/edit";
+    }
+
+    /**
+     * Обработка редактирования лабораторной работы.
+     * <p>
+     *
+     * @param dto    DTO с обновленными параметрами работы.
+     * @param result результаты валидации.
+     * @param auth   объект аутентификации.
+     * @return редирект на список лаб предмета.
+     * @throws IOException при ошибке сохранения новых файлов.
+     */
+    @PostMapping("/lab/edit")
+    public String editLab(@Valid @ModelAttribute("labWorkDto") LabWorkDto dto, BindingResult result, Authentication auth) throws IOException {
+        String email = auth.getName();
+        log.info("User [{}] initiated lab update for lab ID: {}", email, dto.getId());
+
+        if (result.hasErrors()) {
+            log.warn("Validation errors occurred during lab update by user [{}]", email);
+            return "course-content/lab/edit";
+        }
+
+        Long subjectId = labService.updateLabWork(dto);
+        log.info("User [{}] successfully updated lab ID: {}", email, dto.getId());
+
+        return "redirect:/course-content/labs?subjectId=" + subjectId;
+    }
+
+    /**
+     * Удаление лабораторной работы.
+     * <p>
+     *
+     * @param id   идентификатор лабораторной работы.
+     * @param auth аутентификация.
+     * @return редирект на список лаб предмета.
+     */
+    @PostMapping("/lab/delete")
+    public String deleteLab(@RequestParam Long id, Authentication auth) {
+        log.info("User [{}] initiated deletion of lab ID: {}", auth.getName(), id);
+        Long subjectId = labService.deleteLabWork(id);
+        log.info("User [{}] successfully deleted lab ID: {}", auth.getName(), id);
+        return "redirect:/course-content/labs?subjectId=" + subjectId;
+    }
+
+    /**
+     * Изменение типа (Обязательная/Дополнительная).
+     * <p>
+     *
+     * @param labId       идентификатор лабораторной работы.
+     * @param isMandatory новый статус обязательности.
+     * @param auth        аутентификация.
+     * @return редирект на список лаб.
+     */
+    @PostMapping("/lab/change-mandatory")
+    public String changeLabMandatory(@RequestParam Long labId, @RequestParam Boolean isMandatory, Authentication auth) {
+        log.info("User [{}] initiated mandatory status change to {} for lab ID: {}", auth.getName(), isMandatory, labId);
+        Long subjectId = labService.changeLabMandatoryStatus(labId, isMandatory);
+        log.info("User [{}] successfully changed mandatory status of lab ID: {} to {}", auth.getName(), labId, isMandatory);
+        return "redirect:/course-content/labs?subjectId=" + subjectId;
+    }
+
+    /**
+     * Инлайн-изменение максимального балла за работу.
+     * <p>
+     *
+     * @param labId    идентификатор работы.
+     * @param maxScore новое значение максимального балла.
+     * @param auth     аутентификация.
+     * @return редирект на список лаб предмета.
+     */
+    @PostMapping("/lab/change-max-score")
+    public String changeLabMaxScore(@RequestParam Long labId, @RequestParam Integer maxScore, Authentication auth) {
+        log.info("User [{}] initiated max score change to {} for lab ID: {}", auth.getName(), maxScore, labId);
+        Long subjectId = labService.changeLabMaxScore(labId, maxScore);
+        log.info("User [{}] successfully changed max score of lab ID: {} to {}", auth.getName(), labId, maxScore);
+        return "redirect:/course-content/labs?subjectId=" + subjectId;
+    }
+}

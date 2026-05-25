@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8"/>
+    <title>Студенты</title>
+    <script src="js/mock-layout.js"></script>
+</head>
+<body>
+<div class="container py-4">
+
+    <div class="mb-4">
+        <a href="admin-dashboard.html" th:href="@{/admin}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад в админку
+        </a>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">Студенты</h2>
+        <div>
+            <a href="student-form.html" th:href="@{/admin/students/create}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Добавить</a>
+        </div>
+    </div>
+
+    <form class="d-flex mb-3" method="get">
+        <input type="text" name="search" class="form-control me-2" placeholder="Поиск по имени..." style="width: 300px;">
+        <button type="button" class="btn btn-outline-primary">Поиск</button>
+    </form>
+
+    <table class="table table-hover align-middle table-bordered">
+        <thead class="table-light">
+        <tr>
+            <th>ФИО</th>
+            <th>Email</th>
+            <th>Группа</th>
+            <th class="text-end">Действия</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td>Иванов Иван Иванович</td>
+            <td>ivanov@example.com</td>
+            <td>
+                <select class="form-select form-select-sm me-2" style="width: 150px;">
+                    <option value="1" selected>ИВТ-41</option>
+                    <option value="2">ИСТ-20</option>
+                    <option value="">-- Нет --</option>
+                </select>
+            </td>
+            <td class="text-end">
+                <a href="student-form.html" class="btn btn-sm btn-warning"><i class="bi bi-pencil"></i></a>
+                <button class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+            </td>
+        </tr>
+        <tr>
+            <td>Петров Петр Петрович</td>
+            <td>petrov@example.com</td>
+            <td>
+                <select class="form-select form-select-sm me-2" style="width: 150px;">
+                    <option value="1">ИВТ-41</option>
+                    <option value="2">ИСТ-20</option>
+                    <option value="" selected>-- Нет --</option>
+                </select>
+            </td>
+            <td class="text-end">
+                <a href="student-form.html" class="btn btn-sm btn-warning"><i class="bi bi-pencil"></i></a>
+                <button class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Создать лабораторную работу</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/course-content/labs(subjectId=${labWorkDto.subjectId})}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к списку
+        </a>
+        <h2 class="fw-bold mt-2">Новая лабораторная работа</h2>
+    </div>
+
+    <hr/>
+
+    <div class="row">
+        <div class="col-md-8">
+
+            <div class="mb-4 p-3 bg-white border rounded shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <label class="form-label fw-bold text-dark m-0"><i class="bi bi-folder2-open me-2"></i>Методические
+                        материалы (необязательно)</label>
+                    <button type="button" class="btn btn-sm btn-primary" id="customAddFileBtn">
+                        <i class="bi bi-plus-lg"></i> Добавить файл
+                    </button>
+                </div>
+
+                <ul class="list-group mb-0" id="unifiedFileList">
+                    <li id="emptyState" class="list-group-item text-center text-muted border-dashed py-4">
+                        <i class="bi bi-file-earmark-x fs-4 opacity-50 d-block mb-1"></i>
+                        Нет прикрепленных файлов
+                    </li>
+                </ul>
+
+                <div id="outdatedWarning" class="alert alert-warning mt-3 mb-0 py-2 small" style="display:none;">
+                    <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>
+                    <strong>Внимание:</strong> Выбраны устаревшие форматы (.doc, .ppt, .xls). Рекомендуется использовать
+                    <b>.docx, .pptx</b> или <b>.pdf</b>.
+                </div>
+            </div>
+
+            <form th:action="@{/course-content/lab/create}" th:object="${labWorkDto}" method="post"
+                  enctype="multipart/form-data" id="mainCreateForm">
+                <input type="hidden" th:field="*{subjectId}"/>
+
+                <input type="file" th:field="*{newAttachments}" id="hiddenFileInput" multiple style="display: none;"/>
+
+                <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger">
+                    <ul class="mb-0">
+                        <li th:each="err : ${#fields.allErrors()}" th:text="${err}"></li>
+                    </ul>
+                </div>
+
+                <div class="mb-3">
+                    <label th:for="title" class="form-label fw-bold">Название задания</label>
+                    <input th:field="*{title}" class="form-control form-control-lg"
+                           placeholder="Например: Лабораторная №1. Основы Spring" required/>
+                </div>
+
+                <div class="mb-4 bg-light p-3 rounded border">
+                    <div class="form-check form-switch fs-5">
+                        <input class="form-check-input cursor-pointer" type="checkbox" th:field="*{isMandatory}"
+                               id="isMandatorySwitch" role="switch">
+                        <label class="form-check-label fw-bold cursor-pointer" for="isMandatorySwitch">Обязательная
+                            работа</label>
+                    </div>
+                    <div class="form-text mt-1 text-muted">
+                        <i class="bi bi-info-circle"></i> Если выключить, лаба будет считаться <b>дополнительной</b>
+                        (бонусные баллы).
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label th:for="deadline" class="form-label fw-bold">Дедлайн (Soft Deadline)</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-calendar-x"></i></span>
+                            <input type="datetime-local" th:field="*{deadline}" class="form-control"/>
+                        </div>
+                        <div class="form-text small">Оставьте пустым, если дедлайн не требуется. Иначе, работы сданные
+                            позже, будут помечены как "Сдано с опозданием".
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label th:for="maxScore" class="form-label fw-bold">Максимальный балл</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-star"></i></span>
+                            <input type="number" th:field="*{maxScore}" class="form-control" min="1" max="1000"
+                                   placeholder="100" required/>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label th:for="description" class="form-label fw-bold">Описание и требования</label>
+                    <textarea th:field="*{description}" class="form-control" rows="6"
+                              placeholder="Опишите задачу, требования к оформлению и критерии оценки..."></textarea>
+                </div>
+
+                <div class="mt-4 border-top pt-3">
+                    <button type="submit" class="btn btn-success px-4">Создать задание</button>
+                    <a th:href="@{/course-content/labs(subjectId=${labWorkDto.subjectId})}"
+                       class="btn btn-secondary ms-2">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const addBtn = document.getElementById('customAddFileBtn');
+            const hiddenInput = document.getElementById('hiddenFileInput');
+            const fileList = document.getElementById('unifiedFileList');
+            const emptyState = document.getElementById('emptyState');
+            const warningBox = document.getElementById('outdatedWarning');
+
+            const dt = new DataTransfer();
+
+            addBtn.addEventListener('click', () => {
+                hiddenInput.click();
+            });
+
+            hiddenInput.addEventListener('change', function() {
+                for (let i = 0; i < this.files.length; i++) {
+                    dt.items.add(this.files[i]);
+                }
+                updateUI();
+            });
+
+            function updateUI() {
+                hiddenInput.files = dt.files;
+                document.querySelectorAll('.new-file-item').forEach(el => el.remove());
+
+                if (dt.files.length > 0) {
+                    emptyState.style.display = 'none';
+                } else {
+                    emptyState.style.display = 'block';
+                }
+
+                let hasOutdated = false;
+
+                Array.from(dt.files).forEach((file, index) => {
+                    const name = file.name.toLowerCase();
+                    if(name.endsWith('.doc') || name.endsWith('.ppt') || name.endsWith('.xls')) {
+                        hasOutdated = true;
+                    }
+
+                    const li = document.createElement('li');
+                    li.className = 'list-group-item d-flex justify-content-between align-items-center new-file-item border-success border-opacity-50 bg-success bg-opacity-10';
+
+                    const nameDiv = document.createElement('div');
+                    nameDiv.className = 'text-truncate me-3';
+                    nameDiv.innerHTML = `<i class="bi bi-file-earmark-plus text-success me-2"></i> <span class="fw-medium text-dark">${file.name}</span> <span class="badge bg-success ms-2" style="font-size:0.65rem;">К загрузке</span>`;
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'btn btn-sm btn-outline-danger border-0';
+                    delBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
+                    delBtn.title = 'Отменить загрузку';
+                    delBtn.onclick = function() {
+                        removeNewFile(index);
+                    };
+
+                    li.appendChild(nameDiv);
+                    li.appendChild(delBtn);
+                    fileList.appendChild(li);
+                });
+
+                warningBox.style.display = hasOutdated ? 'block' : 'none';
+            }
+
+            function removeNewFile(indexToRemove) {
+                const newDt = new DataTransfer();
+                Array.from(dt.files).forEach((file, index) => {
+                    if (index !== indexToRemove) {
+                        newDt.items.add(file);
+                    }
+                });
+
+                dt.items.clear();
+                Array.from(newDt.files).forEach(f => dt.items.add(f));
+                updateUI();
+            }
+        });
+    </script>
+</div>
+</body>
+</html>

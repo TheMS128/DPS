@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Управление предметами</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/admin}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад в панель администратора
+        </a>
+        <h2 class="fw-bold mt-2">Управление предметами</h2>
+    </div>
+
+    <div th:if="${subjectStatusError != null}" class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+        <i class="bi bi-exclamation-octagon-fill me-2"></i> <span th:utext="${subjectStatusError}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+        <a th:href="@{/admin/subject/create}" class="btn btn-success">
+            <i class="bi bi-plus-lg"></i> Добавить предмет
+        </a>
+
+        <form th:action="@{/admin/subjects}" method="get" class="d-flex">
+            <input type="text" name="searchString" th:value="${searchString}" class="form-control me-2"
+                   placeholder="Поиск предмета..." style="width: 250px;"/>
+            <button type="submit" class="btn btn-outline-primary">Поиск</button>
+            <a th:href="@{/admin/subjects}" class="btn btn-outline-secondary ms-1">Сброс</a>
+        </form>
+    </div>
+
+    <table class="table table-hover align-middle table-bordered data-table">
+        <thead class="table-light">
+        <tr>
+            <th class="text-start">Название</th>
+            <th class="text-center" style="width: 170px;">Тип дисциплины</th>
+            <th class="text-center" style="width: 150px;">Контроль</th>
+            <th class="text-center" style="width: 140px;">Статус</th>
+            <th class="text-center no-sort">Преподаватели</th>
+            <th class="text-center no-sort">Группы</th>
+            <th class="text-end no-sort" style="width: 140px;">Действия</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="subject : ${subjectsList}">
+            <td class="text-start">
+                <strong th:text="${subject.title}"></strong><br/>
+                <small class="text-muted" th:text="${subject.description}"></small>
+            </td>
+
+            <td class="text-center">
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-light border dropdown-toggle text-dark w-100"
+                            type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                            th:text="${subject.subjectType?.name() == 'COURSE_PROJECT' ? 'Курсовой проект' : (subject.subjectType?.name() == 'PRACTICE' ? 'Практика' : (subject.subjectType?.name() == 'DIPLOMA' ? 'ВКР/Диплом' : 'Стандартная'))}">
+                    </button>
+                    <ul class="dropdown-menu shadow">
+                        <li>
+                            <form th:action="@{/admin/subject/change-type}" method="post">
+                                <input type="hidden" name="subjectId" th:value="${subject.id}"/>
+                                <input type="hidden" name="newType" value="STANDARD"/>
+                                <button type="submit" th:class="'dropdown-item ' + (${subject.subjectType?.name() == 'STANDARD'} ? 'active' : '')">Стандартная</button>
+                            </form>
+                        </li>
+                        <li>
+                            <form th:action="@{/admin/subject/change-type}" method="post">
+                                <input type="hidden" name="subjectId" th:value="${subject.id}"/>
+                                <input type="hidden" name="newType" value="COURSE_PROJECT"/>
+                                <button type="submit" th:class="'dropdown-item ' + (${subject.subjectType?.name() == 'COURSE_PROJECT'} ? 'active' : '')">Курсовой проект</button>
+                            </form>
+                        </li>
+                        <li>
+                            <form th:action="@{/admin/subject/change-type}" method="post">
+                                <input type="hidden" name="subjectId" th:value="${subject.id}"/>
+                                <input type="hidden" name="newType" value="PRACTICE"/>
+                                <button type="submit" th:class="'dropdown-item ' + (${subject.subjectType?.name() == 'PRACTICE'} ? 'active' : '')">Практика</button>
+                            </form>
+                        </li>
+                        <li>
+                            <form th:action="@{/admin/subject/change-type}" method="post">
+                                <input type="hidden" name="subjectId" th:value="${subject.id}"/>
+                                <input type="hidden" name="newType" value="DIPLOMA"/>
+                                <button type="submit" th:class="'dropdown-item ' + (${subject.subjectType?.name() == 'DIPLOMA'} ? 'active' : '')">ВКР/Диплом</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </td>
+
+            <td class="text-center">
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-light border dropdown-toggle text-dark w-100"
+                            type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                            th:text="${subject.assessmentType?.name() == 'EXAM' ? 'Экзамен' : (subject.assessmentType?.name() == 'DIFF_CREDIT' ? 'Диф. зачет' : 'Зачет')}">
+                    </button>
+                    <ul class="dropdown-menu shadow">
+                        <li>
+                            <form th:action="@{/admin/subject/change-assessment}" method="post">
+                                <input type="hidden" name="subjectId" th:value="${subject.id}"/>
+                                <input type="hidden" name="newType" value="CREDIT"/>
+                                <button type="submit" th:class="'dropdown-item ' + (${subject.assessmentType?.name() == 'CREDIT'} ? 'active' : '')">Зачет</button>
+                            </form>
+                        </li>
+                        <li>
+                            <form th:action="@{/admin/subject/change-assessment}" method="post">
+                                <input type="hidden" name="subjectId" th:value="${subject.id}"/>
+                                <input type="hidden" name="newType" value="DIFF_CREDIT"/>
+                                <button type="submit" th:class="'dropdown-item ' + (${subject.assessmentType?.name() == 'DIFF_CREDIT'} ? 'active' : '')">Диф. зачет</button>
+                            </form>
+                        </li>
+                        <li th:if="${subject.subjectType?.name() == 'STANDARD'}">
+                            <form th:action="@{/admin/subject/change-assessment}" method="post">
+                                <input type="hidden" name="subjectId" th:value="${subject.id}"/>
+                                <input type="hidden" name="newType" value="EXAM"/>
+                                <button type="submit" th:class="'dropdown-item ' + (${subject.assessmentType?.name() == 'EXAM'} ? 'active' : '')">Экзамен</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </td>
+
+            <td class="text-center">
+                <div class="dropdown">
+                    <button th:class="'btn btn-sm dropdown-toggle w-100 ' + (${subject.status.name()} == 'PUBLISHED' ? 'btn-success' : 'btn-secondary')"
+                            type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                            th:text="${subject.status.name()} == 'PUBLISHED' ? 'Опубликован' : 'Скрыт'">
+                    </button>
+                    <ul class="dropdown-menu shadow">
+                        <li>
+                            <form th:action="@{/admin/subject/change-status}" method="post">
+                                <input type="hidden" name="subjectId" th:value="${subject.id}"/>
+                                <input type="hidden" name="newStatus" value="PUBLISHED"/>
+                                <button type="submit" th:class="'dropdown-item ' + (${subject.status.name()} == 'PUBLISHED' ? 'active' : '')">
+                                    <i class="bi bi-check-circle me-2"></i>Опубликован
+                                </button>
+                            </form>
+                        </li>
+                        <li>
+                            <form th:action="@{/admin/subject/change-status}" method="post">
+                                <input type="hidden" name="subjectId" th:value="${subject.id}"/>
+                                <input type="hidden" name="newStatus" value="HIDDEN"/>
+                                <button type="submit" th:class="'dropdown-item ' + (${subject.status.name()} == 'HIDDEN' ? 'active' : '')">
+                                    <i class="bi bi-eye-slash me-2"></i>Скрыт
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </td>
+
+            <td class="text-center">
+                <div class="dropdown d-inline-block w-100">
+                    <button class="btn btn-outline-secondary dropdown-toggle btn-sm w-100" type="button" data-bs-toggle="dropdown" aria-expanded="false" th:text="'Преподаватели: ' + (${subject.teachers != null ? subject.teachers.size() : 0})"></button>
+                    <div class="dropdown-menu p-3 shadow text-start" style="width: 320px;" onclick="event.stopPropagation()">
+                        <form th:action="@{/admin/subject/update-teachers}" method="post">
+                            <input type="hidden" name="subjectId" th:value="${subject.id}"/>
+                            <h6 class="dropdown-header px-0">Выберите преподавателей:</h6>
+                            <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск..." th:data-target="'.teacher-list-' + ${subject.id}" onkeyup="filterList(this, this.getAttribute('data-target'))">
+                            <div th:class="'list-container teacher-list-' + ${subject.id}" style="max-height: 200px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px; padding: 5px;">
+                                <div th:each="teacher : ${teachersList}" class="form-check list-item">
+                                    <input class="form-check-input item-checkbox" type="checkbox" name="teacherIds" th:value="${teacher.id}" th:id="'t_' + ${subject.id} + '_' + ${teacher.id}" th:checked="${#lists.contains(subject.teachers, teacher)}">
+                                    <label class="form-check-label small" th:for="'t_' + ${subject.id} + '_' + ${teacher.id}" th:text="${teacher.fullName}"></label>
+                                </div>
+                                <div class="text-muted small text-center no-results" style="display:none;">Нет совпадений</div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-2 border-top pt-2">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" th:id="'selectAllT_' + ${subject.id}" th:data-target="'.teacher-list-' + ${subject.id}" onchange="toggleAllVisible(this, this.getAttribute('data-target'))">
+                                    <label class="form-check-label small text-muted" th:for="'selectAllT_' + ${subject.id}">Все (видимые)</label>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-sm">Сохранить</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </td>
+
+            <td class="text-center">
+                <div class="dropdown d-inline-block w-100">
+                    <button class="btn btn-outline-info dropdown-toggle btn-sm w-100" type="button" data-bs-toggle="dropdown" aria-expanded="false" th:text="'Группы: ' + (${subject.enrolledGroups != null ? subject.enrolledGroups.size() : 0})"></button>
+                    <div class="dropdown-menu p-3 shadow text-start" style="width: 320px;" onclick="event.stopPropagation()">
+                        <form th:action="@{/admin/subject/update-groups}" method="post">
+                            <input type="hidden" name="subjectId" th:value="${subject.id}"/>
+                            <h6 class="dropdown-header px-0">Выберите группы:</h6>
+                            <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск..." th:data-target="'.group-list-' + ${subject.id}" onkeyup="filterList(this, this.getAttribute('data-target'))">
+                            <div th:class="'list-container group-list-' + ${subject.id}" style="max-height: 200px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px; padding: 5px;">
+                                <div th:each="group : ${groupsList}" class="form-check list-item">
+                                    <input class="form-check-input item-checkbox" type="checkbox" name="groupIds" th:value="${group.id}" th:id="'g_' + ${subject.id} + '_' + ${group.id}" th:checked="${#lists.contains(subject.enrolledGroups, group)}">
+                                    <label class="form-check-label small" th:for="'g_' + ${subject.id} + '_' + ${group.id}" th:text="${group.groupName}"></label>
+                                </div>
+                                <div class="text-muted small text-center no-results" style="display:none;">Нет совпадений</div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-2 border-top pt-2">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" th:id="'selectAllG_' + ${subject.id}" th:data-target="'.group-list-' + ${subject.id}" onchange="toggleAllVisible(this, this.getAttribute('data-target'))">
+                                    <label class="form-check-label small text-muted" th:for="'selectAllG_' + ${subject.id}">Все (видимые)</label>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-sm">Сохранить</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </td>
+
+            <td class="text-end text-nowrap">
+                <a th:href="@{/course-content(subjectId=${subject.id})}" class="btn btn-sm btn-info text-white me-1" title="Контент">
+                    <i class="bi bi-collection-play-fill"></i>
+                </a>
+                <a th:href="@{/admin/subject/edit(id=${subject.id})}" class="btn btn-sm btn-warning me-1" title="Редактировать">
+                    <i class="bi bi-pencil"></i>
+                </a>
+                <form th:action="@{/admin/subject/delete}" method="post" class="d-inline" onsubmit="return confirm('Удалить предмет?');">
+                    <input type="hidden" name="id" th:value="${subject.id}"/>
+                    <button type="submit" class="btn btn-sm btn-danger" title="Удалить"><i class="bi bi-trash"></i></button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(subjectsList)}" class="empty-row">
+            <td colspan="7" class="text-center py-4 text-muted">Предметы не найдены.</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <script>
+        function filterList(inputElement, containerSelector) {
+            const searchTerms = inputElement.value.toLowerCase().split(" ").filter(t => t.length > 0);
+            const dropdownMenu = inputElement.closest('.dropdown-menu');
+            const container = dropdownMenu.querySelector(containerSelector);
+
+            if (!container) return;
+
+            const items = container.querySelectorAll('.list-item');
+            let hasVisibleItems = false;
+
+            items.forEach(item => {
+                const label = item.querySelector('label').innerText.toLowerCase();
+                const isMatch = searchTerms.every(term => label.includes(term));
+
+                if (isMatch) {
+                    item.style.display = "";
+                    hasVisibleItems = true;
+                } else {
+                    item.style.display = "none";
+                }
+            });
+
+            const noResultsMsg = container.querySelector('.no-results');
+            if (noResultsMsg) {
+                noResultsMsg.style.display = hasVisibleItems ? "none" : "block";
+            }
+
+            const selectAllCb = dropdownMenu.querySelector('input[type="checkbox"][id^="selectAll"]');
+            if (selectAllCb) selectAllCb.checked = false;
+        }
+
+        function toggleAllVisible(selectAllCheckbox, containerSelector) {
+            const dropdownMenu = selectAllCheckbox.closest('.dropdown-menu');
+            const container = dropdownMenu.querySelector(containerSelector);
+
+            if (!container) return;
+
+            const items = container.querySelectorAll('.list-item');
+
+            items.forEach(item => {
+                if (item.style.display !== "none") {
+                    const checkbox = item.querySelector('.item-checkbox');
+                    if (checkbox) {
+                        checkbox.checked = selectAllCheckbox.checked;
+                    }
+                }
+            });
+        }
+    </script>
+</div>
+</body>
+</html>

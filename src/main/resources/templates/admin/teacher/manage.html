@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Управление преподавателями</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/admin}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад в панель администратора
+        </a>
+        <h2 class="fw-bold mt-2">Управление преподавателями</h2>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+        <a th:href="@{/admin/teacher/create}" class="btn btn-success">
+            <i class="bi bi-plus-lg"></i> Добавить преподавателя
+        </a>
+
+        <form th:action="@{/admin/teacher/manage}" method="get" class="d-flex">
+            <input type="text" name="searchString" th:value="${searchString}" class="form-control me-2"
+                   placeholder="Поиск преподавателя..." style="width: 250px;"/>
+            <button type="submit" class="btn btn-outline-primary">Поиск</button>
+            <a th:href="@{/admin/teacher/manage}" class="btn btn-outline-secondary ms-1">Сброс</a>
+        </form>
+    </div>
+
+    <table class="table table-hover align-middle table-bordered bg-white shadow-sm data-table">
+        <thead class="table-light">
+        <tr>
+            <th class="text-start">ФИО и Описание</th>
+            <th class="text-center">Email</th>
+            <th class="text-center no-sort" style="width: 250px;">Предметы</th>
+            <th class="text-end no-sort" style="width: 150px;">Действия</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="teacher : ${teachers}">
+            <td class="text-start">
+                <strong th:text="${teacher.fullName}"></strong>
+                <div class="text-muted small mt-1" th:text="${teacher.description}"></div>
+            </td>
+
+            <td class="text-center" th:text="${teacher.email}"></td>
+
+            <td class="text-center">
+                <div class="dropdown d-inline-block w-100">
+                    <button class="btn btn-outline-primary dropdown-toggle btn-sm w-100" type="button"
+                            data-bs-toggle="dropdown" aria-expanded="false"
+                            th:text="'Предметов: ' + (${teacher.assignedSubjects != null ? teacher.assignedSubjects.size() : 0})">
+                    </button>
+                    <div class="dropdown-menu p-3 shadow text-start" style="width: 320px;"
+                         onclick="event.stopPropagation()">
+                        <form th:action="@{/admin/teacher/update-subjects}" method="post">
+                            <input type="hidden" name="teacherId" th:value="${teacher.id}"/>
+                            <h6 class="dropdown-header px-0">Назначить предметы:</h6>
+
+                            <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск..."
+                                   th:data-target="'.subject-list-' + ${teacher.id}"
+                                   onkeyup="filterList(this, this.getAttribute('data-target'))">
+
+                            <div th:class="'list-container subject-list-' + ${teacher.id}"
+                                 style="max-height: 200px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px; padding: 5px;">
+
+                                <div th:each="subject : ${allSubjects}" class="form-check list-item">
+                                    <input class="form-check-input item-checkbox" type="checkbox"
+                                           name="subjectIds" th:value="${subject.id}"
+                                           th:id="'s_' + ${teacher.id} + '_' + ${subject.id}"
+                                           th:checked="${#lists.contains(teacher.assignedSubjects, subject)}">
+                                    <label class="form-check-label small" style="cursor: pointer;"
+                                           th:for="'s_' + ${teacher.id} + '_' + ${subject.id}"
+                                           th:text="${subject.title}"></label>
+                                </div>
+
+                                <div class="text-muted small text-center no-results" style="display:none;">Нет
+                                    совпадений
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center mt-2 border-top pt-2">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox"
+                                           th:id="'selectAllS_' + ${teacher.id}"
+                                           th:data-target="'.subject-list-' + ${teacher.id}"
+                                           onchange="toggleAllVisible(this, this.getAttribute('data-target'))">
+                                    <label class="form-check-label small text-muted"
+                                           th:for="'selectAllS_' + ${teacher.id}">Все (видимые)</label>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-sm">Сохранить</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </td>
+
+            <td class="text-end text-nowrap">
+                <a th:href="@{/admin/teacher/edit(id=${teacher.id})}" class="btn btn-sm btn-warning me-1"
+                   title="Редактировать профиль">
+                    <i class="bi bi-pencil"></i>
+                </a>
+                <form th:action="@{/admin/teacher/delete}" method="post" class="d-inline"
+                      onsubmit="return confirm('Удалить преподавателя?');">
+                    <input type="hidden" name="id" th:value="${teacher.id}"/>
+                    <button type="submit" class="btn btn-sm btn-danger" title="Удалить">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(teachers)}" class="empty-row">
+            <td colspan="4" class="text-center text-muted py-5">
+                <i class="bi bi-person-video3 display-4 opacity-25 d-block mb-2"></i>
+                Преподаватели не найдены.
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <script>
+        function filterList(inputElement, containerSelector) {
+            const filter = inputElement.value.toLowerCase();
+            const container = inputElement.closest('.dropdown-menu').querySelector(containerSelector);
+            const items = container.querySelectorAll('.list-item');
+            let hasVisible = false;
+
+            items.forEach(item => {
+                const text = item.querySelector('label').innerText.toLowerCase();
+                if (text.includes(filter)) { item.style.display = ""; hasVisible = true; } else { item.style.display = "none"; }
+            });
+
+            const noRes = container.querySelector('.no-results');
+            if (noRes) noRes.style.display = hasVisible ? "none" : "block";
+        }
+
+        function toggleAllVisible(sourceCheckbox, containerSelector) {
+            const container = sourceCheckbox.closest('.dropdown-menu').querySelector(containerSelector);
+            const items = container.querySelectorAll('.list-item');
+
+            items.forEach(item => {
+                if (item.style.display !== "none") {
+                    item.querySelector('.item-checkbox').checked = sourceCheckbox.checked;
+                }
+            });
+        }
+    </script>
+</div>
+</body>
+</html>

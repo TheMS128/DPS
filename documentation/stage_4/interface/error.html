@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8"/>
+    <title>Ошибка</title>
+    <script src="js/mock-layout.js"></script>
+</head>
+<body class="d-flex align-items-center justify-content-center vh-100 bg-light">
+<div class="text-center">
+    <h1 class="display-1 fw-bold text-danger">Oops!</h1>
+    <p class="fs-3"> <span class="text-danger">Ошибка</span> при обработке запроса.</p>
+
+    <div class="mb-4">
+        <span class="badge bg-secondary" th:text="${status}">404</span>
+        <p class="lead" th:text="${error}">Страница не найдена</p>
+    </div>
+
+    <div class="alert alert-warning d-inline-block text-start" style="max-width: 600px;">
+        <small th:text="${message}">Запрашиваемый ресурс был удален или перемещен.</small>
+    </div>
+
+    <div class="mt-4">
+        <a href="index.html" th:href="@{/}" class="btn btn-primary">На главную</a>
+        <a href="javascript:history.back()" class="btn btn-outline-secondary">Назад</a>
+    </div>
+</div>
+</body>
+</html>

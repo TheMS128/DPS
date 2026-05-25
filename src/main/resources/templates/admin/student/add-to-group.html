@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Добавление студента</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/admin/groups}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Назад к группам
+        </a>
+        <h2 class="fw-bold mt-2">Добавить студента в группу: <span class="text-primary"
+                                                                   th:text="${dto.groupName}"></span></h2>
+    </div>
+
+    <hr/>
+
+    <div th:if="${not #lists.isEmpty(availableStudents)}">
+        <form th:action="@{/admin/student/add-to-group}" th:object="${dto}" method="post">
+            <input type="hidden" th:field="*{groupId}"/>
+
+            <div class="mb-3">
+                <label class="form-label">Выберите студента (показаны только свободные):</label>
+                <select th:field="*{selectedStudentId}" class="form-select">
+                    <option th:each="st : ${availableStudents}" th:value="${st.id}"
+                            th:text="${st.fullName} + ' (' + ${st.email} + ')'"></option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-success">Добавить</button>
+            <a th:href="@{/admin/groups}" class="btn btn-secondary">Отмена</a>
+        </form>
+    </div>
+
+    <div th:if="${#lists.isEmpty(availableStudents)}">
+        <div class="alert alert-warning">
+            Нет свободных студентов (все уже распределены по группам).
+            <br/><a th:href="@{/admin/student/create}" class="alert-link">Создать нового?</a>
+        </div>
+        <a th:href="@{/admin/groups}" class="btn btn-secondary">Назад</a>
+    </div>
+</div>
+</body>
+</html>
