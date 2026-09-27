@@ -4,7 +4,8 @@ import com.project.dto.course.tests.*;
 import com.project.models.*;
 import com.project.models.enums.Role;
 import com.project.repositories.*;
-import com.project.services.SemanticGradingService;
+import com.project.grading.api.OpenAnswerGrader;
+import com.project.grading.api.OpenAnswerGradingRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -39,7 +40,7 @@ public class SubjectTestService {
     private final GroupRepository groupRepository;
     private final QuestionRepository questionRepository;
     private final TestAttemptRepository testAttemptRepository;
-    private final SemanticGradingService semanticGradingService;
+    private final OpenAnswerGrader openAnswerGrader;
     private final StudentAnswerRepository studentAnswerRepository;
 
     /**
@@ -212,7 +213,9 @@ public class SubjectTestService {
                 float earnedPoints = 0f;
 
                 if (com.project.models.enums.QuestionType.OPEN.equals(q.getType())) {
-                    earnedPoints = semanticGradingService.gradeOpenQuestion(input.getTextAnswer(), q.getReferenceAnswer(), q.getPoints());
+                    earnedPoints = openAnswerGrader.grade(
+                            new OpenAnswerGradingRequest(input.getTextAnswer(), q.getReferenceAnswer(), q.getPoints()))
+                            .awardedPoints();
 
                     answersToSave.add(StudentAnswer.builder()
                             .testAttempt(attempt)
