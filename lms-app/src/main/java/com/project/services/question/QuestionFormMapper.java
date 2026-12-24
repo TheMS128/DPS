@@ -9,6 +9,8 @@ import com.project.dto.course.tests.UserAnswerInputDto;
 import com.project.models.question.AnswerContent;
 import com.project.models.question.ChoiceAnswer;
 import com.project.models.question.ChoiceOption;
+import com.project.models.question.GapFillAnswer;
+import com.project.models.question.GapFillContent;
 import com.project.models.question.MatchingAnswer;
 import com.project.models.question.MatchingContent;
 import com.project.models.question.MultipleChoiceContent;
@@ -31,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Переводит содержимое вопросов и ответы между веб-формами и моделью.
@@ -54,6 +57,7 @@ public class QuestionFormMapper {
             case MATCHING -> toMatching(form);
             case ORDERING -> new OrderingContent(
                     toLines(form.getOrderedItems()).stream().map(TextItem::of).toList(), List.of(), form.isPartialCredit());
+            case GAP_FILL -> GapText.parse(form.getGapText(), form.isCaseSensitive(), form.isPartialCredit());
             case OPEN -> new OpenContent(form.getReferenceAnswer());
         };
     }
@@ -86,6 +90,11 @@ public class QuestionFormMapper {
                 form.setOrderedItems(ordering.items().stream().map(TextItem::text).collect(Collectors.joining("\n")));
                 form.setPartialCredit(ordering.partialCredit());
             }
+            case GapFillContent gapFill -> {
+                form.setGapText(GapText.format(gapFill));
+                form.setCaseSensitive(gapFill.caseSensitive());
+                form.setPartialCredit(gapFill.partialCredit());
+            }
             case OpenContent open -> form.setReferenceAnswer(open.referenceAnswer());
         }
     }
@@ -107,6 +116,7 @@ public class QuestionFormMapper {
                         .collect(Collectors.toMap(TextItem::id, Function.identity()));
                 form.setOptions(toTakeItems(ordering.shownOrder().stream().map(items::get).toList()));
             }
+            case GapFillContent gapFill -> form.setFragments(gapFill.fragments());
             case TrueFalseContent _, ShortAnswerContent _, NumericContent _, OpenContent _ -> form.setOptions(List.of());
         }
     }
@@ -137,6 +147,13 @@ public class QuestionFormMapper {
                     }
                 }
                 yield pairs.isEmpty() ? null : new MatchingAnswer(pairs);
+            }
+            case GapFillContent gapFill -> {
+                List<String> given = input.getGaps();
+                List<String> values = IntStream.range(0, gapFill.gaps().size())
+                        .mapToObj(i -> i < given.size() ? strip(given.get(i)) : "")
+                        .toList();
+                yield values.stream().allMatch(String::isEmpty) ? null : new GapFillAnswer(values);
             }
             case ShortAnswerContent _, NumericContent _, OpenContent _ -> {
                 String text = input.getTextAnswer();

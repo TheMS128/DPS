@@ -46,4 +46,9 @@ public class QuestionTakeDto {
      * Элементы слева, которым нужно выбрать вариант (для MATCHING).
      */
     private List<AnswerOptionTakeDto> items = new ArrayList<>();
+
+    /**
+     * Текст между пропусками (для GAP_FILL): после каждого фрагмента, кроме последнего, идёт пропуск.
+     */
+    private List<String> fragments = new ArrayList<>();
 }
