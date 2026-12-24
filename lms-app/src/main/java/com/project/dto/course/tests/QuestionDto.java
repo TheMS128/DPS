@@ -85,6 +85,11 @@ public class QuestionDto {
     private boolean caseSensitive;
 
     /**
+     * Прощать опечатки (для SHORT_ANSWER и GAP_FILL).
+     */
+    private boolean forgiveTypos;
+
+    /**
      * Верное число (для NUMERIC). Строка, чтобы принимать запятую и вернуть в форму введённое с ошибкой.
      */
     private String numericValue;
