@@ -1,0 +1,25 @@
+# Каталог версий. Правило: зависимость, версией которой управляет Spring Boot BOM,
+# подключается строкой без версии прямо в build.gradle модуля; всё остальное — здесь.
+
+[versions]
+spring-boot = "4.1.1"
+langchain4j = "1.20.1"
+poi = "5.4.0"
+webjars-jquery = "3.7.1"
+webjars-bootstrap = "5.3.3"
+webjars-bootstrap-icons = "1.11.3"
+
+[libraries]
+spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+
+langchain4j-bom = { module = "dev.langchain4j:langchain4j-bom", version.ref = "langchain4j" }
+langchain4j-core = { module = "dev.langchain4j:langchain4j-core" }
+langchain4j-minilm = { module = "dev.langchain4j:langchain4j-embeddings-all-minilm-l6-v2" }
+
+poi-ooxml = { module = "org.apache.poi:poi-ooxml", version.ref = "poi" }
+webjars-jquery = { module = "org.webjars:jquery", version.ref = "webjars-jquery" }
+webjars-bootstrap = { module = "org.webjars:bootstrap", version.ref = "webjars-bootstrap" }
+webjars-bootstrap-icons = { module = "org.webjars.npm:bootstrap-icons", version.ref = "webjars-bootstrap-icons" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }

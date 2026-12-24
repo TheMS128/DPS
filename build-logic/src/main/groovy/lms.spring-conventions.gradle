@@ -1,0 +1,17 @@
+// Модуль на Spring: версии всех зависимостей берутся из Spring Boot BOM, плюс Lombok.
+plugins {
+    id 'lms.java-conventions'
+}
+
+def libs = extensions.getByType(VersionCatalogsExtension).named('libs')
+
+dependencies {
+    def springBootBom = platform(libs.findLibrary('spring-boot-dependencies').get())
+    implementation springBootBom
+    annotationProcessor springBootBom
+
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
