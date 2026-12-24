@@ -8,7 +8,7 @@
     <div class="mb-4">
         <a th:href="@{/course-content/test/questions(testId=${questionDto.testId})}"
            class="text-decoration-none text-muted">
-            <i class="bi bi-arrow-left"></i> Назад к вопросам теста
+            <i class="ei ei-arrow-left"></i> Назад к вопросам теста
         </a>
         <h2 class="fw-bold mt-2">Редактирование вопроса</h2>
     </div>
@@ -51,7 +51,7 @@
                 </div>
 
                 <div id="referenceAnswerBlock" style="display: none;" class="mb-4 bg-light p-3 rounded border">
-                    <label class="form-label fw-bold text-primary"><i class="bi bi-robot"></i> Эталонный ответ для
+                    <label class="form-label fw-bold text-primary"><i class="ei ei-robot"></i> Эталонный ответ для
                         ИИ-проверки</label>
                     <textarea th:field="*{referenceAnswer}" class="form-control" rows="4"
                               placeholder="Введите ключевые понятия..."></textarea>
@@ -75,12 +75,12 @@
                             <input type="text" th:name="|answers[${stat.index}].text|" class="form-control option-text"
                                    th:value="${answer.text}"/>
                             <button type="button" class="btn btn-outline-danger remove-answer" title="Удалить вариант">
-                                <i class="bi bi-x-lg"></i>
+                                <i class="ei ei-x-lg"></i>
                             </button>
                         </div>
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-primary mb-4 mt-2" id="addAnswerBtn">
-                        <i class="bi bi-plus-lg"></i> Добавить вариант
+                        <i class="ei ei-plus-lg"></i> Добавить вариант
                     </button>
                 </div>
 
@@ -135,7 +135,7 @@
                     </div>
                     <input type="text" name="answers[${count}].text" class="form-control option-text" placeholder="Новый вариант" required />
                     <button type="button" class="btn btn-outline-danger remove-answer" title="Удалить вариант">
-                        <i class="bi bi-x-lg"></i>
+                        <i class="ei ei-x-lg"></i>
                     </button>
                 `;
                 container.appendChild(div);

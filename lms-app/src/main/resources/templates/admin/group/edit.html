@@ -9,7 +9,7 @@
 <div id="main-content" class="container py-4">
     <div class="mb-4">
         <a th:href="@{/admin/groups}" class="text-decoration-none text-muted">
-            <i class="bi bi-arrow-left"></i> Назад к списку групп
+            <i class="ei ei-arrow-left"></i> Назад к списку групп
         </a>
         <h2 class="fw-bold mt-2">Редактирование группы</h2>
     </div>
@@ -35,12 +35,12 @@
                     <label class="form-label">Состав группы:</label>
 
                     <div th:if="${#lists.isEmpty(allStudentsInSystem)}" class="alert alert-warning small">
-                        <i class="bi bi-exclamation-circle"></i> В системе вообще нет зарегистрированных студентов.
+                        <i class="ei ei-exclamation-circle"></i> В системе вообще нет зарегистрированных студентов.
                     </div>
 
                     <div th:if="${not #lists.isEmpty(allStudentsInSystem) and #lists.isEmpty(availableForThisGroup)}"
                          class="alert alert-info small">
-                        <i class="bi bi-info-circle"></i> В системе нет свободных студентов. (Все студенты либо уже привязаны к этой группе, либо распределены по другим).
+                        <i class="ei ei-info-circle"></i> В системе нет свободных студентов. (Все студенты либо уже привязаны к этой группе, либо распределены по другим).
                     </div>
 
                     <div th:if="${not #lists.isEmpty(availableForThisGroup)}">

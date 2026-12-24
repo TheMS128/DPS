@@ -9,7 +9,7 @@
 <div id="main-content" class="container py-4">
     <div class="mb-4">
         <a th:href="@{/admin/subjects}" class="text-decoration-none text-muted">
-            <i class="bi bi-arrow-left"></i> Назад к списку предметов
+            <i class="ei ei-arrow-left"></i> Назад к списку предметов
         </a>
         <h2 class="fw-bold mt-2">Управление курсом: <span class="text-primary" th:text="${assignTeacherDto.subjectTitle}"></span></h2>
     </div>
@@ -20,7 +20,7 @@
         <div class="col-md-6 mb-4">
             <div class="card border-success shadow-sm h-100">
                 <div class="card-header bg-success text-white">
-                    <h5 class="mb-0"><i class="bi bi-person-plus-fill"></i> Назначить преподавателя</h5>
+                    <h5 class="mb-0"><i class="ei ei-person-plus-fill"></i> Назначить преподавателя</h5>
                 </div>
                 <div class="card-body">
                     <div th:if="${not #lists.isEmpty(availableTeachers)}">
@@ -48,7 +48,7 @@
         <div class="col-md-6 mb-4">
             <div class="card border-danger shadow-sm h-100">
                 <div class="card-header bg-danger text-white">
-                    <h5 class="mb-0"><i class="bi bi-person-dash-fill"></i> Снять преподавателя</h5>
+                    <h5 class="mb-0"><i class="ei ei-person-dash-fill"></i> Снять преподавателя</h5>
                 </div>
                 <div class="card-body">
                     <div th:if="${not #lists.isEmpty(assignedTeachers)}">

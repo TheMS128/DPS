@@ -9,19 +9,19 @@
 <div id="main-content" class="container py-4">
     <div class="mb-4">
         <a th:href="@{/admin}" class="text-decoration-none text-muted">
-            <i class="bi bi-arrow-left"></i> Назад в панель администратора
+            <i class="ei ei-arrow-left"></i> Назад в панель администратора
         </a>
         <h2 class="fw-bold mt-2">Управление предметами</h2>
     </div>
 
     <div th:if="${subjectStatusError != null}" class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
-        <i class="bi bi-exclamation-octagon-fill me-2"></i> <span th:utext="${subjectStatusError}"></span>
+        <i class="ei ei-exclamation-octagon-fill me-2"></i> <span th:utext="${subjectStatusError}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 
     <div class="d-flex justify-content-between align-items-center mb-3 mt-3">
         <a th:href="@{/admin/subject/create}" class="btn btn-success">
-            <i class="bi bi-plus-lg"></i> Добавить предмет
+            <i class="ei ei-plus-lg"></i> Добавить предмет
         </a>
 
         <form th:action="@{/admin/subjects}" method="get" class="d-flex">
@@ -134,7 +134,7 @@
                                 <input type="hidden" name="subjectId" th:value="${subject.id}"/>
                                 <input type="hidden" name="newStatus" value="PUBLISHED"/>
                                 <button type="submit" th:class="'dropdown-item ' + (${subject.status.name()} == 'PUBLISHED' ? 'active' : '')">
-                                    <i class="bi bi-check-circle me-2"></i>Опубликован
+                                    <i class="ei ei-check-circle me-2"></i>Опубликован
                                 </button>
                             </form>
                         </li>
@@ -143,7 +143,7 @@
                                 <input type="hidden" name="subjectId" th:value="${subject.id}"/>
                                 <input type="hidden" name="newStatus" value="HIDDEN"/>
                                 <button type="submit" th:class="'dropdown-item ' + (${subject.status.name()} == 'HIDDEN' ? 'active' : '')">
-                                    <i class="bi bi-eye-slash me-2"></i>Скрыт
+                                    <i class="ei ei-eye-slash me-2"></i>Скрыт
                                 </button>
                             </form>
                         </li>
@@ -207,14 +207,14 @@
 
             <td class="text-end text-nowrap">
                 <a th:href="@{/course-content(subjectId=${subject.id})}" class="btn btn-sm btn-info text-white me-1" title="Контент">
-                    <i class="bi bi-collection-play-fill"></i>
+                    <i class="ei ei-collection-play-fill"></i>
                 </a>
                 <a th:href="@{/admin/subject/edit(id=${subject.id})}" class="btn btn-sm btn-warning me-1" title="Редактировать">
-                    <i class="bi bi-pencil"></i>
+                    <i class="ei ei-pencil"></i>
                 </a>
                 <form th:action="@{/admin/subject/delete}" method="post" class="d-inline" onsubmit="return confirm('Удалить предмет?');">
                     <input type="hidden" name="id" th:value="${subject.id}"/>
-                    <button type="submit" class="btn btn-sm btn-danger" title="Удалить"><i class="bi bi-trash"></i></button>
+                    <button type="submit" class="btn btn-sm btn-danger" title="Удалить"><i class="ei ei-trash"></i></button>
                 </form>
             </td>
         </tr>

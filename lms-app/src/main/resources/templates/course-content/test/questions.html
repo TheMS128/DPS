@@ -7,14 +7,14 @@
 <div id="main-content" class="container py-4">
     <div class="mb-4">
         <a th:href="@{/course-content/tests(subjectId=${test.subject.id})}" class="text-decoration-none text-muted">
-            <i class="bi bi-arrow-left"></i> Назад к списку тестов
+            <i class="ei ei-arrow-left"></i> Назад к списку тестов
         </a>
         <h2 class="fw-bold mt-2">Вопросы: <span class="text-primary" th:text="${test.title}">Название теста</span></h2>
     </div>
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <a th:href="@{/course-content/test/question-create(testId=${test.id})}" class="btn btn-success">
-            <i class="bi bi-plus-lg"></i> Добавить вопрос
+            <i class="ei ei-plus-lg"></i> Добавить вопрос
         </a>
 
         <div class="d-flex">
@@ -36,7 +36,7 @@
             <tbody>
             <tr th:if="${#lists.isEmpty(test.questions)}">
                 <td colspan="4" class="text-center py-5 text-muted">
-                    <i class="bi bi-question-circle display-4 opacity-50"></i>
+                    <i class="ei ei-question-circle display-4 opacity-50"></i>
                     <p class="mt-2 mb-0">В этом тесте пока нет вопросов.</p>
                     <a th:href="@{/course-content/test/question-create(testId=${test.id})}" class="btn btn-sm btn-primary mt-3">Создать первый вопрос</a>
                 </td>
@@ -46,22 +46,22 @@
                 <td class="text-start">
                     <span class="fw-bold text-dark" th:text="${q.text}">Текст вопроса</span>
                     <div th:if="${q.type.name() == 'OPEN'}" class="small text-primary mt-1">
-                        <i class="bi bi-robot"></i> Проверяется нейросетью
+                        <i class="ei ei-robot"></i> Проверяется нейросетью
                     </div>
                     <div th:if="${q.type.name() != 'OPEN' and q.answerOptions != null}" class="small text-muted mt-1">
-                        <i class="bi bi-list-ul"></i> Вариантов ответа: <span th:text="${q.answerOptions.size()}"></span>
+                        <i class="ei ei-list-ul"></i> Вариантов ответа: <span th:text="${q.answerOptions.size()}"></span>
                     </div>
                 </td>
 
                 <td class="text-center">
                     <span th:if="${q.type.name() == 'SINGLE'}" class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill">
-                        <i class="bi bi-check-circle me-1"></i>Один ответ
+                        <i class="ei ei-check-circle me-1"></i>Один ответ
                     </span>
                     <span th:if="${q.type.name() == 'MULTIPLE'}" class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill">
-                        <i class="bi bi-check-all me-1"></i>Несколько
+                        <i class="ei ei-check-all me-1"></i>Несколько
                     </span>
                     <span th:if="${q.type.name() == 'OPEN'}" class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill">
-                        <i class="bi bi-text-paragraph me-1"></i>Открытый (ИИ)
+                        <i class="ei ei-text-paragraph me-1"></i>Открытый (ИИ)
                     </span>
                 </td>
 
@@ -71,11 +71,11 @@
 
                 <td class="text-end">
                     <a th:href="@{/course-content/test/question-edit(id=${q.id})}" class="btn btn-sm btn-warning me-1">
-                        <i class="bi bi-pencil"></i>
+                        <i class="ei ei-pencil"></i>
                     </a>
                     <form th:action="@{/course-content/test/question-delete(id=${q.id})}" method="post" class="d-inline" onsubmit="return confirm('Вы уверены, что хотите удалить этот вопрос?');">
                         <button type="submit" class="btn btn-sm btn-danger">
-                            <i class="bi bi-trash"></i>
+                            <i class="ei ei-trash"></i>
                         </button>
                     </form>
                 </td>
