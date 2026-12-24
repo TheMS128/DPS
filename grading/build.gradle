@@ -1,0 +1,24 @@
+// Реализация ИИ-проверки. Подключается к приложению через автоконфигурацию Spring Boot.
+plugins {
+    id 'lms.spring-conventions'
+    id 'java-library'
+}
+
+dependencies {
+    api project(':grading-contract')
+
+    implementation 'org.springframework.boot:spring-boot-autoconfigure'
+    implementation 'org.slf4j:slf4j-api'
+    annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
+
+    implementation platform(libs.langchain4j.bom)
+    implementation libs.langchain4j.core
+    implementation libs.langchain4j.minilm
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+// ONNX Runtime загружает нативную библиотеку; без флага JDK 25 выдаёт предупреждение.
+tasks.withType(Test).configureEach {
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+}

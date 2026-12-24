@@ -1,0 +1,22 @@
+// Общие настройки для всех Java-модулей: версия языка, кодировка, JUnit.
+plugins {
+    id 'java'
+}
+
+group = 'com.project'
+version = '1.0-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-parameters'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}

@@ -1,0 +1,60 @@
+plugins {
+    id 'lms.spring-conventions'
+    alias(libs.plugins.spring.boot)
+}
+
+dependencies {
+    // Код приложения видит только контракт; реализация попадает лишь в рантайм,
+    // поэтому импортировать внутренности grading компилятор не даст.
+    implementation project(':grading-contract')
+    runtimeOnly project(':grading')
+
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.thymeleaf.extras:thymeleaf-extras-springsecurity6'
+    runtimeOnly 'org.postgresql:postgresql'
+
+    implementation libs.webjars.jquery
+    implementation libs.webjars.bootstrap
+    implementation libs.webjars.bootstrap.icons
+    implementation libs.poi.ooxml
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+}
+
+// Относительный upload.path=uploads должен указывать в корень репозитория, как до разбиения на модули.
+tasks.named('bootRun') {
+    workingDir = rootDir
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+}
+
+tasks.withType(Test).configureEach {
+    workingDir = rootDir
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+}
+
+// ONNX Runtime (модуль grading) загружает нативную библиотеку; то же разрешение для java -jar.
+tasks.named('bootJar') {
+    manifest {
+        attributes 'Enable-Native-Access': 'ALL-UNNAMED'
+    }
+}
+
+tasks.register('k6LoadTest', Exec) {
+    group = 'verification'
+    description = 'Runs k6 load tests'
+
+    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
+        commandLine 'cmd', '/c', 'k6', 'run', 'src/test/k6/loadtest.js'
+    } else {
+        commandLine 'k6', 'run', 'src/test/k6/loadtest.js'
+    }
+
+    standardOutput = System.out
+    errorOutput = System.err
+}
