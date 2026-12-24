@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Поля вопроса, общие для создания и редактирования. Блок с data-question-types
+       виден и отправляется только для перечисленных видов (static/js/question-form.js). */-->
+<div th:fragment="fields" id="questionFields">
+    <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger">
+        <ul class="mb-0">
+            <li th:each="err : ${#fields.allErrors()}" th:text="${err}"></li>
+        </ul>
+    </div>
+
+    <div class="mb-3">
+        <label th:for="text" class="form-label fw-bold">Текст вопроса</label>
+        <textarea th:field="*{text}" class="form-control" rows="3" required></textarea>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="questionType" class="form-label">Тип вопроса</label>
+            <select th:field="*{type}" class="form-select" id="questionType">
+                <option value="SINGLE">Один правильный ответ</option>
+                <option value="MULTIPLE">Несколько правильных ответов</option>
+                <option value="TRUE_FALSE">Верно / неверно</option>
+                <option value="SHORT_ANSWER">Короткий ответ</option>
+                <option value="NUMERIC">Числовой ответ</option>
+                <option value="OPEN">Открытый вопрос (ИИ-проверка)</option>
+            </select>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label th:for="points" class="form-label">Баллы</label>
+            <input th:field="*{points}" class="form-control" type="number" min="1" max="100"/>
+        </div>
+    </div>
+
+    <fieldset data-question-types="SINGLE MULTIPLE" class="mb-4">
+        <h5 class="mt-4 mb-3 border-bottom pb-2">Варианты ответов</h5>
+        <fieldset data-question-types="MULTIPLE" class="form-check mb-3">
+            <input th:field="*{partialCredit}" class="form-check-input" type="checkbox"/>
+            <label th:for="partialCredit" class="form-check-label">Начислять часть баллов за неполный ответ</label>
+            <div class="form-text">Каждый лишний вариант отменяет один верный.</div>
+        </fieldset>
+        <div id="answersContainer">
+            <div th:each="answer, stat : *{answers}" class="input-group mb-2 answer-row">
+                <div class="input-group-text bg-white">
+                    <input class="form-check-input mt-0 correct-checkbox" type="checkbox" value="true"
+                           th:name="|answers[${stat.index}].correct|" th:checked="${answer.correct}"
+                           title="Отметить как правильный"/>
+                </div>
+                <input type="text" class="form-control option-text" required
+                       th:name="|answers[${stat.index}].text|" th:value="${answer.text}"/>
+                <button type="button" class="btn btn-outline-danger remove-answer" title="Удалить вариант">
+                    <i class="ei ei-x-lg"></i>
+                </button>
+            </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="addAnswerBtn">
+            <i class="ei ei-plus-lg"></i> Добавить вариант
+        </button>
+    </fieldset>
+
+    <fieldset data-question-types="TRUE_FALSE" class="mb-4">
+        <legend class="form-label fs-6 fw-bold">Утверждение в тексте вопроса</legend>
+        <div class="form-check form-check-inline">
+            <input th:field="*{correctAnswer}" class="form-check-input" type="radio" value="true"/>
+            <label th:for="${#ids.prev('correctAnswer')}" class="form-check-label">Верно</label>
+        </div>
+        <div class="form-check form-check-inline">
+            <input th:field="*{correctAnswer}" class="form-check-input" type="radio" value="false"/>
+            <label th:for="${#ids.prev('correctAnswer')}" class="form-check-label">Неверно</label>
+        </div>
+    </fieldset>
+
+    <fieldset data-question-types="SHORT_ANSWER" class="mb-4">
+        <label th:for="acceptedAnswers" class="form-label fw-bold">Допустимые ответы</label>
+        <textarea th:field="*{acceptedAnswers}" class="form-control" rows="4" required></textarea>
+        <div class="form-text mb-2">Каждый вариант с новой строки. Лишние пробелы и разница между «е» и «ё» не учитываются.</div>
+        <div class="form-check">
+            <input th:field="*{caseSensitive}" class="form-check-input" type="checkbox"/>
+            <label th:for="caseSensitive" class="form-check-label">Учитывать регистр букв</label>
+        </div>
+    </fieldset>
+
+    <fieldset data-question-types="NUMERIC" class="mb-4">
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label th:for="numericValue" class="form-label fw-bold">Верный ответ</label>
+                <input th:field="*{numericValue}" class="form-control" type="text" inputmode="decimal" required/>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label th:for="numericTolerance" class="form-label">Допустимое отклонение</label>
+                <input th:field="*{numericTolerance}" class="form-control" type="text" inputmode="decimal" placeholder="0"/>
+            </div>
+        </div>
+        <div class="form-text">Ответ 3,14 с отклонением 0,01 примет числа от 3,13 до 3,15.</div>
+    </fieldset>
+
+    <fieldset data-question-types="OPEN" class="mb-4 bg-light p-3 rounded border">
+        <label th:for="referenceAnswer" class="form-label fw-bold text-primary">
+            <i class="ei ei-robot"></i> Эталонный ответ для ИИ-проверки
+        </label>
+        <textarea th:field="*{referenceAnswer}" class="form-control" rows="4" required
+                  placeholder="Введите правильный развернутый ответ..."></textarea>
+        <div class="form-text text-muted mt-2">Система сравнит смысл ответа студента с этим эталоном и выставит балл.</div>
+    </fieldset>
+
+    <script th:src="@{/js/question-form.js}"></script>
+</div>
+</body>
+</html>
