@@ -3,21 +3,29 @@ package com.project.services.question;
 import com.project.grading.api.OpenAnswerGrade;
 import com.project.models.question.ChoiceAnswer;
 import com.project.models.question.ChoiceOption;
+import com.project.models.question.MatchingAnswer;
+import com.project.models.question.MatchingContent;
 import com.project.models.question.MultipleChoiceContent;
 import com.project.models.question.NumericContent;
 import com.project.models.question.OpenContent;
+import com.project.models.question.OrderingContent;
 import com.project.models.question.QuestionContent;
 import com.project.models.question.ShortAnswerContent;
 import com.project.models.question.SingleChoiceContent;
 import com.project.models.question.TextAnswer;
+import com.project.models.question.TextItem;
 import com.project.models.question.TrueFalseAnswer;
 import com.project.models.question.TrueFalseContent;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
@@ -43,6 +51,8 @@ class QuestionTypesTest {
             new TrueFalseHandler(),
             new ShortAnswerHandler(),
             new NumericHandler(),
+            new MatchingHandler(),
+            new OrderingHandler(),
             new OpenQuestionHandler(request -> new OpenAnswerGrade(request.maxPoints() / 2))));
 
     @ParameterizedTest
@@ -101,6 +111,37 @@ class QuestionTypesTest {
         assertThat(types.grade(content, new TextAnswer(given), 10)).isEqualTo(expected);
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "1=x;2=y;3=x, false, 9", "1=x;2=y;3=x, true, 9",
+            "1=x;2=y;3=z, false, 0", "1=x;2=y;3=z, true, 6",
+            "1=x, true, 3", "4=x, true, 0"})
+    void gradesMatching(String pairs, boolean partialCredit, float expected) {
+        Map<String, String> given = Arrays.stream(pairs.split(";")).map(pair -> pair.split("="))
+                .collect(Collectors.toMap(pair -> pair[0], pair -> pair[1]));
+
+        assertThat(types.grade(matching(partialCredit), new MatchingAnswer(given), 9)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "a;b;c, false, 9", "a;b;c, true, 9",
+            "a;c;b, false, 0", "a;c;b, true, 3",
+            "b;c;a, true, 0", "a;a;a, true, 3", "a;b, false, 0", "a;b, true, 6"})
+    void gradesOrdering(String order, boolean partialCredit, float expected) {
+        var content = new OrderingContent(items("a", "b", "c"), List.of(), partialCredit);
+
+        assertThat(types.grade(content, choice(order), 9)).isEqualTo(expected);
+    }
+
+    @RepeatedTest(20)
+    void untouchedOrderingScoresZero() {
+        var arranged = (OrderingContent) types.arrange(new OrderingContent(items("a", "b", "c", "d"), List.of(), true));
+
+        assertThat(arranged.shownOrder()).containsExactlyInAnyOrder("a", "b", "c", "d");
+        assertThat(types.grade(arranged, new ChoiceAnswer(arranged.shownOrder()), 10)).isZero();
+    }
+
     @Test
     void gradesOpenAnswerWithGrader() {
         assertThat(types.grade(new OpenContent("Эталон"), new TextAnswer("Ответ"), 10)).isEqualTo(5f);
@@ -131,6 +172,12 @@ class QuestionTypesTest {
         assertInvalid(new NumericContent(null, BigDecimal.ZERO), "верный ответ числом");
         assertInvalid(new NumericContent(BigDecimal.ONE, null), "отклонение");
         assertInvalid(new NumericContent(BigDecimal.ONE, new BigDecimal("-1")), "отклонение");
+        assertInvalid(new MatchingContent(items("1"), items("x", "y"), Map.of("1", "x"), false), "минимум 2 пары");
+        assertInvalid(new MatchingContent(items("1", "2"), items("x"), Map.of("1", "x", "2", "x"), false), "2 разных варианта");
+        assertInvalid(new MatchingContent(items("1", "2"), items("x", ""), Map.of("1", "x", "2", ""), false), "правую часть");
+        assertInvalid(new MatchingContent(items("1", "1"), items("x", "y"), Map.of("1", "x"), false), "не должны повторяться");
+        assertInvalid(new OrderingContent(items("a", "b"), List.of(), false), "минимум 3");
+        assertInvalid(new OrderingContent(items("a", "b", "a"), List.of(), false), "не должны повторяться");
         assertInvalid(new OpenContent(" "), "эталонный ответ");
     }
 
@@ -149,6 +196,17 @@ class QuestionTypesTest {
 
     private void assertInvalid(QuestionContent content, String message) {
         assertThat(types.validate(content)).singleElement().asString().contains(message);
+    }
+
+    /**
+     * Три элемента, вариант «x» подходит двум, «z» — лишний.
+     */
+    private static MatchingContent matching(boolean partialCredit) {
+        return new MatchingContent(items("1", "2", "3"), items("x", "y", "z"), Map.of("1", "x", "2", "y", "3", "x"), partialCredit);
+    }
+
+    private static List<TextItem> items(String... names) {
+        return Arrays.stream(names).map(name -> new TextItem(name, name)).toList();
     }
 
     private static ChoiceAnswer choice(String ids) {

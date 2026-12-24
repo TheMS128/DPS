@@ -24,6 +24,8 @@
                 <option value="TRUE_FALSE">Верно / неверно</option>
                 <option value="SHORT_ANSWER">Короткий ответ</option>
                 <option value="NUMERIC">Числовой ответ</option>
+                <option value="MATCHING">Соответствие</option>
+                <option value="ORDERING">Порядок</option>
                 <option value="OPEN">Открытый вопрос (ИИ-проверка)</option>
             </select>
         </div>
@@ -33,30 +35,46 @@
         </div>
     </div>
 
+    <fieldset data-question-types="MULTIPLE MATCHING ORDERING" class="form-check mb-3">
+        <input th:field="*{partialCredit}" class="form-check-input" type="checkbox"/>
+        <label th:for="partialCredit" class="form-check-label">Начислять часть баллов за неполный ответ</label>
+        <div class="form-text" data-question-types="MULTIPLE">Каждый лишний вариант отменяет один верный.</div>
+        <div class="form-text" data-question-types="MATCHING">Баллы делятся поровну между парами.</div>
+        <div class="form-text" data-question-types="ORDERING">Засчитывается каждый элемент, стоящий на своём месте.</div>
+    </fieldset>
+
     <fieldset data-question-types="SINGLE MULTIPLE" class="mb-4">
         <h5 class="mt-4 mb-3 border-bottom pb-2">Варианты ответов</h5>
-        <fieldset data-question-types="MULTIPLE" class="form-check mb-3">
-            <input th:field="*{partialCredit}" class="form-check-input" type="checkbox"/>
-            <label th:for="partialCredit" class="form-check-label">Начислять часть баллов за неполный ответ</label>
-            <div class="form-text">Каждый лишний вариант отменяет один верный.</div>
-        </fieldset>
-        <div id="answersContainer">
-            <div th:each="answer, stat : *{answers}" class="input-group mb-2 answer-row">
-                <div class="input-group-text bg-white">
-                    <input class="form-check-input mt-0 correct-checkbox" type="checkbox" value="true"
-                           th:name="|answers[${stat.index}].correct|" th:checked="${answer.correct}"
-                           title="Отметить как правильный"/>
-                </div>
-                <input type="text" class="form-control option-text" required
-                       th:name="|answers[${stat.index}].text|" th:value="${answer.text}"/>
-                <button type="button" class="btn btn-outline-danger remove-answer" title="Удалить вариант">
-                    <i class="ei ei-x-lg"></i>
-                </button>
-            </div>
+        <div data-rows="answers" data-min-rows="2">
+            <th:block th:each="answer, stat : *{answers}">
+                <div th:replace="~{:: answerRow(${stat.index}, ${answer})}"></div>
+            </th:block>
+            <template><div th:replace="~{:: answerRow(0, null)}"></div></template>
         </div>
-        <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="addAnswerBtn">
+        <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-add-row>
             <i class="ei ei-plus-lg"></i> Добавить вариант
         </button>
+    </fieldset>
+
+    <fieldset data-question-types="MATCHING" class="mb-4">
+        <h5 class="mt-4 mb-3 border-bottom pb-2">Пары</h5>
+        <div data-rows="pairs" data-min-rows="2">
+            <th:block th:each="pair, stat : *{pairs}">
+                <div th:replace="~{:: pairRow(${stat.index}, ${pair})}"></div>
+            </th:block>
+            <template><div th:replace="~{:: pairRow(0, null)}"></div></template>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-add-row>
+            <i class="ei ei-plus-lg"></i> Добавить пару
+        </button>
+        <div class="form-text mt-2">Чтобы добавить лишний вариант, оставьте левое поле пустым.
+            Одинаковые варианты справа студент увидит один раз.</div>
+    </fieldset>
+
+    <fieldset data-question-types="ORDERING" class="mb-4">
+        <label th:for="orderedItems" class="form-label fw-bold">Элементы в верном порядке</label>
+        <textarea th:field="*{orderedItems}" class="form-control" rows="5" required></textarea>
+        <div class="form-text">Каждый элемент с новой строки, минимум три. Студент увидит их перемешанными.</div>
     </fieldset>
 
     <fieldset data-question-types="TRUE_FALSE" class="mb-4">
@@ -105,6 +123,31 @@
     </fieldset>
 
     <script th:src="@{/js/question-form.js}"></script>
+</div>
+
+<!--/* Строка варианта ответа; пустая служит образцом для новых строк. */-->
+<div th:fragment="answerRow(index, answer)" class="input-group mb-2" data-row>
+    <div class="input-group-text bg-white">
+        <input class="form-check-input mt-0 correct-checkbox" type="checkbox" value="true" data-field="correct"
+               th:name="|answers[${index}].correct|" th:checked="${answer?.correct}" title="Отметить как правильный"/>
+    </div>
+    <input type="text" class="form-control option-text" required data-field="text" aria-label="Вариант ответа"
+           th:name="|answers[${index}].text|" th:value="${answer?.text}"/>
+    <button type="button" class="btn btn-outline-danger" data-remove-row title="Удалить вариант">
+        <i class="ei ei-x-lg"></i>
+    </button>
+</div>
+
+<!--/* Строка пары для вопроса на соответствие. */-->
+<div th:fragment="pairRow(index, pair)" class="input-group mb-2" data-row>
+    <input type="text" class="form-control" data-field="left" placeholder="Элемент" aria-label="Элемент слева"
+           th:name="|pairs[${index}].left|" th:value="${pair?.left}"/>
+    <span class="input-group-text"><i class="ei ei-arrow-right"></i></span>
+    <input type="text" class="form-control" required data-field="right" placeholder="Соответствие" aria-label="Вариант справа"
+           th:name="|pairs[${index}].right|" th:value="${pair?.right}"/>
+    <button type="button" class="btn btn-outline-danger" data-remove-row title="Удалить пару">
+        <i class="ei ei-x-lg"></i>
+    </button>
 </div>
 </body>
 </html>
