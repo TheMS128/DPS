@@ -9,17 +9,17 @@
 <div id="main-content" class="container py-4">
 
     <div th:if="${errorMessage != null}" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i> <span th:text="${errorMessage}"></span>
+        <i class="ei ei-exclamation-triangle-fill me-2"></i> <span th:text="${errorMessage}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
     <div th:if="${successMessage != null}" class="alert alert-success alert-dismissible fade show mb-4" role="alert">
-        <i class="bi bi-check-circle-fill me-2"></i> <span th:text="${successMessage}"></span>
+        <i class="ei ei-check-circle-fill me-2"></i> <span th:text="${successMessage}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 
     <div class="mb-4">
         <a th:href="@{/course-content(subjectId=${subject.id})}" class="text-decoration-none text-muted">
-            <i class="bi bi-arrow-left"></i> Назад в меню предмета
+            <i class="ei ei-arrow-left"></i> Назад в меню предмета
         </a>
 
         <div class="d-flex justify-content-between align-items-end mt-2">
@@ -58,7 +58,7 @@
                     <tbody>
                     <tr th:if="${#lists.isEmpty(rows)}">
                         <td colspan="7" class="text-center py-5 text-muted">
-                            <i class="bi bi-people display-4 opacity-50"></i>
+                            <i class="ei ei-people display-4 opacity-50"></i>
                             <p class="mt-2 mb-0">К этому курсу пока не прикреплена ни одна группа студентов.</p>
                         </td>
                     </tr>
@@ -67,7 +67,7 @@
                         th:with="isFailing=${row.finalGradeText.contains('2') or row.finalGradeText.contains('Не зачтено')}">
 
                         <td class="px-4 fw-bold">
-                            <i class="bi bi-person-circle text-secondary me-2"></i>
+                            <i class="ei ei-person-circle text-secondary me-2"></i>
                             <span th:text="${row.studentName}"></span>
                         </td>
 
@@ -79,7 +79,7 @@
                             <span th:if="${row.manualScore == null}" class="fw-bold" th:text="${#numbers.formatDecimal(row.calculatedScore, 1, 1)}"></span>
                             <span th:if="${row.manualScore != null}" class="fw-bold text-primary" title="Скорректировано преподавателем">
                                 <span th:text="${#numbers.formatDecimal(row.manualScore, 1, 1)}"></span>
-                                <i class="bi bi-pencil-square ms-1" style="font-size: 0.8rem;"></i>
+                                <i class="ei ei-pencil-square ms-1" style="font-size: 0.8rem;"></i>
                             </span>
                             <div th:if="${row.teacherComment != null}" class="small text-muted fst-italic mt-1" style="font-size: 0.75rem;" th:text="${row.teacherComment}"></div>
                         </td>
@@ -94,9 +94,9 @@
                         </td>
 
                         <td class="text-center">
-                            <span th:if="${row.isSigned}" class="badge bg-success"><i class="bi bi-lock-fill"></i> Утверждено</span>
-                            <span th:if="${!row.isSigned and !isFailing}" class="badge bg-warning text-dark"><i class="bi bi-unlock-fill"></i> В процессе</span>
-                            <span th:if="${!row.isSigned and isFailing}" class="badge bg-danger"><i class="bi bi-exclamation-triangle"></i> На пересдачу</span>
+                            <span th:if="${row.isSigned}" class="badge bg-success"><i class="ei ei-lock-fill"></i> Утверждено</span>
+                            <span th:if="${!row.isSigned and !isFailing}" class="badge bg-warning text-dark"><i class="ei ei-unlock-fill"></i> В процессе</span>
+                            <span th:if="${!row.isSigned and isFailing}" class="badge bg-danger"><i class="ei ei-exclamation-triangle"></i> На пересдачу</span>
                         </td>
 
                         <td class="text-end px-4">
@@ -104,14 +104,14 @@
                                 <button type="button" class="btn btn-sm btn-outline-primary"
                                         data-bs-toggle="modal" th:data-bs-target="'#adjustModal' + ${row.studentId}"
                                         th:disabled="${row.isSigned}" title="Изменить оценку">
-                                    <i class="bi bi-pencil"></i>
+                                    <i class="ei ei-pencil"></i>
                                 </button>
 
                                 <form th:if="${!row.isSigned and !isFailing}" th:action="@{/course-content/gradebook/sign}" method="post" class="m-0 p-0" onsubmit="return confirm('После утверждения оценку нельзя будет изменить. Продолжить?');">
                                     <input type="hidden" name="subjectId" th:value="${subject.id}"/>
                                     <input type="hidden" name="studentId" th:value="${row.studentId}"/>
                                     <button type="submit" class="btn btn-sm btn-success rounded-start-0" title="Утвердить оценку">
-                                        <i class="bi bi-check2-all"></i>
+                                        <i class="ei ei-check2-all"></i>
                                     </button>
                                 </form>
 
@@ -119,7 +119,7 @@
                                         class="btn btn-sm btn-outline-danger rounded-start-0"
                                         onclick="alert('Невозможно утвердить неудовлетворительную оценку.\n\nСтудент должен сдать недостающие работы или отправиться на пересдачу.');"
                                         title="Утверждение заблокировано">
-                                    <i class="bi bi-slash-circle"></i>
+                                    <i class="ei ei-slash-circle"></i>
                                 </button>
                             </div>
 
@@ -128,7 +128,7 @@
                                     <div class="modal-content">
                                         <form th:action="@{/course-content/gradebook/adjust}" method="post">
                                             <div class="modal-header bg-light">
-                                                <h5 class="modal-title fs-6 fw-bold"><i class="bi bi-sliders text-primary me-2"></i>Корректировка оценки</h5>
+                                                <h5 class="modal-title fs-6 fw-bold"><i class="ei ei-sliders text-primary me-2"></i>Корректировка оценки</h5>
                                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                             </div>
                                             <div class="modal-body">

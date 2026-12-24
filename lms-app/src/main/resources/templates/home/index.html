@@ -33,12 +33,12 @@
                 </p>
                 <div class="d-grid gap-2 d-md-flex justify-content-md-start">
                     <a th:href="@{/login}" class="btn btn-primary btn-lg px-5 rounded-pill shadow-sm">
-                        Начать обучение <i class="bi bi-arrow-right ms-2"></i>
+                        Начать обучение <i class="ei ei-arrow-right ms-2"></i>
                     </a>
                 </div>
             </div>
             <div class="col-lg-6 text-center mt-4 mt-lg-0">
-                <i class="bi bi-laptop text-primary opacity-25" style="font-size: 15rem;"></i>
+                <img th:src="@{/images/hero.svg}" alt="" class="img-fluid" style="max-height: 360px;">
             </div>
         </div>
     </div>
@@ -75,13 +75,13 @@
                                class="btn btn-light w-100 p-4 mb-4 text-start border d-flex align-items-center bg-light-hover transition-hover shadow-sm">
                                 <div class="bg-primary text-white rounded-circle p-3 me-4 d-flex align-items-center justify-content-center"
                                      style="width: 60px; height: 60px;">
-                                    <i class="bi bi-journal-bookmark-fill fs-3"></i>
+                                    <svg class="es-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-subjects}"></use></svg>
                                 </div>
                                 <div class="flex-grow-1">
                                     <h4 class="fw-bold mb-1 text-dark" th:text="${mainTitle}"></h4>
                                     <p class="text-muted mb-0" th:text="${mainDesc}"></p>
                                 </div>
-                                <i class="bi bi-arrow-right-circle-fill text-primary display-5 opacity-50 ms-3"></i>
+                                <i class="ei ei-arrow-right-circle-fill text-primary display-5 opacity-50 ms-3"></i>
                             </a>
                         </div>
 
@@ -92,7 +92,7 @@
                                 <div class="col-md-4">
                                     <a th:href="@{/admin/students}" class="text-decoration-none">
                                         <div class="card h-100 border bg-light-hover transition-hover p-3 text-center">
-                                            <div class="mb-2"><i class="bi bi-people fs-2 text-success"></i></div>
+                                            <div class="mb-2"><svg class="es-icon es-icon-lg text-success" aria-hidden="true"><use th:href="@{/images/icons.svg#i-students}"></use></svg></div>
                                             <h6 class="fw-bold text-dark mb-0">Студенты</h6>
                                         </div>
                                     </a>
@@ -100,7 +100,7 @@
                                 <div class="col-md-4">
                                     <a th:href="@{/admin/teacher/manage}" class="text-decoration-none">
                                         <div class="card h-100 border bg-light-hover transition-hover p-3 text-center">
-                                            <div class="mb-2"><i class="bi bi-person-video3 fs-2 text-info"></i></div>
+                                            <div class="mb-2"><svg class="es-icon es-icon-lg text-info" aria-hidden="true"><use th:href="@{/images/icons.svg#i-teachers}"></use></svg></div>
                                             <h6 class="fw-bold text-dark mb-0">Преподаватели</h6>
                                         </div>
                                     </a>
@@ -108,7 +108,7 @@
                                 <div class="col-md-4">
                                     <a th:href="@{/admin/subject/create}" class="text-decoration-none">
                                         <div class="card h-100 border bg-light-hover transition-hover p-3 text-center">
-                                            <div class="mb-2"><i class="bi bi-plus-circle-dotted fs-2 text-danger"></i>
+                                            <div class="mb-2"><svg class="es-icon es-icon-lg text-danger" aria-hidden="true"><use th:href="@{/images/icons.svg#i-subjects}"></use></svg>
                                             </div>
                                             <h6 class="fw-bold text-dark mb-0">Создать предмет</h6>
                                         </div>
@@ -117,7 +117,7 @@
                                 <div class="col-md-12">
                                     <a th:href="@{/admin/groups}" class="text-decoration-none">
                                         <div class="card h-100 border bg-light-hover transition-hover p-3 d-flex flex-row align-items-center justify-content-center">
-                                            <i class="bi bi-collection fs-3 text-warning me-3"></i>
+                                            <svg class="es-icon text-warning me-3" aria-hidden="true"><use th:href="@{/images/icons.svg#i-groups}"></use></svg>
                                             <h6 class="fw-bold text-dark mb-0">Управление группами студентов</h6>
                                         </div>
                                     </a>
@@ -129,7 +129,7 @@
                             <h6 class="text-uppercase text-muted fw-bold small mb-3 ps-1 border-bottom pb-2">
                                 Преподавание</h6>
                             <div class="alert alert-light border d-flex align-items-center" role="alert">
-                                <i class="bi bi-info-circle-fill text-primary fs-4 me-3"></i>
+                                <i class="ei ei-info-circle-fill text-primary fs-4 me-3"></i>
                                 <div>
                                     <strong>Совет:</strong> Чтобы добавить лекции или тесты, перейдите в раздел "Мои
                                     курсы", выберите предмет и нажмите "Управление".
@@ -144,7 +144,7 @@
                                 <div class="col-md-6">
                                     <div class="card h-100 border bg-light p-3">
                                         <div class="d-flex align-items-center">
-                                            <i class="bi bi-check2-circle text-success fs-3 me-3"></i>
+                                            <svg class="es-icon text-success me-3" aria-hidden="true"><use th:href="@{/images/icons.svg#i-tests}"></use></svg>
                                             <div>
                                                 <h6 class="fw-bold mb-0">Тесты</h6>
                                                 <small class="text-muted">Проверяйте знания регулярно</small>
@@ -155,7 +155,7 @@
                                 <div class="col-md-6">
                                     <div class="card h-100 border bg-light p-3">
                                         <div class="d-flex align-items-center">
-                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <svg class="es-icon text-primary me-3" aria-hidden="true"><use th:href="@{/images/icons.svg#i-materials}"></use></svg>
                                             <div>
                                                 <h6 class="fw-bold mb-0">Лекции</h6>
                                                 <small class="text-muted">Материалы доступны 24/7</small>

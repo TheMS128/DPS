@@ -9,7 +9,7 @@
 <div id="main-content" class="container py-4">
     <div class="mb-4">
         <a th:href="@{/admin/groups}" class="text-decoration-none text-muted">
-            <i class="bi bi-arrow-left"></i> Назад к списку групп
+            <i class="ei ei-arrow-left"></i> Назад к списку групп
         </a>
         <h2 class="fw-bold mt-2">Создать новую группу</h2>
     </div>
@@ -34,7 +34,7 @@
                     <label class="form-label">Назначить свободных студентов:</label>
 
                     <div th:if="${#lists.isEmpty(availableStudents)}" class="alert alert-info small">
-                        <i class="bi bi-info-circle"></i> Нет доступных студентов или все уже распределены по группам.
+                        <i class="ei ei-info-circle"></i> Нет доступных студентов или все уже распределены по группам.
                         <br/><a th:href="@{/admin/student/create}" class="alert-link">Создать студента?</a>
                     </div>
 

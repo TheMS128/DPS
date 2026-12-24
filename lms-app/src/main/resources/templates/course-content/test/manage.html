@@ -9,20 +9,20 @@
 <div id="main-content" class="container py-4">
 
     <div th:if="${errorMessage != null}" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i> <span th:text="${errorMessage}"></span>
+        <i class="ei ei-exclamation-triangle-fill me-2"></i> <span th:text="${errorMessage}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 
     <div class="mb-4">
         <a th:href="@{/course-content(subjectId=${subject.id})}" class="text-decoration-none text-muted">
-            <i class="bi bi-arrow-left"></i> Назад в меню предмета
+            <i class="ei ei-arrow-left"></i> Назад в меню предмета
         </a>
         <h2 class="fw-bold mt-2">Тесты: <span th:text="${subject.title}"></span></h2>
     </div>
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <a th:href="@{/course-content/test/create(subjectId=${subject.id})}" class="btn btn-success">
-            <i class="bi bi-plus-lg"></i> Добавить тест
+            <i class="ei ei-plus-lg"></i> Добавить тест
         </a>
 
         <div class="d-flex">
@@ -47,7 +47,7 @@
         <tbody>
         <tr th:if="${#lists.isEmpty(subject.tests)}">
             <td colspan="6" class="text-center py-5 text-muted">
-                <i class="bi bi-clipboard-x display-4 opacity-50"></i>
+                <i class="ei ei-clipboard-x display-4 opacity-50"></i>
                 <p class="mt-2 mb-0">В этом предмете пока нет тестов.</p>
                 <a th:href="@{/course-content/test/create(subjectId=${subject.id})}"
                    class="btn btn-sm btn-primary mt-3">Создать первый тест</a>
@@ -90,7 +90,7 @@
                 <div class="dropdown">
                     <button th:class="'btn btn-sm dropdown-toggle w-100 ' + (${test.status.name()} == 'PUBLISHED' ? 'btn-success' : 'btn-secondary')"
                             type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <i th:class="'bi me-1 ' + (${test.status.name()} == 'PUBLISHED' ? 'bi-check-circle' : 'bi-eye-slash')"></i>
+                        <i th:class="'ei me-1 ' + (${test.status.name()} == 'PUBLISHED' ? 'ei-check-circle' : 'ei-eye-slash')"></i>
                         <span th:text="${test.status.name()} == 'PUBLISHED' ? 'Активен' : 'Скрыт'"></span>
                     </button>
                     <ul class="dropdown-menu shadow">
@@ -100,7 +100,7 @@
                                 <input type="hidden" name="newStatus" value="PUBLISHED"/>
                                 <button type="submit"
                                         th:class="'dropdown-item ' + (${test.status.name()} == 'PUBLISHED' ? 'active' : '')">
-                                    <i class="bi bi-check-circle me-2"></i>Опубликовать
+                                    <i class="ei ei-check-circle me-2"></i>Опубликовать
                                 </button>
                             </form>
                         </li>
@@ -110,7 +110,7 @@
                                 <input type="hidden" name="newStatus" value="HIDDEN"/>
                                 <button type="submit"
                                         th:class="'dropdown-item ' + (${test.status.name()} == 'HIDDEN' ? 'active' : '')">
-                                    <i class="bi bi-eye-slash me-2"></i>Скрыть
+                                    <i class="ei ei-eye-slash me-2"></i>Скрыть
                                 </button>
                             </form>
                         </li>
@@ -121,18 +121,18 @@
             <td class="text-center">
                 <div class="d-flex justify-content-center gap-2 flex-wrap">
                     <span th:if="${test.deadline != null}" class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25" title="Дедлайн">
-                        <i class="bi bi-calendar-x"></i> <span th:text="${#temporals.format(test.deadline, 'dd.MM.yyyy HH:mm')}"></span>
+                        <i class="ei ei-calendar-x"></i> <span th:text="${#temporals.format(test.deadline, 'dd.MM.yyyy HH:mm')}"></span>
                     </span>
 
                     <span th:if="${test.timeLimitMinutes != null}" class="badge bg-light text-dark border"
                           title="Лимит времени">
-                        <i class="bi bi-stopwatch"></i> <span th:text="${test.timeLimitMinutes} + ' мин'"></span>
+                        <i class="ei ei-stopwatch"></i> <span th:text="${test.timeLimitMinutes} + ' мин'"></span>
                     </span>
                     <span th:unless="${test.timeLimitMinutes != null}"
                           class="badge bg-light text-muted border">∞ время</span>
 
                     <span th:if="${test.maxAttempts != null}" class="badge bg-light text-dark border" title="Попытки">
-                        <i class="bi bi-arrow-repeat"></i> <span th:text="${test.maxAttempts}"></span>
+                        <i class="ei ei-arrow-repeat"></i> <span th:text="${test.maxAttempts}"></span>
                     </span>
                     <span th:unless="${test.maxAttempts != null}"
                           class="badge bg-light text-muted border">∞ попытки</span>
@@ -149,20 +149,20 @@
             <td class="text-end text-nowrap">
                 <a th:href="@{/course-content/test/stats(testId=${test.id})}"
                    class="btn btn-sm btn-info text-white me-1" title="Результаты">
-                    <i class="bi bi-graph-up"></i>
+                    <i class="ei ei-graph-up"></i>
                 </a>
                 <a th:href="@{/course-content/test/questions(testId=${test.id})}"
                    class="btn btn-sm btn-outline-primary me-1" title="Вопросы">
-                    <i class="bi bi-list-task"></i>
+                    <i class="ei ei-list-task"></i>
                 </a>
                 <a th:href="@{/course-content/test/edit(id=${test.id})}" class="btn btn-sm btn-warning me-1"
                    title="Редактировать">
-                    <i class="bi bi-pencil"></i>
+                    <i class="ei ei-pencil"></i>
                 </a>
                 <form th:action="@{/course-content/test/delete(id=${test.id})}" method="post" class="d-inline"
                       onsubmit="return confirm('Вы уверены? Это удалит тест и все его вопросы.');">
                     <button type="submit" class="btn btn-sm btn-danger" title="Удалить">
-                        <i class="bi bi-trash"></i>
+                        <i class="ei ei-trash"></i>
                     </button>
                 </form>
             </td>
