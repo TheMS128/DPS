@@ -1,9 +1,23 @@
 package com.project.services.subject;
 
-import com.project.dto.course.tests.*;
-import com.project.models.*;
+import com.project.dto.course.tests.AnswerOptionTakeDto;
+import com.project.dto.course.tests.QuestionTakeDto;
+import com.project.dto.course.tests.StartTestDto;
+import com.project.dto.course.tests.SubmitTestDto;
+import com.project.dto.course.tests.TakeTestDto;
+import com.project.dto.course.tests.UserAnswerInputDto;
+import com.project.models.AnswerOption;
+import com.project.models.Question;
+import com.project.models.StudentAnswer;
+import com.project.models.TestAttempt;
+import com.project.models.User;
 import com.project.models.enums.Role;
-import com.project.repositories.*;
+import com.project.repositories.GroupRepository;
+import com.project.repositories.QuestionRepository;
+import com.project.repositories.StudentAnswerRepository;
+import com.project.repositories.TestAttemptRepository;
+import com.project.repositories.TestRepository;
+import com.project.repositories.UserRepository;
 import com.project.grading.api.OpenAnswerGrader;
 import com.project.grading.api.OpenAnswerGradingRequest;
 import lombok.RequiredArgsConstructor;
@@ -74,7 +88,8 @@ public class SubjectTestService {
 
         boolean canTake = isStaff || (attemptsNotExhausted && deadlineNotPassed);
 
-        List<TestAttempt> pastAttempts = testAttemptRepository.findByTestIdAndStudentIdAndIsCompletedTrueOrderByEndTimeDesc(testId, user.getId());
+        List<TestAttempt> pastAttempts = testAttemptRepository
+                .findByTestIdAndStudentIdAndIsCompletedTrueOrderByEndTimeDesc(testId, user.getId());
 
         log.info("Successfully compiled start info for test ID: {} requested by user [{}]", testId, email);
         return new StartTestDto(test, attemptsUsed, canTake, activeAttempt != null, pastAttempts);
@@ -185,7 +200,7 @@ public class SubjectTestService {
         attempt.setEndTime(LocalDateTime.now());
         attempt.setIsCompleted(true);
 
-        boolean isStaff = user.getRole() == com.project.models.enums.Role.ROLE_ADMIN || user.getRole() == com.project.models.enums.Role.ROLE_TEACHER;
+        boolean isStaff = user.getRole() == Role.ROLE_ADMIN || user.getRole() == Role.ROLE_TEACHER;
 
         if (!isStaff && attempt.getTest().getTimeLimitMinutes() != null && attempt.getTest().getTimeLimitMinutes() > 0) {
             long minutes = ChronoUnit.MINUTES.between(attempt.getStartTime(), attempt.getEndTime());
@@ -208,7 +223,9 @@ public class SubjectTestService {
 
             for (UserAnswerInputDto input : dto.getAnswers()) {
                 Question q = questionsMap.get(input.getQuestionId());
-                if (q == null) continue;
+                if (q == null) {
+                    continue;
+                }
 
                 float earnedPoints = 0f;
 
@@ -238,7 +255,9 @@ public class SubjectTestService {
                             .testAttempt(attempt)
                             .question(q)
                             .pointsScored(earnedPoints)
-                            .selectedOptions(q.getAnswerOptions().stream().filter(o -> userIds.contains(o.getId())).collect(Collectors.toList()))
+                            .selectedOptions(q.getAnswerOptions().stream()
+                                    .filter(o -> userIds.contains(o.getId()))
+                                    .collect(Collectors.toList()))
                             .build());
                 }
 

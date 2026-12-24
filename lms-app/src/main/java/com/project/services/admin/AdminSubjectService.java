@@ -265,7 +265,9 @@ public class AdminSubjectService {
         int mandatoryTestsScore = subject.getTests().stream()
                 .filter(test -> test.getIsMandatory() == null || test.getIsMandatory())
                 .mapToInt(test -> {
-                    if (test.getQuestions() == null) return 0;
+                    if (test.getQuestions() == null) {
+                        return 0;
+                    }
                     return test.getQuestions().stream()
                             .mapToInt(q -> q.getPoints() != null ? Math.round(q.getPoints()) : 0)
                             .sum();
