@@ -65,7 +65,7 @@ public class QuestionDto {
     private List<AnswerOptionDto> answers = new ArrayList<>();
 
     /**
-     * Начислять ли часть баллов за неполный ответ (для MULTIPLE, MATCHING и ORDERING).
+     * Начислять ли часть баллов за неполный ответ (для MULTIPLE, MATCHING, ORDERING и GAP_FILL).
      */
     private boolean partialCredit;
 
@@ -80,7 +80,7 @@ public class QuestionDto {
     private String acceptedAnswers;
 
     /**
-     * Учитывать ли регистр букв (для SHORT_ANSWER).
+     * Учитывать ли регистр букв (для SHORT_ANSWER и GAP_FILL).
      */
     private boolean caseSensitive;
 
@@ -103,4 +103,9 @@ public class QuestionDto {
      * Элементы в верном порядке, каждый с новой строки (для ORDERING).
      */
     private String orderedItems;
+
+    /**
+     * Текст с пропусками вида [[ответ|другой ответ]] (для GAP_FILL).
+     */
+    private String gapText;
 }

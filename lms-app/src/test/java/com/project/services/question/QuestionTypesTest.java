@@ -3,6 +3,8 @@ package com.project.services.question;
 import com.project.grading.api.OpenAnswerGrade;
 import com.project.models.question.ChoiceAnswer;
 import com.project.models.question.ChoiceOption;
+import com.project.models.question.GapFillAnswer;
+import com.project.models.question.GapFillContent;
 import com.project.models.question.MatchingAnswer;
 import com.project.models.question.MatchingContent;
 import com.project.models.question.MultipleChoiceContent;
@@ -53,6 +55,7 @@ class QuestionTypesTest {
             new NumericHandler(),
             new MatchingHandler(),
             new OrderingHandler(),
+            new GapFillHandler(),
             new OpenQuestionHandler(request -> new OpenAnswerGrade(request.maxPoints() / 2))));
 
     @ParameterizedTest
@@ -142,6 +145,27 @@ class QuestionTypesTest {
         assertThat(types.grade(arranged, new ChoiceAnswer(arranged.shownOrder()), 10)).isZero();
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "TCP;транспортном, false, 10", " tcp ;Четвертом, false, 10",
+            "TCP;сетевом, false, 0", "TCP;сетевом, true, 5", "TCP, true, 5", "транспортном;TCP, true, 0"})
+    void gradesGapFill(String values, boolean partialCredit, float expected) {
+        var content = GapText.parse("Протокол [[TCP]] на [[транспортном|четвёртом]] уровне", false, partialCredit);
+
+        assertThat(types.grade(content, new GapFillAnswer(List.of(values.split(";"))), 10)).isEqualTo(expected);
+    }
+
+    @Test
+    void parsesAndFormatsGapText() {
+        String text = "[[ int | long ]] x = [[a[0]]];\nmatrix[b[1]] = 2;";
+        GapFillContent content = GapText.parse(text.replace("\n", "\r\n"), true, false);
+
+        assertThat(content.fragments()).containsExactly("", " x = ", ";\nmatrix[b[1]] = 2;");
+        assertThat(content.gaps()).containsExactly(List.of("int", "long"), List.of("a[0]"));
+        assertThat(types.validate(content)).isEmpty();
+        assertThat(GapText.parse(GapText.format(content), true, false)).isEqualTo(content);
+    }
+
     @Test
     void gradesOpenAnswerWithGrader() {
         assertThat(types.grade(new OpenContent("Эталон"), new TextAnswer("Ответ"), 10)).isEqualTo(5f);
@@ -178,6 +202,11 @@ class QuestionTypesTest {
         assertInvalid(new MatchingContent(items("1", "1"), items("x", "y"), Map.of("1", "x"), false), "не должны повторяться");
         assertInvalid(new OrderingContent(items("a", "b"), List.of(), false), "минимум 3");
         assertInvalid(new OrderingContent(items("a", "b", "a"), List.of(), false), "не должны повторяться");
+        assertInvalid(GapText.parse("Без пропусков", false, false), "хотя бы один пропуск");
+        assertInvalid(GapText.parse(null, false, false), "хотя бы один пропуск");
+        assertInvalid(GapText.parse("Текст [[ответ", false, false), "Закройте");
+        assertInvalid(GapText.parse("Текст [[ | ]]", false, false), "верный ответ в каждом");
+        assertInvalid(GapText.parse("[[a]] ".repeat(51), false, false), "не больше 50");
         assertInvalid(new OpenContent(" "), "эталонный ответ");
     }
 
