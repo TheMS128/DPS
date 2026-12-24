@@ -12,10 +12,17 @@
         <h2 class="fw-bold mt-2">Вопросы: <span class="text-primary" th:text="${test.title}">Название теста</span></h2>
     </div>
 
+    <div th:if="${successMessage != null}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
+
     <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
         <a th:href="@{/course-content/test/question-create(testId=${test.id})}" class="btn btn-success">
             <i class="ei ei-plus-lg"></i> Добавить вопрос
         </a>
+        <a th:href="@{/course-content/test/question-import(testId=${test.id})}" class="btn btn-outline-secondary">
+            Импорт из файла
+        </a>
+        </div>
 
         <div class="d-flex">
             <input type="text" id="questionSearchInput" class="form-control me-2" placeholder="Поиск по тексту..." style="width: 250px;" onkeyup="filterQuestions()"/>
