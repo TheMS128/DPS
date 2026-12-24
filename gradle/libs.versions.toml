@@ -8,6 +8,7 @@ poi = "5.4.0"
 webjars-jquery = "3.7.1"
 webjars-bootstrap = "5.3.3"
 webjars-bootstrap-icons = "1.11.3"
+checkstyle = "14.5.0"
 awssdk = "2.55.6"
 
 [libraries]

@@ -3,9 +3,24 @@ package com.project.services.subject;
 import com.project.dto.subjects.FileDownloadDto;
 import com.project.dto.subjects.StudentGradeDto;
 import com.project.dto.subjects.SubjectDetailsDto;
-import com.project.models.*;
+import com.project.models.LabAttachment;
+import com.project.models.LabSubmission;
+import com.project.models.LabWork;
+import com.project.models.Lecture;
+import com.project.models.LectureAttachment;
+import com.project.models.Subject;
+import com.project.models.SubjectGrade;
+import com.project.models.Test;
+import com.project.models.TestAttempt;
+import com.project.models.User;
 import com.project.models.enums.ContentStatus;
-import com.project.repositories.*;
+import com.project.repositories.GroupRepository;
+import com.project.repositories.LabSubmissionRepository;
+import com.project.repositories.LabWorkRepository;
+import com.project.repositories.LectureRepository;
+import com.project.repositories.SubjectGradeRepository;
+import com.project.repositories.SubjectRepository;
+import com.project.repositories.UserRepository;
 import com.project.storage.FileStorage;
 import com.project.storage.StoredFileNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -207,7 +222,8 @@ public class SubjectViewService {
         if (student.getTestAttempts() != null) {
             Map<Long, Float> maxTestScores = new HashMap<>();
             for (TestAttempt ta : student.getTestAttempts()) {
-                if (ta.getTest().getSubject().getId().equals(subjectId) && Boolean.TRUE.equals(ta.getIsCompleted()) && ta.getScore() != null) {
+                if (ta.getTest().getSubject().getId().equals(subjectId) && Boolean.TRUE.equals(ta.getIsCompleted())
+                        && ta.getScore() != null) {
                     maxTestScores.merge(ta.getTest().getId(), ta.getScore(), Math::max);
                 }
             }

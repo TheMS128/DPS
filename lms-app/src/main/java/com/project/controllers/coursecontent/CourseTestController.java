@@ -15,7 +15,11 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
@@ -319,10 +323,12 @@ public class CourseTestController {
         }
 
         byte[] data = reportService.generateTestResultsExcel(testId);
-        String encodedFilename = java.net.URLEncoder.encode("Результаты_Теста.xlsx", java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20");
+        String encodedFilename = java.net.URLEncoder.encode("Результаты_Теста.xlsx", java.nio.charset.StandardCharsets.UTF_8)
+                .replace("+", "%20");
 
         org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
-        headers.setContentType(org.springframework.http.MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+        headers.setContentType(org.springframework.http.MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
         headers.set(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + encodedFilename);
 
         log.info("User [{}] successfully exported test results for test ID: {}", email, testId);

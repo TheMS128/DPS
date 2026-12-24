@@ -2,8 +2,16 @@ package com.project.services.gradebook;
 
 import com.project.dto.subjects.AdjustGradeDto;
 import com.project.dto.subjects.GradebookRowDto;
-import com.project.models.*;
-import com.project.repositories.*;
+import com.project.models.LabSubmission;
+import com.project.models.Subject;
+import com.project.models.SubjectGrade;
+import com.project.models.TestAttempt;
+import com.project.models.User;
+import com.project.repositories.GroupRepository;
+import com.project.repositories.LabSubmissionRepository;
+import com.project.repositories.SubjectGradeRepository;
+import com.project.repositories.SubjectRepository;
+import com.project.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -201,7 +209,8 @@ public class GradebookService {
         if (isFailingGrade) {
             log.warn("Blocked attempt to sign a failing grade (score: {}) for student ID: {} in subject ID: {}",
                     activeScore, studentId, subjectId);
-            throw new IllegalStateException("Невозможно утвердить неудовлетворительную оценку. Студент должен быть отправлен на пересдачу.");
+            throw new IllegalStateException(
+                    "Невозможно утвердить неудовлетворительную оценку. Студент должен быть отправлен на пересдачу.");
         }
 
         if (grade.getManualScore() == null) {
@@ -242,7 +251,8 @@ public class GradebookService {
         if (student != null && student.getTestAttempts() != null) {
             Map<Long, Float> maxTestScores = new java.util.HashMap<>();
             for (TestAttempt ta : student.getTestAttempts()) {
-                if (ta.getTest().getSubject().getId().equals(subjectId) && Boolean.TRUE.equals(ta.getIsCompleted()) && ta.getScore() != null) {
+                if (ta.getTest().getSubject().getId().equals(subjectId) && Boolean.TRUE.equals(ta.getIsCompleted())
+                        && ta.getScore() != null) {
                     maxTestScores.merge(ta.getTest().getId(), ta.getScore(), Math::max);
                 }
             }
@@ -265,9 +275,15 @@ public class GradebookService {
         if ("CREDIT".equalsIgnoreCase(assessmentType)) {
             return score >= 60 ? "Зачтено" : "Не зачтено";
         } else {
-            if (score <= 60) return "2 (Неудовл.)";
-            if (score <= 72) return "3 (Удовл.)";
-            if (score <= 90) return "4 (Хорошо)";
+            if (score <= 60) {
+                return "2 (Неудовл.)";
+            }
+            if (score <= 72) {
+                return "3 (Удовл.)";
+            }
+            if (score <= 90) {
+                return "4 (Хорошо)";
+            }
             return "5 (Отлично)";
         }
     }

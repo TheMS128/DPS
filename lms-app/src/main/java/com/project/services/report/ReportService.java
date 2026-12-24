@@ -11,7 +11,14 @@ import com.project.repositories.TestRepository;
 import com.project.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.IndexedColors;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -75,7 +82,8 @@ public class ReportService {
             for (TestAttempt attempt : attempts) {
                 Row row = sheet.createRow(rowIdx++);
                 row.createCell(0).setCellValue(attempt.getStudent().getFullName());
-                row.createCell(1).setCellValue(attempt.getStudent().getGroup() != null ? attempt.getStudent().getGroup().getGroupName() : "-");
+                row.createCell(1).setCellValue(attempt.getStudent().getGroup() != null
+                        ? attempt.getStudent().getGroup().getGroupName() : "-");
                 row.createCell(2).setCellValue(attempt.getStartTime() != null ? attempt.getStartTime().format(DATE_FORMATTER) : "-");
                 row.createCell(3).setCellValue(attempt.getEndTime() != null ? attempt.getEndTime().format(DATE_FORMATTER) : "-");
                 row.createCell(4).setCellValue(attempt.getScore() != null ? attempt.getScore() : 0.0);
