@@ -1,5 +1,8 @@
 package com.project.controllers.subject;
 
+import com.project.dto.course.tests.AnswerOptionTakeDto;
+import com.project.dto.course.tests.MatchingPairDto;
+import com.project.dto.course.tests.QuestionDto;
 import com.project.dto.course.tests.QuestionTakeDto;
 import com.project.dto.course.tests.TakeTestDto;
 import com.project.models.Group;
@@ -12,6 +15,7 @@ import com.project.models.enums.ContentStatus;
 import com.project.models.enums.Role;
 import com.project.models.question.ChoiceAnswer;
 import com.project.models.question.ChoiceOption;
+import com.project.models.question.MatchingAnswer;
 import com.project.models.question.MultipleChoiceContent;
 import com.project.models.question.NumericContent;
 import com.project.models.question.QuestionContent;
@@ -220,6 +224,43 @@ class TestAttemptFlowTest {
     }
 
     @Test
+    void createdMatchingAndOrderingAreShownAndGraded() throws Exception {
+        com.project.models.Test target = createTest(ContentStatus.PUBLISHED);
+        sync();
+        create(target, "MATCHING", "partialCredit", "true",
+                "pairs[0].left", "HTTP", "pairs[0].right", "80",
+                "pairs[1].left", "HTTPS", "pairs[1].right", "443",
+                "pairs[2].left", "", "pairs[2].right", "22");
+        create(target, "ORDERING", "orderedItems", "SYN\r\nSYN-ACK\r\nACK");
+
+        var matchingForm = (QuestionDto) mockMvc.perform(get("/course-content/test/question-edit").with(teacher())
+                        .param("id", questions(target).getFirst().getId().toString()))
+                .andExpect(status().isOk())
+                .andReturn().getModelAndView().getModel().get("questionDto");
+        assertThat(matchingForm.getPairs()).extracting(MatchingPairDto::getLeft).containsExactly("HTTP", "HTTPS", "");
+        assertThat(matchingForm.getPairs()).extracting(MatchingPairDto::getRight).containsExactly("80", "443", "22");
+
+        TakeTestDto form = take(target);
+        QuestionTakeDto matching = form.getQuestions().getFirst();
+        QuestionTakeDto ordering = form.getQuestions().getLast();
+        mockMvc.perform(post("/subjects/submit-test").with(csrf()).with(student())
+                        .param("testAttemptId", form.getTestAttemptId().toString())
+                        .param("answers[0].answerId", matching.getAnswerId().toString())
+                        .param("answers[0].pairs[" + id(matching.getItems(), "HTTP") + "]", id(matching.getOptions(), "80"))
+                        .param("answers[0].pairs[" + id(matching.getItems(), "HTTPS") + "]", id(matching.getOptions(), "22"))
+                        .param("answers[0].pairs[extra]", "x")
+                        .param("answers[1].answerId", ordering.getAnswerId().toString())
+                        .param("answers[1].selectedOptionIds", id(ordering.getOptions(), "SYN"),
+                                id(ordering.getOptions(), "SYN-ACK"), id(ordering.getOptions(), "ACK")))
+                .andExpect(status().is3xxRedirection());
+        sync();
+
+        List<StudentAnswer> answers = attempt(form).getStudentAnswers();
+        assertThat(answers).extracting(StudentAnswer::getPointsScored).containsExactly(2.5f, 5f);
+        assertThat(((MatchingAnswer) answers.getFirst().getAnswer()).pairs()).hasSize(2);
+    }
+
+    @Test
     void incorrectNumberReturnsFormWithEnteredValue() throws Exception {
         mockMvc.perform(post("/course-content/test/question-create").with(csrf()).with(teacher())
                         .param("testId", test.getId().toString())
@@ -227,6 +268,10 @@ class TestAttemptFlowTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Укажите верный ответ числом")))
                 .andExpect(content().string(containsString("value=\"три\"")));
+    }
+
+    private static String id(List<AnswerOptionTakeDto> options, String text) {
+        return options.stream().filter(option -> option.getText().equals(text)).findFirst().orElseThrow().getId();
     }
 
     private void create(com.project.models.Test target, String type, String... fields) throws Exception {

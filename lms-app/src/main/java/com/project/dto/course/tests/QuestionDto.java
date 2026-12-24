@@ -65,7 +65,7 @@ public class QuestionDto {
     private List<AnswerOptionDto> answers = new ArrayList<>();
 
     /**
-     * Начислять ли часть баллов за неполный ответ (для нескольких вариантов).
+     * Начислять ли часть баллов за неполный ответ (для MULTIPLE, MATCHING и ORDERING).
      */
     private boolean partialCredit;
 
@@ -93,4 +93,14 @@ public class QuestionDto {
      * Допустимое отклонение (для NUMERIC); пустое значение — 0.
      */
     private String numericTolerance;
+
+    /**
+     * Пары (для MATCHING).
+     */
+    private List<MatchingPairDto> pairs = new ArrayList<>();
+
+    /**
+     * Элементы в верном порядке, каждый с новой строки (для ORDERING).
+     */
+    private String orderedItems;
 }

@@ -2,7 +2,9 @@ package com.project.dto.course.tests;
 
 import lombok.Data;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * DTO ввода ответа пользователя на конкретный вопрос.
@@ -22,7 +24,7 @@ public class UserAnswerInputDto {
     private Long answerId;
 
     /**
-     * Список выбранных вариантов (для SINGLE и MULTIPLE типов).
+     * Выбранные варианты (SINGLE, MULTIPLE) или все элементы в порядке студента (ORDERING).
      */
     private List<String> selectedOptionIds = new ArrayList<>();
 
@@ -30,4 +32,9 @@ public class UserAnswerInputDto {
      * Ответ, введённый текстом, числом или как true / false.
      */
     private String textAnswer;
+
+    /**
+     * Составленные пары (для MATCHING): id элемента → id варианта.
+     */
+    private Map<String, String> pairs = new HashMap<>();
 }
