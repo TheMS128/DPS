@@ -13,7 +13,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
@@ -76,7 +80,9 @@ public class AdminGroupController {
      */
     @PostMapping("/group/create")
     public String createGroup(@Valid @ModelAttribute("createGroupDto") CreateGroupDto dto,
-                              BindingResult result, Model model, Authentication auth) {
+                              BindingResult result,
+                              Model model,
+                              Authentication auth) {
         log.info("Admin [{}] initiated group creation with name: '{}'", auth.getName(), dto.getGroupName());
 
         if (groupService.isGroupNameTaken(dto.getGroupName())) {
@@ -121,7 +127,9 @@ public class AdminGroupController {
      */
     @PostMapping("/group/edit")
     public String editGroup(@Valid @ModelAttribute("editGroupDto") EditGroupDto dto,
-                            BindingResult result, Model model, Authentication auth) {
+                            BindingResult result,
+                            Model model,
+                            Authentication auth) {
         log.info("Admin [{}] initiated update for group ID: {}", auth.getName(), dto.getId());
 
         if (result.hasErrors()) {

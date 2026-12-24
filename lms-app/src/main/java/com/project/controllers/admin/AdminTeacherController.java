@@ -14,7 +14,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
@@ -79,7 +83,9 @@ public class AdminTeacherController {
      */
     @PostMapping("/teacher/create")
     public String createTeacher(@Valid @ModelAttribute("createTeacherDto") CreateTeacherDto dto,
-                                BindingResult result, Model model, Authentication auth) {
+                                BindingResult result,
+                                Model model,
+                                Authentication auth) {
         log.info("Admin [{}] initiated teacher creation with email: {}", auth.getName(), dto.getEmail());
 
         if (userService.isEmailTaken(dto.getEmail())) {
@@ -123,7 +129,9 @@ public class AdminTeacherController {
      */
     @PostMapping("/teacher/edit")
     public String editTeacher(@Valid @ModelAttribute("editTeacherDto") EditTeacherDto dto,
-                              BindingResult result, Model model, Authentication auth) {
+                              BindingResult result,
+                              Model model,
+                              Authentication auth) {
         log.info("Admin [{}] initiated update for teacher ID: {}", auth.getName(), dto.getId());
 
         if (result.hasErrors()) {

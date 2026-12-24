@@ -13,7 +13,11 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.io.IOException;
 
@@ -96,7 +100,9 @@ public class CourseLectureController {
      * @throws IOException в случае ошибки сохранения файла на диск.
      */
     @PostMapping("/lecture/create")
-    public String createLecture(@Valid @ModelAttribute("lectureDto") LectureDto dto, BindingResult result, Authentication auth) throws IOException {
+    public String createLecture(@Valid @ModelAttribute("lectureDto") LectureDto dto,
+                                BindingResult result,
+                                Authentication auth) throws IOException {
         String email = auth.getName();
         boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
 
@@ -156,7 +162,9 @@ public class CourseLectureController {
      * @throws IOException в случае ошибки сохранения нового файла на диск.
      */
     @PostMapping("/lecture/edit")
-    public String editLecture(@Valid @ModelAttribute("lectureDto") LectureDto dto, BindingResult result, Authentication auth) throws IOException {
+    public String editLecture(@Valid @ModelAttribute("lectureDto") LectureDto dto,
+                              BindingResult result,
+                              Authentication auth) throws IOException {
         String email = auth.getName();
         boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
 
