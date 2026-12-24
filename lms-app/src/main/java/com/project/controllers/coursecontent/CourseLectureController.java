@@ -68,12 +68,16 @@ public class CourseLectureController {
      * Отображает форму создания новой лекции.
      *
      * @param subjectId уникальный идентификатор предмета.
+     * @param sectionId раздел для нового элемента или {@code null}.
      * @param model     объект для передачи DTO в представление.
      * @param auth      объект аутентификации текущего пользователя.
      * @return имя представления с формой создания лекции.
      */
     @GetMapping("/lecture/create")
-    public String createLecture(@RequestParam Long subjectId, Model model, Authentication auth) {
+    public String createLecture(@RequestParam Long subjectId,
+                                @RequestParam(required = false) Long sectionId,
+                                Model model,
+                                Authentication auth) {
         String email = auth.getName();
         boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
 
@@ -86,6 +90,7 @@ public class CourseLectureController {
 
         LectureDto dto = new LectureDto();
         dto.setSubjectId(subjectId);
+        dto.setSectionId(sectionId);
         model.addAttribute("lectureDto", dto);
         return "course-content/lecture/create";
     }
@@ -125,7 +130,9 @@ public class CourseLectureController {
         lectureService.createLecture(dto);
         log.info("User [{}] successfully created lecture for subject ID: {}", email, dto.getSubjectId());
 
-        return "redirect:/course-content/lectures?subjectId=" + dto.getSubjectId();
+        return dto.getSectionId() == null
+                ? "redirect:/course-content/lectures?subjectId=" + dto.getSubjectId()
+                : "redirect:/course-content/sections?subjectId=" + dto.getSubjectId() + "#section-" + dto.getSectionId();
     }
 
     /**

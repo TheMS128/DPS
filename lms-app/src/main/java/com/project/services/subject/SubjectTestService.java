@@ -9,14 +9,14 @@ import com.project.models.Question;
 import com.project.models.StudentAnswer;
 import com.project.models.TestAttempt;
 import com.project.models.User;
-import com.project.models.enums.ContentStatus;
+import com.project.models.enums.CourseItemType;
 import com.project.models.enums.Role;
-import com.project.repositories.GroupRepository;
 import com.project.repositories.QuestionRepository;
 import com.project.repositories.StudentAnswerRepository;
 import com.project.repositories.TestAttemptRepository;
 import com.project.repositories.TestRepository;
 import com.project.repositories.UserRepository;
+import com.project.services.coursecontent.ContentVisibilityService;
 import com.project.services.question.QuestionFormMapper;
 import com.project.services.question.QuestionTypes;
 import lombok.RequiredArgsConstructor;
@@ -49,7 +49,7 @@ public class SubjectTestService {
 
     private final UserRepository userRepository;
     private final TestRepository testRepository;
-    private final GroupRepository groupRepository;
+    private final ContentVisibilityService visibilityService;
     private final QuestionRepository questionRepository;
     private final TestAttemptRepository testAttemptRepository;
     private final QuestionTypes questionTypes;
@@ -74,7 +74,7 @@ public class SubjectTestService {
 
         boolean isStaff = user.getRole() == Role.ROLE_ADMIN || user.getRole() == Role.ROLE_TEACHER;
 
-        checkAccess(user, test, isStaff);
+        checkAccess(user, test);
 
         int attemptsUsed = testAttemptRepository.countByTestIdAndStudentIdAndIsCompletedTrue(testId, user.getId());
         TestAttempt activeAttempt = testAttemptRepository.findFirstByTestIdAndStudentIdAndIsCompletedFalse(testId, user.getId());
@@ -109,7 +109,7 @@ public class SubjectTestService {
 
         boolean isStaff = user.getRole() == Role.ROLE_ADMIN || user.getRole() == Role.ROLE_TEACHER;
 
-        checkAccess(user, test, isStaff);
+        checkAccess(user, test);
 
         TestAttempt attempt = testAttemptRepository.findFirstByTestIdAndStudentIdAndIsCompletedFalse(testId, user.getId());
 
@@ -243,15 +243,10 @@ public class SubjectTestService {
     }
 
     /**
-     * Проверяет, что студенту доступен тест: его группа изучает предмет, предмет и тест опубликованы.
+     * Проверяет, что тест доступен пользователю.
      */
-    private void checkAccess(User user, com.project.models.Test test, boolean isStaff) {
-        if (isStaff) {
-            return;
-        }
-        boolean published = test.getStatus() == ContentStatus.PUBLISHED
-                && test.getSubject().getStatus() == ContentStatus.PUBLISHED;
-        if (!published || !groupRepository.existsByStudentsContainingAndSubjectsContaining(user, test.getSubject())) {
+    private void checkAccess(User user, com.project.models.Test test) {
+        if (!visibilityService.canViewItem(user, test.getSubject(), CourseItemType.TEST, test.getId(), test.getStatus())) {
             log.warn("Access denied: User [{}] is not permitted to access test ID: {}", user.getEmail(), test.getId());
             throw new SecurityException("Тест недоступен");
         }

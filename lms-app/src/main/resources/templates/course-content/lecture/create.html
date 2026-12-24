@@ -40,6 +40,7 @@
             <form th:action="@{/course-content/lecture/create}" th:object="${lectureDto}" method="post"
                   enctype="multipart/form-data" id="mainCreateForm">
                 <input type="hidden" th:field="*{subjectId}"/>
+                <input type="hidden" th:field="*{sectionId}"/>
 
                 <input type="file" th:field="*{newFiles}" id="hiddenFileInput" multiple style="display: none;"
                        accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip,.rar,.xls,.xlsx"/>

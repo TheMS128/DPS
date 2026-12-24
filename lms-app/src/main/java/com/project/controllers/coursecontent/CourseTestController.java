@@ -74,12 +74,16 @@ public class CourseTestController {
      * Отображает форму создания нового теста.
      *
      * @param subjectId уникальный идентификатор предмета.
+     * @param sectionId раздел для нового элемента или {@code null}.
      * @param model     объект для передачи DTO в представление.
      * @param auth      объект аутентификации текущего пользователя.
      * @return имя представления с формой создания теста.
      */
     @GetMapping("/test/create")
-    public String createTest(@RequestParam Long subjectId, Model model, Authentication auth) {
+    public String createTest(@RequestParam Long subjectId,
+                             @RequestParam(required = false) Long sectionId,
+                             Model model,
+                             Authentication auth) {
         String email = auth.getName();
         boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
 
@@ -92,6 +96,7 @@ public class CourseTestController {
 
         TestDto dto = new TestDto();
         dto.setSubjectId(subjectId);
+        dto.setSectionId(sectionId);
         model.addAttribute("testDto", dto);
         return "course-content/test/create";
     }
@@ -124,7 +129,9 @@ public class CourseTestController {
         testService.createTest(dto);
         log.info("User [{}] successfully created test for subject ID: {}", email, dto.getSubjectId());
 
-        return "redirect:/course-content/tests?subjectId=" + dto.getSubjectId();
+        return dto.getSectionId() == null
+                ? "redirect:/course-content/tests?subjectId=" + dto.getSubjectId()
+                : "redirect:/course-content/sections?subjectId=" + dto.getSubjectId() + "#section-" + dto.getSectionId();
     }
 
     /**

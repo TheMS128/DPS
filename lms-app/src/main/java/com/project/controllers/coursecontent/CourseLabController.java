@@ -1,6 +1,7 @@
 package com.project.controllers.coursecontent;
 
 import com.project.dto.course.labs.LabWorkDto;
+import com.project.models.enums.ContentStatus;
 import com.project.services.coursecontent.CourseDashboardService;
 import com.project.services.lab.LabService;
 import jakarta.validation.Valid;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 
@@ -68,12 +70,16 @@ public class CourseLabController {
      * <p>
      *
      * @param subjectId идентификатор предмета.
+     * @param sectionId раздел для нового элемента или {@code null}.
      * @param model     модель для передачи DTO.
      * @param auth      аутентификация.
      * @return представление формы создания лабы.
      */
     @GetMapping("/lab/create")
-    public String createLabForm(@RequestParam Long subjectId, Model model, Authentication auth) {
+    public String createLabForm(@RequestParam Long subjectId,
+                                @RequestParam(required = false) Long sectionId,
+                                Model model,
+                                Authentication auth) {
         String email = auth.getName();
         boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
 
@@ -86,6 +92,7 @@ public class CourseLabController {
 
         LabWorkDto dto = new LabWorkDto();
         dto.setSubjectId(subjectId);
+        dto.setSectionId(sectionId);
         model.addAttribute("labWorkDto", dto);
         return "course-content/lab/create";
     }
@@ -115,7 +122,9 @@ public class CourseLabController {
         labService.createLabWork(dto);
         log.info("User [{}] successfully created lab for subject ID: {}", email, dto.getSubjectId());
 
-        return "redirect:/course-content/labs?subjectId=" + dto.getSubjectId();
+        return dto.getSectionId() == null
+                ? "redirect:/course-content/labs?subjectId=" + dto.getSubjectId()
+                : "redirect:/course-content/sections?subjectId=" + dto.getSubjectId() + "#section-" + dto.getSectionId();
     }
 
     /**
@@ -209,6 +218,34 @@ public class CourseLabController {
         log.info("User [{}] initiated max score change to {} for lab ID: {}", auth.getName(), maxScore, labId);
         Long subjectId = labService.changeLabMaxScore(labId, maxScore);
         log.info("User [{}] successfully changed max score of lab ID: {} to {}", auth.getName(), labId, maxScore);
+        return "redirect:/course-content/labs?subjectId=" + subjectId;
+    }
+
+    /**
+     * Публикует или скрывает лабораторную работу.
+     *
+     * @param id     идентификатор лабораторной работы.
+     * @param status новый статус.
+     * @param ra     атрибуты для сообщения об ошибке.
+     * @param auth   объект аутентификации текущего пользователя.
+     * @return редирект на список лабораторных работ предмета.
+     */
+    @PostMapping("/lab/change-status")
+    public String changeLabStatus(@RequestParam Long id,
+                                  @RequestParam ContentStatus status,
+                                  RedirectAttributes ra,
+                                  Authentication auth) {
+        Long subjectId = labService.getLabWorkEditDto(id).getSubjectId();
+        boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        if (!courseDashboardService.hasAccessBySubject(subjectId, auth.getName(), isAdmin)) {
+            log.warn("Access denied for user [{}] attempting to change status of lab ID: {}", auth.getName(), id);
+            return "redirect:/access-denied";
+        }
+        try {
+            labService.changeLabStatus(id, status);
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("errorMessage", e.getMessage());
+        }
         return "redirect:/course-content/labs?subjectId=" + subjectId;
     }
 }

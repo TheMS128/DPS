@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Лабораторная работа</title>
+</head>
+<body>
+<div id="main-content" class="container py-4" style="max-width: 860px;">
+    <div th:if="${errorMessage != null}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+    <div th:if="${successMessage != null}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
+
+    <a th:href="@{/subjects/details/{id}(id=${lab.subject.id})}" class="text-decoration-none text-muted">
+        <i class="ei ei-arrow-left"></i> <span th:text="${lab.subject.title}"></span>
+    </a>
+    <h2 class="fw-bold mt-2 mb-3">
+        <span th:text="${lab.title}"></span>
+        <span th:if="${lab.status.name() == 'HIDDEN'}" class="badge bg-secondary fs-6 align-middle">Скрыто</span>
+    </h2>
+
+    <div class="d-flex flex-wrap gap-4 text-muted mb-4">
+        <span th:text="${lab.isMandatory == null or lab.isMandatory} ? 'Обязательная' : 'Дополнительная'"></span>
+        <span th:text="|Максимум: ${lab.maxScore} б.|"></span>
+        <span th:text="${lab.deadline != null} ? |Срок: ${#temporals.format(lab.deadline, 'dd.MM.yyyy HH:mm')}| : 'Без срока сдачи'"></span>
+    </div>
+
+    <div th:unless="${#strings.isEmpty(lab.description)}" class="mb-4" style="white-space: pre-line;"
+         th:text="${lab.description}"></div>
+
+    <div th:unless="${#lists.isEmpty(lab.attachments)}" class="mb-4">
+        <h5 class="fw-bold">Материалы</h5>
+        <ul class="list-unstyled mb-0">
+            <li th:each="att : ${lab.attachments}" class="mb-1">
+                <a th:href="@{/subjects/download-lab-attachment(id=${lab.id}, fileId=${att.id})}">
+                    <i class="ei ei-paperclip"></i> <span th:text="${att.originalFileName}"></span>
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <h5 class="fw-bold border-top pt-4">Ваше решение</h5>
+
+    <p th:if="${submission == null}" class="text-muted">Работа ещё не сдана.</p>
+    <div th:if="${submission != null}" class="mb-3">
+        <p class="mb-1">
+            <span th:if="${submission.score != null}" class="text-success fw-bold"
+                  th:text="|Проверено. Оценка: ${submission.score} из ${lab.maxScore}|"></span>
+            <span th:if="${submission.score == null}" class="text-primary fw-bold">Отправлено на проверку</span>
+            <span th:if="${submission.isLate}" class="badge bg-warning text-dark ms-1">После срока</span>
+        </p>
+        <p th:unless="${#strings.isEmpty(submission.teacherComment)}" class="fst-italic mb-1"
+           th:text="|«${submission.teacherComment}»|"></p>
+        <ul class="list-unstyled text-muted small mb-0">
+            <li th:each="file : ${submission.files}" th:text="${file.originalFileName}"></li>
+        </ul>
+    </div>
+
+    <form th:if="${submission == null or submission.score == null}" th:action="@{/labs/submit}" method="post"
+          enctype="multipart/form-data" id="labSubmitForm">
+        <input type="hidden" name="labId" th:value="${lab.id}"/>
+        <input type="file" name="files" id="labFiles" multiple hidden/>
+
+        <ul class="list-group mb-3" id="labFileList"></ul>
+        <p class="text-danger" id="labFilesError" role="alert" hidden>Добавьте хотя бы один файл.</p>
+
+        <button type="button" class="btn btn-outline-primary" id="labAddFiles">
+            <i class="ei ei-plus-lg"></i> Добавить файлы
+        </button>
+        <button type="submit" class="btn btn-primary"
+                th:text="${submission == null} ? 'Отправить решение' : 'Пересдать работу'"></button>
+        <div th:if="${submission != null}" class="form-text">Новые файлы заменят отправленные ранее.</div>
+    </form>
+
+    <script th:src="@{/js/lab-submit.js}"></script>
+</div>
+</body>
+</html>

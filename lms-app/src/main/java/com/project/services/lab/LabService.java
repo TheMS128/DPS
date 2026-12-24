@@ -11,11 +11,15 @@ import com.project.models.LabSubmissionFile;
 import com.project.models.LabWork;
 import com.project.models.Subject;
 import com.project.models.User;
+import com.project.models.enums.ContentStatus;
+import com.project.models.enums.CourseItemType;
 import com.project.repositories.LabAttachmentRepository;
 import com.project.repositories.LabSubmissionRepository;
 import com.project.repositories.LabWorkRepository;
 import com.project.repositories.SubjectRepository;
 import com.project.repositories.UserRepository;
+import com.project.services.coursecontent.ContentVisibilityService;
+import com.project.services.coursecontent.CourseSectionService;
 import com.project.storage.FileStorage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,6 +55,8 @@ public class LabService {
     private final SubjectRepository subjectRepository;
     private final UserRepository userRepository;
     private final FileStorage fileStorage;
+    private final CourseSectionService sectionService;
+    private final ContentVisibilityService visibilityService;
 
     /**
      * Создает новую лабораторную работу и прикрепляет методические материалы.
@@ -78,6 +84,7 @@ public class LabService {
 
         handleAttachments(labWork, dto.getNewAttachments());
         labWorkRepository.save(labWork);
+        sectionService.placeItem(subject, dto.getSectionId(), CourseItemType.LAB, labWork.getId());
         log.info("Successfully created lab work ID: {}", labWork.getId());
     }
 
@@ -93,6 +100,7 @@ public class LabService {
      * @param email адрес электронной почты текущего студента.
      * @throws IOException            при ошибках чтения загруженных файлов.
      * @throws NoSuchElementException если студент или лабораторная работа не найдены в БД.
+     * @throws SecurityException      если работа студенту недоступна.
      */
     @Transactional
     public void submitLab(Long labId, List<MultipartFile> files, String email) throws IOException {
@@ -100,6 +108,10 @@ public class LabService {
 
         User student = userRepository.findByEmail(email).orElseThrow();
         LabWork labWork = labWorkRepository.findById(labId).orElseThrow();
+        if (!visibilityService.canViewItem(student, labWork.getSubject(), CourseItemType.LAB, labId, labWork.getStatus())) {
+            log.warn("Access denied: User [{}] attempted to submit lab ID: {}", email, labId);
+            throw new SecurityException("Лабораторная работа недоступна");
+        }
         LocalDateTime now = LocalDateTime.now();
 
         boolean isLate = false;
@@ -293,6 +305,7 @@ public class LabService {
                 .flatMap(submission -> submission.getFiles().stream())
                 .forEach(file -> fileStorage.delete(file.getFilePath()));
         labWorkRepository.delete(lab);
+        sectionService.removeItem(CourseItemType.LAB, labId);
         log.info("Lab work ID: {} and all associated submissions were permanently deleted", labId);
 
         return subjectId;
@@ -402,6 +415,24 @@ public class LabService {
                 .orElseThrow(() -> new NoSuchElementException("Файл не найден в данном решении"));
 
         return new FileDownloadDto(fileStorage.load(file.getFilePath()), file.getOriginalFileName());
+    }
+
+    /**
+     * Публикует или скрывает лабораторную работу.
+     *
+     * @param labId  идентификатор лабораторной работы.
+     * @param status новый статус.
+     * @throws IllegalArgumentException если публикуется работа без описания и материалов; сообщение можно показать пользователю.
+     */
+    @Transactional
+    public void changeLabStatus(Long labId, ContentStatus status) {
+        LabWork lab = labWorkRepository.findById(labId).orElseThrow();
+        boolean empty = (lab.getDescription() == null || lab.getDescription().isBlank()) && lab.getAttachments().isEmpty();
+        if (status == ContentStatus.PUBLISHED && empty) {
+            throw new IllegalArgumentException("Нельзя опубликовать работу без описания и материалов.");
+        }
+        lab.setStatus(status);
+        log.info("Lab ID: {} status changed to {}", labId, status);
     }
 
     /**

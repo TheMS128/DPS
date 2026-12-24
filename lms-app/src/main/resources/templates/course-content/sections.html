@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Разделы курса</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div th:if="${errorMessage != null}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+
+    <a th:href="@{/course-content(subjectId=${subject.id})}" class="text-decoration-none text-muted">
+        <i class="ei ei-arrow-left"></i> Назад в меню предмета
+    </a>
+    <h2 class="fw-bold mt-2 mb-4">Разделы: <span th:text="${subject.title}"></span></h2>
+
+    <section th:each="section, s : ${sections}" th:id="|section-${section.id}|" class="card mb-4 shadow-sm"
+             style="scroll-margin-top: 80px;">
+        <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <form th:action="@{/course-content/section/rename}" method="post" class="d-flex flex-grow-1 gap-2">
+                <input type="hidden" name="id" th:value="${section.id}"/>
+                <input type="text" name="title" class="form-control fw-bold" maxlength="255" required
+                       aria-label="Название раздела" th:value="${section.title}"/>
+                <button type="submit" class="btn btn-outline-secondary text-nowrap">Переименовать</button>
+            </form>
+
+            <span th:if="${section.hidden}" class="badge bg-secondary">Скрыт</span>
+            <form th:action="@{/course-content/section/change-status}" method="post">
+                <input type="hidden" name="id" th:value="${section.id}"/>
+                <input type="hidden" name="status" th:value="${section.hidden} ? 'PUBLISHED' : 'HIDDEN'"/>
+                <button type="submit" class="btn btn-outline-secondary" th:text="${section.hidden} ? 'Показать' : 'Скрыть'"></button>
+            </form>
+            <form th:action="@{/course-content/section/move}" method="post" class="btn-group">
+                <input type="hidden" name="id" th:value="${section.id}"/>
+                <button type="submit" name="up" value="true" class="btn btn-outline-secondary" th:disabled="${s.first}"
+                        th:aria-label="|Поднять раздел «${section.title}»|">↑</button>
+                <button type="submit" name="up" value="false" class="btn btn-outline-secondary" th:disabled="${s.last}"
+                        th:aria-label="|Опустить раздел «${section.title}»|">↓</button>
+            </form>
+            <form th:if="${#lists.isEmpty(section.items)}" th:action="@{/course-content/section/delete}" method="post">
+                <input type="hidden" name="id" th:value="${section.id}"/>
+                <button type="submit" class="btn btn-outline-danger">Удалить</button>
+            </form>
+        </div>
+
+        <ul class="list-group list-group-flush">
+            <li th:if="${#lists.isEmpty(section.items)}" class="list-group-item text-muted">
+                В разделе пока ничего нет, студенты его не видят.
+            </li>
+            <li th:each="item, i : ${section.items}" class="list-group-item d-flex flex-wrap align-items-center gap-2"
+                th:with="type=${item.type.name()}">
+                <span class="text-muted small" style="width: 6rem;"
+                      th:text="${type == 'LECTURE'} ? 'Лекция' : (${type == 'TEST'} ? 'Тест' : 'Работа')"></span>
+                <a class="me-auto" th:text="${item.title}"
+                   th:href="${type == 'LECTURE'} ? @{/course-content/lecture/edit(id=${item.lecture?.id})}
+                       : (${type == 'TEST'} ? @{/course-content/test/edit(id=${item.test?.id})}
+                       : @{/course-content/lab/edit(id=${item.lab?.id})})"></a>
+                <span th:if="${item.hidden}" class="badge bg-secondary">Скрыто</span>
+
+                <form th:if="${sections.size() > 1}" th:action="@{/course-content/section/item/change-section}" method="post">
+                    <input type="hidden" name="id" th:value="${item.id}"/>
+                    <select name="sectionId" class="form-select form-select-sm" style="max-width: 220px;"
+                            th:aria-label="|Раздел для «${item.title}»|" onchange="this.form.submit()">
+                        <option th:each="target : ${sections}" th:value="${target.id}" th:text="${target.title}"
+                                th:selected="${target.id == section.id}"></option>
+                    </select>
+                </form>
+                <form th:action="@{/course-content/section/item/move}" method="post" class="btn-group btn-group-sm">
+                    <input type="hidden" name="id" th:value="${item.id}"/>
+                    <input type="hidden" name="sectionId" th:value="${section.id}"/>
+                    <button type="submit" name="up" value="true" class="btn btn-outline-secondary" th:disabled="${i.first}"
+                            th:aria-label="|Поднять «${item.title}»|">↑</button>
+                    <button type="submit" name="up" value="false" class="btn btn-outline-secondary" th:disabled="${i.last}"
+                            th:aria-label="|Опустить «${item.title}»|">↓</button>
+                </form>
+            </li>
+        </ul>
+
+        <div class="card-footer bg-white d-flex flex-wrap gap-3">
+            <span class="text-muted">Добавить:</span>
+            <a th:href="@{/course-content/lecture/create(subjectId=${subject.id}, sectionId=${section.id})}">лекцию</a>
+            <a th:href="@{/course-content/test/create(subjectId=${subject.id}, sectionId=${section.id})}">тест</a>
+            <a th:href="@{/course-content/lab/create(subjectId=${subject.id}, sectionId=${section.id})}">работу</a>
+        </div>
+    </section>
+
+    <form th:action="@{/course-content/section/create}" method="post" class="d-flex gap-2">
+        <input type="hidden" name="subjectId" th:value="${subject.id}"/>
+        <input type="text" name="title" class="form-control" maxlength="255" required
+               placeholder="Название нового раздела" aria-label="Название нового раздела"/>
+        <button type="submit" class="btn btn-success text-nowrap"><i class="ei ei-plus-lg"></i> Добавить раздел</button>
+    </form>
+</div>
+</body>
+</html>

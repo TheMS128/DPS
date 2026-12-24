@@ -45,6 +45,7 @@
             <form th:action="@{/course-content/lab/create}" th:object="${labWorkDto}" method="post"
                   enctype="multipart/form-data" id="mainCreateForm">
                 <input type="hidden" th:field="*{subjectId}"/>
+                <input type="hidden" th:field="*{sectionId}"/>
 
                 <input type="file" th:field="*{newAttachments}" id="hiddenFileInput" multiple style="display: none;"/>
 

@@ -20,6 +20,7 @@
         <div class="col-md-8">
             <form th:action="@{/course-content/test/create}" th:object="${testDto}" method="post">
                 <input type="hidden" th:field="*{subjectId}"/>
+                <input type="hidden" th:field="*{sectionId}"/>
                 <input type="hidden" th:field="*{status}" value="HIDDEN"/>
 
                 <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger">

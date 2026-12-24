@@ -3,6 +3,7 @@ package com.project.controllers.subject;
 import com.project.controllers.FileDownloads;
 import com.project.dto.subjects.StudentGradeDto;
 import com.project.dto.subjects.SubjectDetailsDto;
+import com.project.models.LabWork;
 import com.project.services.lab.LabService;
 import com.project.services.subject.SubjectViewService;
 import lombok.RequiredArgsConstructor;
@@ -61,7 +62,7 @@ public class SubjectViewController {
     /**
      * Отображает детальную информацию по конкретному предмету.
      * <p>
-     * Собирает и передает в модель списки лекций, тестов, статус сдачи
+     * Собирает и передает в модель разделы курса, статус сдачи
      * лабораторных работ и текущую успеваемость (только для студентов).
      *
      * @param id    идентификатор запрашиваемого предмета.
@@ -78,8 +79,7 @@ public class SubjectViewController {
         try {
             SubjectDetailsDto dto = subjectViewService.getSubjectDetails(id, auth.getName(), isStaff);
             model.addAttribute("subject", dto.getSubject());
-            model.addAttribute("lectures", dto.getLectures());
-            model.addAttribute("tests", dto.getTests());
+            model.addAttribute("sections", dto.getSections());
             model.addAttribute("isStudent", dto.isStudent());
 
             model.addAttribute("mySubmissions", labService.getStudentSubmissionsMap(id, auth.getName()));
@@ -93,6 +93,27 @@ public class SubjectViewController {
             return "subject/details";
         } catch (SecurityException ex) {
             log.warn("Access denied for user [{}] to subject ID: {}. Reason: {}", auth.getName(), id, ex.getMessage());
+            return "redirect:/access-denied";
+        }
+    }
+
+    /**
+     * Отображает страницу лабораторной работы: задание, материалы, статус и отправку решения.
+     *
+     * @param id    идентификатор лабораторной работы.
+     * @param model объект для передачи данных в представление.
+     * @param auth  объект аутентификации текущего пользователя.
+     * @return имя представления "subject/lab" или редирект при ошибке доступа.
+     */
+    @GetMapping("/lab")
+    public String lab(@RequestParam Long id, Model model, Authentication auth) {
+        try {
+            LabWork lab = subjectViewService.getLab(id, auth.getName());
+            model.addAttribute("lab", lab);
+            model.addAttribute("labId", id);
+            model.addAttribute("submission", labService.getStudentSubmissionsMap(lab.getSubject().getId(), auth.getName()).get(id));
+            return "subject/lab";
+        } catch (SecurityException ex) {
             return "redirect:/access-denied";
         }
     }
@@ -112,7 +133,7 @@ public class SubjectViewController {
                                                     @RequestParam Long fileId,
                                                     Authentication auth) {
         try {
-            return FileDownloads.attachment(subjectViewService.getLectureResource(id, fileId, auth.getName(), isStaff(auth)));
+            return FileDownloads.attachment(subjectViewService.getLectureResource(id, fileId, auth.getName()));
         } catch (Exception e) {
             log.warn("Lecture file download failed for user [{}]: {}", auth.getName(), e.getMessage());
             return ResponseEntity.notFound().build();
@@ -132,7 +153,7 @@ public class SubjectViewController {
                                                           @RequestParam Long fileId,
                                                           Authentication auth) {
         try {
-            return FileDownloads.attachment(subjectViewService.getLabAttachmentResource(id, fileId, auth.getName(), isStaff(auth)));
+            return FileDownloads.attachment(subjectViewService.getLabAttachmentResource(id, fileId, auth.getName()));
         } catch (Exception e) {
             log.warn("Lab attachment download failed for user [{}]: {}", auth.getName(), e.getMessage());
             return ResponseEntity.notFound().build();
