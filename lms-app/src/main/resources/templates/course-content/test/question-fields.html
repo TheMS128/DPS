@@ -105,9 +105,17 @@
             [[ответ|другой ответ]]. Лишние пробелы и разница между «е» и «ё» не учитываются.</div>
     </fieldset>
 
-    <fieldset data-question-types="SHORT_ANSWER GAP_FILL" class="form-check mb-4">
-        <input th:field="*{caseSensitive}" class="form-check-input" type="checkbox"/>
-        <label th:for="caseSensitive" class="form-check-label">Учитывать регистр букв</label>
+    <fieldset data-question-types="SHORT_ANSWER GAP_FILL" class="mb-4">
+        <div class="form-check">
+            <input th:field="*{caseSensitive}" class="form-check-input" type="checkbox"/>
+            <label th:for="caseSensitive" class="form-check-label">Учитывать регистр букв</label>
+        </div>
+        <div class="form-check mt-2">
+            <input th:field="*{forgiveTypos}" class="form-check-input" type="checkbox"/>
+            <label th:for="forgiveTypos" class="form-check-label">Прощать опечатки</label>
+            <div class="form-text">Одна ошибка в слове из 5–8 букв, две — в более длинном. Слова до 4 букв и с цифрами проверяются точно.
+                Не включайте, если неверный ответ похож на верный: «синхронный» и «асинхронный».</div>
+        </div>
     </fieldset>
 
     <fieldset data-question-types="NUMERIC" class="mb-4">

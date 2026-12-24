@@ -16,6 +16,7 @@ import com.project.models.enums.Role;
 import com.project.models.question.ChoiceAnswer;
 import com.project.models.question.ChoiceOption;
 import com.project.models.question.GapFillAnswer;
+import com.project.models.question.GapFillContent;
 import com.project.models.question.MatchingAnswer;
 import com.project.models.question.MultipleChoiceContent;
 import com.project.models.question.NumericContent;
@@ -41,12 +42,15 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasProperty;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -221,7 +225,7 @@ class TestAttemptFlowTest {
         assertThat(attempt(form).getStudentAnswers()).extracting(StudentAnswer::getPointsScored).containsExactly(5f, 5f, 5f);
         assertThat(attempt(form).getStudentAnswers()).extracting(StudentAnswer::getContent).containsExactly(
                 new TrueFalseContent(false),
-                new ShortAnswerContent(List.of("TCP", "Протокол TCP"), false),
+                new ShortAnswerContent(List.of("TCP", "Протокол TCP"), false, false),
                 new NumericContent(new BigDecimal("3.14"), new BigDecimal("0.01")));
     }
 
@@ -260,6 +264,50 @@ class TestAttemptFlowTest {
         List<StudentAnswer> answers = attempt(form).getStudentAnswers();
         assertThat(answers).extracting(StudentAnswer::getPointsScored).containsExactly(2.5f, 5f);
         assertThat(((MatchingAnswer) answers.getFirst().getAnswer()).pairs()).hasSize(2);
+    }
+
+    @Test
+    void forgivesTyposWhenTeacherAllows() throws Exception {
+        com.project.models.Test target = createTest(ContentStatus.PUBLISHED);
+        sync();
+        create(target, "SHORT_ANSWER", "acceptedAnswers", "четвёртый", "forgiveTypos", "true");
+        create(target, "SHORT_ANSWER", "acceptedAnswers", "четвёртый");
+
+        mockMvc.perform(get("/course-content/test/question-edit").with(teacher())
+                        .param("id", questions(target).getFirst().getId().toString()))
+                .andExpect(model().attribute("questionDto", hasProperty("forgiveTypos", is(true))));
+        TakeTestDto form = take(target);
+        mockMvc.perform(post("/subjects/submit-test").with(csrf()).with(student())
+                        .param("testAttemptId", form.getTestAttemptId().toString())
+                        .param("answers[0].answerId", form.getQuestions().getFirst().getAnswerId().toString())
+                        .param("answers[0].textAnswer", "чотертый")
+                        .param("answers[1].answerId", form.getQuestions().getLast().getAnswerId().toString())
+                        .param("answers[1].textAnswer", "чотертый"))
+                .andExpect(status().is3xxRedirection());
+        sync();
+
+        assertThat(attempt(form).getStudentAnswers()).extracting(StudentAnswer::getPointsScored).containsExactly(5f, 0f);
+    }
+
+    /**
+     * Вопросы, сохранённые до появления настройки, не содержат её в JSON.
+     */
+    @Test
+    void readsQuestionsSavedWithoutTyposSetting() throws Exception {
+        com.project.models.Test target = createTest(ContentStatus.PUBLISHED);
+        sync();
+        create(target, "SHORT_ANSWER", "acceptedAnswers", "TCP");
+        create(target, "GAP_FILL", "gapText", "Протокол [[TCP]]");
+        sync();
+        int updated = em.createNativeQuery("update questions set content = content - 'forgiveTypos' where test_id = :id")
+                .setParameter("id", target.getId())
+                .executeUpdate();
+        sync();
+
+        assertThat(updated).isEqualTo(2);
+        assertThat(questions(target)).extracting(Question::getContent).containsExactly(
+                new ShortAnswerContent(List.of("TCP"), false, false),
+                new GapFillContent(List.of("Протокол ", ""), List.of(List.of("TCP")), false, false, false));
     }
 
     @Test

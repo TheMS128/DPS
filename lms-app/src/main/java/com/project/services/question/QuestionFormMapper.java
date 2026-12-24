@@ -52,12 +52,14 @@ public class QuestionFormMapper {
             case SINGLE -> new SingleChoiceContent(toOptions(form.getAnswers()));
             case MULTIPLE -> new MultipleChoiceContent(toOptions(form.getAnswers()), form.isPartialCredit());
             case TRUE_FALSE -> new TrueFalseContent(form.isCorrectAnswer());
-            case SHORT_ANSWER -> new ShortAnswerContent(toLines(form.getAcceptedAnswers()), form.isCaseSensitive());
+            case SHORT_ANSWER -> new ShortAnswerContent(
+                    toLines(form.getAcceptedAnswers()), form.isCaseSensitive(), form.isForgiveTypos());
             case NUMERIC -> new NumericContent(Numbers.parse(form.getNumericValue()), toTolerance(form.getNumericTolerance()));
             case MATCHING -> toMatching(form);
             case ORDERING -> new OrderingContent(
                     toLines(form.getOrderedItems()).stream().map(TextItem::of).toList(), List.of(), form.isPartialCredit());
-            case GAP_FILL -> GapText.parse(form.getGapText(), form.isCaseSensitive(), form.isPartialCredit());
+            case GAP_FILL -> GapText.parse(
+                    form.getGapText(), form.isCaseSensitive(), form.isForgiveTypos(), form.isPartialCredit());
             case OPEN -> new OpenContent(form.getReferenceAnswer());
         };
     }
@@ -77,6 +79,7 @@ public class QuestionFormMapper {
             case ShortAnswerContent shortAnswer -> {
                 form.setAcceptedAnswers(String.join("\n", shortAnswer.acceptedAnswers()));
                 form.setCaseSensitive(shortAnswer.caseSensitive());
+                form.setForgiveTypos(shortAnswer.forgiveTypos());
             }
             case NumericContent numeric -> {
                 form.setNumericValue(toText(numeric.value()));
@@ -93,6 +96,7 @@ public class QuestionFormMapper {
             case GapFillContent gapFill -> {
                 form.setGapText(GapText.format(gapFill));
                 form.setCaseSensitive(gapFill.caseSensitive());
+                form.setForgiveTypos(gapFill.forgiveTypos());
                 form.setPartialCredit(gapFill.partialCredit());
             }
             case OpenContent open -> form.setReferenceAnswer(open.referenceAnswer());

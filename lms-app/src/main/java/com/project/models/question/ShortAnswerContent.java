@@ -9,8 +9,11 @@ import java.util.List;
  *
  * @param acceptedAnswers допустимые ответы
  * @param caseSensitive   учитывать ли регистр букв
+ * @param forgiveTypos    прощать ли опечатки
  */
-public record ShortAnswerContent(List<String> acceptedAnswers, boolean caseSensitive) implements QuestionContent {
+public record ShortAnswerContent(List<String> acceptedAnswers,
+        boolean caseSensitive,
+        boolean forgiveTypos) implements QuestionContent {
 
     @Override
     public QuestionType type() {
