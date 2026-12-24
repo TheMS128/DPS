@@ -21,7 +21,7 @@ final class GapText {
     private GapText() {
     }
 
-    static GapFillContent parse(String text, boolean caseSensitive, boolean partialCredit) {
+    static GapFillContent parse(String text, boolean caseSensitive, boolean forgiveTypos, boolean partialCredit) {
         String source = text == null ? "" : text.replace("\r\n", "\n").strip();
         List<String> fragments = new ArrayList<>();
         List<List<String>> gaps = new ArrayList<>();
@@ -36,7 +36,7 @@ final class GapText {
             end = matcher.end();
         }
         fragments.add(source.substring(end));
-        return new GapFillContent(fragments, gaps, caseSensitive, partialCredit);
+        return new GapFillContent(fragments, gaps, caseSensitive, forgiveTypos, partialCredit);
     }
 
     static String format(GapFillContent content) {

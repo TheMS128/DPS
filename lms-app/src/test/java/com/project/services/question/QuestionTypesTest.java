@@ -91,7 +91,7 @@ class QuestionTypesTest {
             "Пётр I, false, 10",
             "Пётр, false, 0"})
     void gradesShortAnswer(String given, boolean caseSensitive, float expected) {
-        var content = new ShortAnswerContent(List.of("Пётр Первый", "Пётр I"), caseSensitive);
+        var content = new ShortAnswerContent(List.of("Пётр Первый", "Пётр I"), caseSensitive, false);
 
         assertThat(types.grade(content, new TextAnswer(given), 10)).isEqualTo(expected);
     }
@@ -150,20 +150,33 @@ class QuestionTypesTest {
             "TCP;транспортном, false, 10", " tcp ;Четвертом, false, 10",
             "TCP;сетевом, false, 0", "TCP;сетевом, true, 5", "TCP, true, 5", "транспортном;TCP, true, 0"})
     void gradesGapFill(String values, boolean partialCredit, float expected) {
-        var content = GapText.parse("Протокол [[TCP]] на [[транспортном|четвёртом]] уровне", false, partialCredit);
+        var content = GapText.parse("Протокол [[TCP]] на [[транспортном|четвёртом]] уровне", false, false, partialCredit);
 
         assertThat(types.grade(content, new GapFillAnswer(List.of(values.split(";"))), 10)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "четвёртый, чотертый, true", "четвёртый, етвертый, true", "маршрутизатор, маршрутизатро, true",
+            "router, ruoter, true", "четвёртый, чотиртый, false",
+            "TCP, UDP, false", "HTTP, HTTPS, false", "HTTPS, HTTP, false", "Windows10, Windows11, false",
+            "интернет, интранет, false", "четвёртый, третий, false",
+            "транспортный уровень, траспортный уровнь, true", "транспортный уровень, транспортный, false",
+            "синхронный, асинхронный, true"})
+    void forgivesTypos(String accepted, String given, boolean expected) {
+        assertThat(TextMatcher.matchesAny(given, List.of(accepted), false, true)).isEqualTo(expected);
+        assertThat(TextMatcher.matchesAny(given, List.of(accepted), false, false)).isFalse();
     }
 
     @Test
     void parsesAndFormatsGapText() {
         String text = "[[ int | long ]] x = [[a[0]]];\nmatrix[b[1]] = 2;";
-        GapFillContent content = GapText.parse(text.replace("\n", "\r\n"), true, false);
+        GapFillContent content = GapText.parse(text.replace("\n", "\r\n"), true, false, false);
 
         assertThat(content.fragments()).containsExactly("", " x = ", ";\nmatrix[b[1]] = 2;");
         assertThat(content.gaps()).containsExactly(List.of("int", "long"), List.of("a[0]"));
         assertThat(types.validate(content)).isEmpty();
-        assertThat(GapText.parse(GapText.format(content), true, false)).isEqualTo(content);
+        assertThat(GapText.parse(GapText.format(content), true, false, false)).isEqualTo(content);
     }
 
     @Test
@@ -192,7 +205,9 @@ class QuestionTypesTest {
         assertInvalid(new SingleChoiceContent(List.of(
                 new ChoiceOption("a", "4", true), new ChoiceOption("b", " ", false))), "Заполните текст");
         assertInvalid(new MultipleChoiceContent(TWO_CORRECT.subList(2, 4), false), "минимум 1");
-        assertInvalid(new ShortAnswerContent(List.of(), false), "допустимый ответ");
+        assertInvalid(new ShortAnswerContent(List.of(), false, false), "допустимый ответ");
+        assertInvalid(new ShortAnswerContent(List.of("TCP"), true, true), "регистр");
+        assertInvalid(GapText.parse("[[TCP]]", true, true, false), "регистр");
         assertInvalid(new NumericContent(null, BigDecimal.ZERO), "верный ответ числом");
         assertInvalid(new NumericContent(BigDecimal.ONE, null), "отклонение");
         assertInvalid(new NumericContent(BigDecimal.ONE, new BigDecimal("-1")), "отклонение");
@@ -202,11 +217,11 @@ class QuestionTypesTest {
         assertInvalid(new MatchingContent(items("1", "1"), items("x", "y"), Map.of("1", "x"), false), "не должны повторяться");
         assertInvalid(new OrderingContent(items("a", "b"), List.of(), false), "минимум 3");
         assertInvalid(new OrderingContent(items("a", "b", "a"), List.of(), false), "не должны повторяться");
-        assertInvalid(GapText.parse("Без пропусков", false, false), "хотя бы один пропуск");
-        assertInvalid(GapText.parse(null, false, false), "хотя бы один пропуск");
-        assertInvalid(GapText.parse("Текст [[ответ", false, false), "Закройте");
-        assertInvalid(GapText.parse("Текст [[ | ]]", false, false), "верный ответ в каждом");
-        assertInvalid(GapText.parse("[[a]] ".repeat(51), false, false), "не больше 50");
+        assertInvalid(GapText.parse("Без пропусков", false, false, false), "хотя бы один пропуск");
+        assertInvalid(GapText.parse(null, false, false, false), "хотя бы один пропуск");
+        assertInvalid(GapText.parse("Текст [[ответ", false, false, false), "Закройте");
+        assertInvalid(GapText.parse("Текст [[ | ]]", false, false, false), "верный ответ в каждом");
+        assertInvalid(GapText.parse("[[a]] ".repeat(51), false, false, false), "не больше 50");
         assertInvalid(new OpenContent(" "), "эталонный ответ");
     }
 

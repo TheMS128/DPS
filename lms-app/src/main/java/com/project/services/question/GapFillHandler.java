@@ -40,6 +40,9 @@ class GapFillHandler implements QuestionTypeHandler<GapFillContent, GapFillAnswe
         if (content.gaps().size() > MAX_GAPS) {
             errors.add("В тексте может быть не больше " + MAX_GAPS + " пропусков.");
         }
+        if (content.caseSensitive() && content.forgiveTypos()) {
+            errors.add(TextMatcher.CASE_AND_TYPOS_ERROR);
+        }
         return errors;
     }
 
@@ -47,7 +50,8 @@ class GapFillHandler implements QuestionTypeHandler<GapFillContent, GapFillAnswe
     public float grade(GapFillContent content, GapFillAnswer answer, int maxPoints) {
         int right = 0;
         for (int i = 0; i < Math.min(content.gaps().size(), answer.values().size()); i++) {
-            if (TextMatcher.matchesAny(answer.values().get(i), content.gaps().get(i), content.caseSensitive())) {
+            if (TextMatcher.matchesAny(
+                    answer.values().get(i), content.gaps().get(i), content.caseSensitive(), content.forgiveTypos())) {
                 right++;
             }
         }

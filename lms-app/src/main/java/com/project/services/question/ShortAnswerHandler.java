@@ -5,6 +5,7 @@ import com.project.models.question.ShortAnswerContent;
 import com.project.models.question.TextAnswer;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -27,15 +28,20 @@ class ShortAnswerHandler implements QuestionTypeHandler<ShortAnswerContent, Text
 
     @Override
     public List<String> validate(ShortAnswerContent content) {
+        List<String> errors = new ArrayList<>();
         if (content.acceptedAnswers().isEmpty()) {
-            return List.of("Укажите хотя бы один допустимый ответ.");
+            errors.add("Укажите хотя бы один допустимый ответ.");
         }
-        return List.of();
+        if (content.caseSensitive() && content.forgiveTypos()) {
+            errors.add(TextMatcher.CASE_AND_TYPOS_ERROR);
+        }
+        return errors;
     }
 
     @Override
     public float grade(ShortAnswerContent content, TextAnswer answer, int maxPoints) {
-        boolean correct = TextMatcher.matchesAny(answer.text(), content.acceptedAnswers(), content.caseSensitive());
+        boolean correct = TextMatcher.matchesAny(
+                answer.text(), content.acceptedAnswers(), content.caseSensitive(), content.forgiveTypos());
         return correct ? maxPoints : 0f;
     }
 }
