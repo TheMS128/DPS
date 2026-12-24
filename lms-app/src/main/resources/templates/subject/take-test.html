@@ -47,7 +47,7 @@
 
                     <input type="hidden" th:name="|answers[${stat.index}].answerId|" th:value="${q.answerId}"/>
 
-                    <div th:if="${q.type.name() != 'OPEN'}" class="ps-4 border-start border-3 border-light">
+                    <div th:if="${q.type.name() == 'SINGLE' or q.type.name() == 'MULTIPLE'}" class="ps-4 border-start border-3 border-light">
                         <div th:each="opt : ${q.options}" class="form-check mb-3">
                             <input th:if="${q.type.name() == 'SINGLE'}"
                                    class="form-check-input single-radio" type="radio"
@@ -65,6 +65,23 @@
 
                             <label class="form-check-label fs-5 ms-2" th:for="'opt_' + ${opt.id}" style="cursor: pointer;" th:text="${opt.text}"></label>
                         </div>
+                    </div>
+
+                    <div th:if="${q.type.name() == 'TRUE_FALSE'}" class="ps-4 border-start border-3 border-light">
+                        <div th:each="value : ${ {'true', 'false'} }" class="form-check mb-3" th:with="id=|q${stat.index}_${value}|">
+                            <input class="form-check-input" type="radio" th:id="${id}"
+                                   th:name="|answers[${stat.index}].textAnswer|" th:value="${value}"
+                                   style="transform: scale(1.2); margin-top: 0.3rem;">
+                            <label class="form-check-label fs-5 ms-2" th:for="${id}" style="cursor: pointer;"
+                                   th:text="${value == 'true' ? 'Верно' : 'Неверно'}"></label>
+                        </div>
+                    </div>
+
+                    <div th:if="${q.type.name() == 'SHORT_ANSWER' or q.type.name() == 'NUMERIC'}" class="ps-4 border-start border-3 border-light">
+                        <input type="text" class="form-control form-control-lg" autocomplete="off" aria-label="Ваш ответ"
+                               th:name="|answers[${stat.index}].textAnswer|"
+                               th:attr="inputmode=${q.type.name() == 'NUMERIC' ? 'decimal' : 'text'}"
+                               th:placeholder="${q.type.name() == 'NUMERIC' ? 'Введите число' : 'Введите ответ'}">
                     </div>
 
                     <div th:if="${q.type.name() == 'OPEN'}" class="ps-4 border-start border-3 border-primary">

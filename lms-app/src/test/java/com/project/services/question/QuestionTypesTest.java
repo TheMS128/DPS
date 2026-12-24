@@ -4,14 +4,19 @@ import com.project.grading.api.OpenAnswerGrade;
 import com.project.models.question.ChoiceAnswer;
 import com.project.models.question.ChoiceOption;
 import com.project.models.question.MultipleChoiceContent;
+import com.project.models.question.NumericContent;
 import com.project.models.question.OpenContent;
 import com.project.models.question.QuestionContent;
+import com.project.models.question.ShortAnswerContent;
 import com.project.models.question.SingleChoiceContent;
 import com.project.models.question.TextAnswer;
+import com.project.models.question.TrueFalseAnswer;
+import com.project.models.question.TrueFalseContent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,6 +40,9 @@ class QuestionTypesTest {
     private final QuestionTypes types = new QuestionTypes(List.of(
             new SingleChoiceHandler(),
             new MultipleChoiceHandler(),
+            new TrueFalseHandler(),
+            new ShortAnswerHandler(),
+            new NumericHandler(),
             new OpenQuestionHandler(request -> new OpenAnswerGrade(request.maxPoints() / 2))));
 
     @ParameterizedTest
@@ -53,6 +61,44 @@ class QuestionTypesTest {
     @CsvSource({"a;b, 10", "a, 5", "a;a, 5", "a;b;c, 5", "a;c, 0", "c, 0", "a;b;c;d, 0"})
     void gradesMultipleChoicePartially(String selected, float expected) {
         assertThat(types.grade(new MultipleChoiceContent(TWO_CORRECT, true), choice(selected), 10)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true, true, 10", "true, false, 0", "false, false, 10", "false, true, 0"})
+    void gradesTrueFalse(boolean correct, boolean given, float expected) {
+        assertThat(types.grade(new TrueFalseContent(correct), new TrueFalseAnswer(given), 10)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "Пётр Первый, false, 10",
+            "'  петр   первый ', false, 10",
+            "петр первый, true, 0",
+            "Петр Первый, true, 10",
+            "Пётр I, false, 10",
+            "Пётр, false, 0"})
+    void gradesShortAnswer(String given, boolean caseSensitive, float expected) {
+        var content = new ShortAnswerContent(List.of("Пётр Первый", "Пётр I"), caseSensitive);
+
+        assertThat(types.grade(content, new TextAnswer(given), 10)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "'3,14', 10", "3.14, 10", "3.13, 10", "3.15, 10", "' +3,1400 ', 10",
+            "3.151, 0", "-3.14, 0", "3, 0", "пи, 0", "1e999999999, 0", "'3,1,4', 0"})
+    void gradesNumericAnswer(String given, float expected) {
+        var content = new NumericContent(new BigDecimal("3.14"), new BigDecimal("0.01"));
+
+        assertThat(types.grade(content, new TextAnswer(given), 10)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-1500, 10", "−1500, 10", "-1 500, 10", "1500, 0"})
+    void numericAnswerAcceptsMinusSignAndSpaces(String given, float expected) {
+        var content = new NumericContent(new BigDecimal("-1500"), BigDecimal.ZERO);
+
+        assertThat(types.grade(content, new TextAnswer(given), 10)).isEqualTo(expected);
     }
 
     @Test
@@ -81,6 +127,10 @@ class QuestionTypesTest {
         assertInvalid(new SingleChoiceContent(List.of(
                 new ChoiceOption("a", "4", true), new ChoiceOption("b", " ", false))), "Заполните текст");
         assertInvalid(new MultipleChoiceContent(TWO_CORRECT.subList(2, 4), false), "минимум 1");
+        assertInvalid(new ShortAnswerContent(List.of(), false), "допустимый ответ");
+        assertInvalid(new NumericContent(null, BigDecimal.ZERO), "верный ответ числом");
+        assertInvalid(new NumericContent(BigDecimal.ONE, null), "отклонение");
+        assertInvalid(new NumericContent(BigDecimal.ONE, new BigDecimal("-1")), "отклонение");
         assertInvalid(new OpenContent(" "), "эталонный ответ");
     }
 
