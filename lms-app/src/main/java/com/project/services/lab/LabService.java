@@ -4,26 +4,22 @@ import com.project.dto.course.labs.GradeLabDto;
 import com.project.dto.course.labs.LabAttachmentDto;
 import com.project.dto.course.labs.LabSubmissionDto;
 import com.project.dto.course.labs.LabWorkDto;
+import com.project.dto.subjects.FileDownloadDto;
 import com.project.models.*;
 import com.project.repositories.*;
+import com.project.storage.FileStorage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -45,9 +41,7 @@ public class LabService {
     private final LabSubmissionRepository labSubmissionRepository;
     private final SubjectRepository subjectRepository;
     private final UserRepository userRepository;
-
-    @Value("${upload.path:uploads}")
-    private String uploadPath;
+    private final FileStorage fileStorage;
 
     /**
      * Создает новую лабораторную работу и прикрепляет методические материалы.
@@ -56,7 +50,7 @@ public class LabService {
      * после чего делегирует сохранение файлов вспомогательному приватному методу.
      *
      * @param dto объект передачи данных для создания лабораторной работы.
-     * @throws IOException            при ошибках сохранения физических файлов на диске сервера.
+     * @throws IOException            при ошибках чтения загруженных файлов.
      * @throws NoSuchElementException если указанный учебный предмет не найден в базе данных.
      */
     @Transactional
@@ -88,8 +82,7 @@ public class LabService {
      * @param labId идентификатор лабораторной работы.
      * @param files список прикрепленных студентом файлов.
      * @param email адрес электронной почты текущего студента.
-     * @throws IOException            при ошибках записи физических файлов на диск.
-     * @throws SecurityException      при попытке загрузки файлов с недопустимыми путями (Path Traversal).
+     * @throws IOException            при ошибках чтения загруженных файлов.
      * @throws NoSuchElementException если студент или лабораторная работа не найдены в БД.
      */
     @Transactional
@@ -116,30 +109,25 @@ public class LabService {
         submission.setSubmissionTime(now);
         submission.setIsLate(isLate);
 
+        // Старые файлы удаляются из хранилища только после того, как новые успешно сохранены.
+        List<String> replacedKeys = submission.getFiles().stream().map(LabSubmissionFile::getFilePath).toList();
         submission.getFiles().clear();
 
         for (MultipartFile file : files) {
             if (file.isEmpty()) continue;
 
             String originalName = StringUtils.cleanPath(Objects.requireNonNull(file.getOriginalFilename()));
-            if (originalName.contains("..")) {
-                log.error("Security alert! Path traversal attempt detected during lab submission: {}", originalName);
-                throw new SecurityException("Недопустимое имя файла.");
-            }
-
-            String safeFileName = UUID.randomUUID() + "_" + Paths.get(originalName).getFileName().toString();
-            Path targetPath = Paths.get(uploadPath, "labs", "submissions", safeFileName).toAbsolutePath().normalize();
-            Files.createDirectories(targetPath.getParent());
-            Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
+            String key = fileStorage.store("labs/submissions", originalName, file.getInputStream(), file.getSize());
 
             submission.getFiles().add(LabSubmissionFile.builder()
-                    .filePath("/labs/submissions/" + safeFileName)
+                    .filePath(key)
                     .originalFileName(originalName)
                     .submission(submission)
                     .build());
         }
 
         labSubmissionRepository.save(submission);
+        replacedKeys.forEach(fileStorage::delete);
         log.info("Lab submission with {} files successfully saved for student [{}], lab ID: {}", files.size(), email, labId);
     }
 
@@ -252,7 +240,7 @@ public class LabService {
      *
      * @param dto объект с обновленными данными лабораторной работы.
      * @return идентификатор учебного предмета для последующего перенаправления.
-     * @throws IOException            при ошибках сохранения физических файлов на диске.
+     * @throws IOException            при ошибках чтения загруженных файлов.
      * @throws NoSuchElementException если лабораторная работа не найдена.
      */
     @Transactional
@@ -289,6 +277,10 @@ public class LabService {
         LabWork lab = labWorkRepository.findById(labId).orElseThrow();
         Long subjectId = lab.getSubject().getId();
 
+        lab.getAttachments().forEach(attachment -> fileStorage.delete(attachment.getFilePath()));
+        lab.getSubmissions().stream()
+                .flatMap(submission -> submission.getFiles().stream())
+                .forEach(file -> fileStorage.delete(file.getFilePath()));
         labWorkRepository.delete(lab);
         log.info("Lab work ID: {} and all associated submissions were permanently deleted", labId);
 
@@ -319,8 +311,8 @@ public class LabService {
     /**
      * Удаляет конкретный файл методического материала, прикрепленный к работе.
      * <p>
-     * Извлекает запись о файле из БД, пытается физически удалить его с диска
-     * сервера для освобождения дискового пространства, после чего удаляет метаданные из базы.
+     * Извлекает запись о файле из БД, удаляет файл из хранилища
+     * и после этого удаляет метаданные из базы.
      *
      * @param attachmentId идентификатор удаляемого вложения.
      * @throws NoSuchElementException если вложение не найдено.
@@ -330,15 +322,7 @@ public class LabService {
         log.info("Initiating deletion of lab attachment ID: {}", attachmentId);
         LabAttachment attachment = labAttachmentRepository.findById(attachmentId).orElseThrow();
 
-        try {
-            String fileName = Paths.get(attachment.getFilePath()).getFileName().toString();
-            Path filePath = Paths.get(uploadPath, "labs", "attachments", fileName).toAbsolutePath().normalize();
-            Files.deleteIfExists(filePath);
-            log.debug("Physical file successfully deleted from disk: {}", filePath);
-        } catch (Exception e) {
-            log.warn("Could not delete physical file for attachment ID {}. Reason: {}", attachmentId, e.getMessage());
-        }
-
+        fileStorage.delete(attachment.getFilePath());
         labAttachmentRepository.delete(attachment);
         log.info("Attachment ID: {} metadata successfully deleted from database", attachmentId);
     }
@@ -391,15 +375,26 @@ public class LabService {
     }
 
     /**
-     * Приватный метод для валидации путей и физического сохранения файлов.
-     * <p>
-     * Итерируется по списку MultipartFile, фильтрует потенциальные атаки Path Traversal
-     * и записывает файлы на сервер, обновляя коллекцию вложений сущности LabWork.
+     * Подготавливает файл решения студента к скачиванию преподавателем.
      *
-     * @param labWork сущность лабораторной работы для привязки.
-     * @param files   список загружаемых файлов.
-     * @throws IOException       при ошибках создания директорий или записи.
-     * @throws SecurityException при обнаружении недопустимых символов в имени файла.
+     * @param submissionId идентификатор сданного решения.
+     * @param fileId       идентификатор файла в решении.
+     * @return файл и его оригинальное имя.
+     * @throws NoSuchElementException если решения или файла в нём нет.
+     */
+    @Transactional(readOnly = true)
+    public FileDownloadDto getSubmissionFile(Long submissionId, Long fileId) {
+        LabSubmission submission = labSubmissionRepository.findById(submissionId).orElseThrow();
+        LabSubmissionFile file = submission.getFiles().stream()
+                .filter(f -> f.getId().equals(fileId))
+                .findFirst()
+                .orElseThrow(() -> new NoSuchElementException("Файл не найден в данном решении"));
+
+        return new FileDownloadDto(fileStorage.load(file.getFilePath()), file.getOriginalFileName());
+    }
+
+    /**
+     * Кладёт методические материалы в хранилище и привязывает их к лабораторной работе.
      */
     private void handleAttachments(LabWork labWork, List<MultipartFile> files) throws IOException {
         if (files == null || files.isEmpty()) return;
@@ -408,24 +403,13 @@ public class LabService {
             if (file.isEmpty()) continue;
 
             String originalName = StringUtils.cleanPath(Objects.requireNonNull(file.getOriginalFilename()));
-            if (originalName.contains("..")) {
-                log.error("Security alert! Path traversal attempt detected with filename: {}", originalName);
-                throw new SecurityException("Недопустимое имя файла.");
-            }
+            String key = fileStorage.store("labs/attachments", originalName, file.getInputStream(), file.getSize());
 
-            String safeFileName = UUID.randomUUID() + "_" + Paths.get(originalName).getFileName().toString();
-            Path targetPath = Paths.get(uploadPath, "labs", "attachments", safeFileName).toAbsolutePath().normalize();
-            Files.createDirectories(targetPath.getParent());
-            Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
-
-            LabAttachment attachment = LabAttachment.builder()
-                    .filePath("/labs/attachments/" + safeFileName)
+            labWork.getAttachments().add(LabAttachment.builder()
+                    .filePath(key)
                     .originalFileName(originalName)
                     .labWork(labWork)
-                    .build();
-
-            labWork.getAttachments().add(attachment);
-            log.debug("Successfully saved physical file attachment: {}", originalName);
+                    .build());
         }
     }
 }

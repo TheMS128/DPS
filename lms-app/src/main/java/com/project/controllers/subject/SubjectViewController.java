@@ -1,6 +1,6 @@
 package com.project.controllers.subject;
 
-import com.project.dto.subjects.LectureDownloadDto;
+import com.project.controllers.FileDownloads;
 import com.project.dto.subjects.StudentGradeDto;
 import com.project.dto.subjects.SubjectDetailsDto;
 import com.project.services.lab.LabService;
@@ -73,8 +73,7 @@ public class SubjectViewController {
     public String details(@PathVariable Long id, Model model, Authentication auth) {
         log.info("User [{}] requested details for subject ID: {}", auth.getName(), id);
 
-        boolean isStaff = auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_TEACHER"));
+        boolean isStaff = isStaff(auth);
 
         try {
             SubjectDetailsDto dto = subjectViewService.getSubjectDetails(id, auth.getName(), isStaff);
@@ -112,24 +111,36 @@ public class SubjectViewController {
     public ResponseEntity<Resource> downloadLecture(@RequestParam Long id,
                                                     @RequestParam Long fileId,
                                                     Authentication auth) {
-        log.info("User [{}] initiated download for file ID: {} in lecture ID: {}", auth.getName(), fileId, id);
-
         try {
-            boolean isStaff = auth.getAuthorities().stream()
-                    .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_TEACHER"));
-
-            LectureDownloadDto dto = subjectViewService.getLectureResource(id, fileId, auth.getName(), isStaff);
-
-            String encodedFilename = java.net.URLEncoder.encode(dto.getOriginalFileName(), java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20");
-            org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
-            headers.setContentType(org.springframework.http.MediaType.APPLICATION_OCTET_STREAM);
-            headers.set(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + encodedFilename);
-
-            log.info("Successfully provided file ID: {} for user [{}]", fileId, auth.getName());
-            return new ResponseEntity<>(dto.getResource(), headers, org.springframework.http.HttpStatus.OK);
+            return FileDownloads.attachment(subjectViewService.getLectureResource(id, fileId, auth.getName(), isStaff(auth)));
         } catch (Exception e) {
-            log.error("File download failed for user [{}]. Reason: {}", auth.getName(), e.getMessage());
+            log.warn("Lecture file download failed for user [{}]: {}", auth.getName(), e.getMessage());
             return ResponseEntity.notFound().build();
         }
+    }
+
+    /**
+     * Скачивание методического материала лабораторной работы.
+     *
+     * @param id     идентификатор лабораторной работы.
+     * @param fileId идентификатор вложения.
+     * @param auth   объект аутентификации текущего пользователя.
+     * @return файл или 404, если он недоступен пользователю или отсутствует.
+     */
+    @GetMapping("/download-lab-attachment")
+    public ResponseEntity<Resource> downloadLabAttachment(@RequestParam Long id,
+                                                          @RequestParam Long fileId,
+                                                          Authentication auth) {
+        try {
+            return FileDownloads.attachment(subjectViewService.getLabAttachmentResource(id, fileId, auth.getName(), isStaff(auth)));
+        } catch (Exception e) {
+            log.warn("Lab attachment download failed for user [{}]: {}", auth.getName(), e.getMessage());
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    private static boolean isStaff(Authentication auth) {
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_TEACHER"));
     }
 }

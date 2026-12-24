@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 import org.springframework.core.io.Resource;
 
 /**
- * DTO для передачи данных файла лекции контроллеру для последующего скачивания.
+ * Файл из хранилища, подготовленный к скачиванию (лекции, задания и решения лабораторных).
  * <p>
  * Содержит бинарный поток данных файла и его оригинальное название, необходимое
  * для формирования корректных HTTP-заголовков (Content-Disposition).
@@ -19,7 +19,7 @@ import org.springframework.core.io.Resource;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class LectureDownloadDto {
+public class FileDownloadDto {
 
     /**
      * Поток данных запрошенного файла.
