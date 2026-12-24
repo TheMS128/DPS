@@ -7,31 +7,26 @@ import com.project.models.Subject;
 import com.project.models.enums.ContentStatus;
 import com.project.repositories.LectureRepository;
 import com.project.repositories.SubjectRepository;
+import com.project.storage.FileStorage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.NoSuchElementException;
 import java.util.Objects;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
  * Сервис управления лекционными материалами курса.
  * <p>
  * Изолирует бизнес-логику создания лекций, работу с метаданными и
- * безопасное управление физическими файлами на сервере.
+ * хранение прикреплённых файлов.
  *
  * @author Anonymous
  * @version 1.0
@@ -44,9 +39,7 @@ public class CourseLectureService {
     private final LectureRepository lectureRepository;
     private final SubjectRepository subjectRepository;
     private final CourseDashboardService courseDashboardService;
-
-    @Value("${upload.path:uploads}")
-    private String uploadPath;
+    private final FileStorage fileStorage;
 
     /**
      * Проверяет права доступа к лекции через связанный предмет.
@@ -68,59 +61,16 @@ public class CourseLectureService {
     }
 
     /**
-     * Безопасно сохраняет файл на диск с генерацией уникального имени.
-     * <p>
-     * Выполняет защиту от уязвимости Path Traversal, заменяя потенциально
-     * опасные символы и генерируя безопасный UUID-префикс.
-     *
-     * @param file объект MultipartFile, полученный от клиента.
-     * @return строковый массив, где [0] — путь для БД, [1] — оригинальное имя файла.
-     * @throws IOException       при ошибках создания директорий или записи файла.
-     * @throws SecurityException при обнаружении попытки выхода за пределы директории.
+     * Кладёт файл в хранилище и привязывает его к лекции.
      */
-    public String[] saveFileSafe(MultipartFile file) throws IOException {
+    private void attachFile(Lecture lecture, MultipartFile file) throws IOException {
         String originalName = StringUtils.cleanPath(Objects.requireNonNull(file.getOriginalFilename()));
-        if (originalName.contains("..")) {
-            log.error("Security alert! Malicious filename detected: {}", originalName);
-            throw new SecurityException("Недопустимое имя файла.");
-        }
-
-        String safeFileName = Paths.get(originalName).getFileName().toString();
-        String uniqueName = UUID.randomUUID() + "_" + safeFileName;
-
-        Path targetPath = Paths.get(uploadPath, "lectures", uniqueName).toAbsolutePath().normalize();
-        Files.createDirectories(targetPath.getParent());
-        Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
-
-        log.info("File successfully uploaded and physical file saved as: {}", uniqueName);
-        return new String[]{"/lectures/" + uniqueName, originalName};
-    }
-
-    /**
-     * Удаляет файл лекции с физического носителя.
-     * <p>
-     * Безопасно разрешает путь и проверяет, находится ли удаляемый файл
-     * в пределах разрешенной директории загрузок.
-     *
-     * @param path относительный путь к файлу из базы данных.
-     */
-    public void deleteFileSafe(String path) {
-        try {
-            if (path != null && !path.isBlank()) {
-                String safePath = path.startsWith("/") ? path.substring(1) : path;
-                Path target = Paths.get(uploadPath).resolve(safePath).toAbsolutePath().normalize();
-
-                if (target.startsWith(Paths.get(uploadPath).toAbsolutePath().normalize())) {
-                    if (Files.deleteIfExists(target)) {
-                        log.info("Physical file successfully deleted from disk: {}", target);
-                    }
-                } else {
-                    log.warn("Prevented attempt to delete file outside upload directory: {}", target);
-                }
-            }
-        } catch (IOException e) {
-            log.error("Failed to delete physical file on disk at path: {}. Error: {}", path, e.getMessage());
-        }
+        String key = fileStorage.store("lectures", originalName, file.getInputStream(), file.getSize());
+        lecture.getAttachments().add(LectureAttachment.builder()
+                .filePath(key)
+                .originalFileName(originalName)
+                .lecture(lecture)
+                .build());
     }
 
     /**
@@ -149,13 +99,7 @@ public class CourseLectureService {
         if (dto.getNewFiles() != null && !dto.getNewFiles().isEmpty()) {
             for (MultipartFile file : dto.getNewFiles()) {
                 if (!file.isEmpty()) {
-                    String[] fileInfo = saveFileSafe(file);
-                    LectureAttachment attachment = LectureAttachment.builder()
-                            .filePath(fileInfo[0])
-                            .originalFileName(fileInfo[1])
-                            .lecture(lecture)
-                            .build();
-                    lecture.getAttachments().add(attachment);
+                    attachFile(lecture, file);
                 }
             }
         }
@@ -218,13 +162,7 @@ public class CourseLectureService {
         if (dto.getNewFiles() != null && !dto.getNewFiles().isEmpty()) {
             for (MultipartFile file : dto.getNewFiles()) {
                 if (!file.isEmpty()) {
-                    String[] fileInfo = saveFileSafe(file);
-                    LectureAttachment attachment = LectureAttachment.builder()
-                            .filePath(fileInfo[0])
-                            .originalFileName(fileInfo[1])
-                            .lecture(lecture)
-                            .build();
-                    lecture.getAttachments().add(attachment);
+                    attachFile(lecture, file);
                 }
             }
             log.info("Successfully added new files to lecture ID: {}", dto.getId());
@@ -252,7 +190,7 @@ public class CourseLectureService {
         Long subjectId = lecture.getSubject().getId();
 
         for (LectureAttachment att : lecture.getAttachments()) {
-            deleteFileSafe(att.getFilePath());
+            fileStorage.delete(att.getFilePath());
         }
         lectureRepository.delete(lecture);
 
@@ -263,7 +201,7 @@ public class CourseLectureService {
     /**
      * Удаляет один конкретный файл из лекции.
      * <p>
-     * Находит файл в коллекции вложений лекции, физически удаляет его с диска
+     * Находит файл в коллекции вложений лекции, удаляет его из хранилища
      * и отвязывает от сущности в базе данных.
      *
      * @param fileId    идентификатор вложения.
@@ -284,7 +222,7 @@ public class CourseLectureService {
         }
 
         if (attachmentToRemove != null) {
-            deleteFileSafe(attachmentToRemove.getFilePath());
+            fileStorage.delete(attachmentToRemove.getFilePath());
             lecture.getAttachments().remove(attachmentToRemove);
             lectureRepository.save(lecture);
             log.info("Successfully deleted attachment ID: {} from lecture ID: {}", fileId, lectureId);

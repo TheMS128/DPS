@@ -43,3 +43,20 @@ button.accept-policy {
   white-space: nowrap;
   line-height: 60px;
 }
+
+.es-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+}
+.es-icon-lg {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.brand-dark {
+  color: #0b2545;
+}
+a.navbar-brand {
+  word-break: normal;
+  flex-shrink: 0;
+}

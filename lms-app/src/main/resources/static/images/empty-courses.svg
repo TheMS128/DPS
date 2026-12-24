@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" role="img" aria-label="Курсов пока нет">
+  <ellipse cx="160" cy="118" rx="138" ry="88" fill="#e7f1ff"/>
+  <rect x="34" y="58" width="76" height="100" rx="10" fill="none" stroke="#9ec5fe" stroke-width="2" stroke-dasharray="7 6"/>
+  <rect x="210" y="58" width="76" height="100" rx="10" fill="none" stroke="#9ec5fe" stroke-width="2" stroke-dasharray="7 6"/>
+  <rect x="116" y="40" width="88" height="124" rx="12" fill="#ffffff" stroke="#cfe2ff" stroke-width="2"/>
+  <rect x="130" y="56" width="60" height="44" rx="8" fill="#cfe2ff"/>
+  <path d="M160 68c-5-3.5-11-4.5-17-3.5v22c6-1 12 0 17 3.5 5-3.5 11-4.5 17-3.5v-22c-6-1-12 0-17 3.5zM160 68v22" fill="none" stroke="#0d6efd" stroke-width="2.5" stroke-linejoin="round"/>
+  <rect x="130" y="112" width="48" height="8" rx="4" fill="#0b2545"/>
+  <rect x="130" y="128" width="60" height="6" rx="3" fill="#dee2e6"/>
+  <rect x="130" y="142" width="38" height="6" rx="3" fill="#dee2e6"/>
+  <circle cx="204" cy="162" r="20" fill="#ffc107"/>
+  <path d="M204 152v20M194 162h20" stroke="#0b2545" stroke-width="4" stroke-linecap="round"/>
+  <rect x="64" y="184" width="192" height="8" rx="4" fill="#cfe2ff"/>
+</svg>

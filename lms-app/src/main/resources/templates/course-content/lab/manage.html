@@ -9,20 +9,20 @@
 <div id="main-content" class="container py-4">
 
     <div th:if="${errorMessage != null}" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i> <span th:text="${errorMessage}"></span>
+        <i class="ei ei-exclamation-triangle-fill me-2"></i> <span th:text="${errorMessage}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 
     <div class="mb-4">
         <a th:href="@{/course-content(subjectId=${subject.id})}" class="text-decoration-none text-muted">
-            <i class="bi bi-arrow-left"></i> Назад в меню предмета
+            <i class="ei ei-arrow-left"></i> Назад в меню предмета
         </a>
         <h2 class="fw-bold mt-2">Лабораторные работы: <span th:text="${subject.title}"></span></h2>
     </div>
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <a th:href="@{/course-content/lab/create(subjectId=${subject.id})}" class="btn btn-success">
-            <i class="bi bi-plus-lg"></i> Добавить лабораторную
+            <i class="ei ei-plus-lg"></i> Добавить лабораторную
         </a>
     </div>
 
@@ -39,7 +39,7 @@
         <tbody>
         <tr th:if="${#lists.isEmpty(subject.labWorks)}">
             <td colspan="5" class="text-center py-5 text-muted">
-                <i class="bi bi-beaker display-4 opacity-50"></i>
+                <i class="ei ei-beaker display-4 opacity-50"></i>
                 <p class="mt-2 mb-0">В этом предмете пока нет лабораторных работ.</p>
                 <a th:href="@{/course-content/lab/create(subjectId=${subject.id})}"
                    class="btn btn-sm btn-primary mt-3">Создать первую лабу</a>
@@ -55,11 +55,11 @@
 
             <td class="text-center fw-bold text-danger">
                 <span th:if="${lab.deadline != null}">
-                    <i class="bi bi-calendar-x"></i> <span
+                    <i class="ei ei-calendar-x"></i> <span
                         th:text="${#temporals.format(lab.deadline, 'dd.MM.yyyy HH:mm')}"></span>
                 </span>
                 <span th:unless="${lab.deadline != null}" class="text-muted fw-normal">
-                    <i class="bi bi-infinity"></i> Без дедлайна
+                    <i class="ei ei-infinity"></i> Без дедлайна
                 </span>
             </td>
 
@@ -70,7 +70,7 @@
                     <div class="input-group input-group-sm" style="width: 90px; margin: 0 auto;"
                          title="Введите число и кликните вне поля для сохранения">
                         <span class="input-group-text bg-white border-end-0 text-primary px-2"><i
-                                class="bi bi-star"></i></span>
+                                class="ei ei-star"></i></span>
                         <input type="number" name="maxScore"
                                class="form-control border-start-0 ps-0 pe-1 text-center fw-bold text-primary"
                                th:value="${lab.maxScore}" min="1" max="100"
@@ -115,16 +115,16 @@
             <td class="text-center text-nowrap">
                 <a th:href="@{/labs/{id}/submissions(id=${lab.id})}"
                    class="btn btn-sm btn-info text-white me-1" title="Проверить решения">
-                    <i class="bi bi-inboxes"></i> Проверить
+                    <i class="ei ei-inboxes"></i> Проверить
                 </a>
                 <a th:href="@{/course-content/lab/edit(id=${lab.id})}" class="btn btn-sm btn-warning text-dark me-1"
                    title="Редактировать">
-                    <i class="bi bi-pencil"></i>
+                    <i class="ei ei-pencil"></i>
                 </a>
                 <form th:action="@{/course-content/lab/delete(id=${lab.id})}" method="post" class="d-inline"
                       onsubmit="return confirm('Вы уверены? Будут удалены все решения студентов!');">
                     <button type="submit" class="btn btn-sm btn-danger text-white" title="Удалить">
-                        <i class="bi bi-trash"></i>
+                        <i class="ei ei-trash"></i>
                     </button>
                 </form>
             </td>
