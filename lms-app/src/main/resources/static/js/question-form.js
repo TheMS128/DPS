@@ -1,9 +1,6 @@
-// Форма вопроса: показывает поля выбранного вида и управляет списком вариантов ответа.
+// Форма вопроса: показывает поля выбранного вида и управляет списками строк (варианты, пары).
 (() => {
-    const MIN_OPTIONS = 2;
     const typeSelect = document.getElementById('questionType');
-    const container = document.getElementById('answersContainer');
-    const rows = () => [...container.querySelectorAll('.answer-row')];
 
     // Отключённые поля браузер не проверяет и не отправляет.
     function showFieldsOfType() {
@@ -14,62 +11,62 @@
         });
     }
 
+    // Список строк: data-rows — имя поля формы, data-min-rows — минимум строк, <template> — образец строки.
+    function setUpRows(list) {
+        const template = list.querySelector('template');
+        const minimum = Number(list.dataset.minRows);
+        const rows = () => [...list.querySelectorAll('[data-row]')];
+
+        function refresh() {
+            rows().forEach((row, index) => {
+                row.querySelectorAll('[data-field]').forEach(input => {
+                    input.name = `${list.dataset.rows}[${index}].${input.dataset.field}`;
+                });
+                row.querySelector('[data-remove-row]').disabled = rows().length <= minimum;
+            });
+        }
+
+        function add() {
+            list.insertBefore(template.content.cloneNode(true), template);
+        }
+
+        list.addEventListener('click', event => {
+            const button = event.target.closest('[data-remove-row]');
+            if (button) {
+                button.closest('[data-row]').remove();
+                refresh();
+            }
+        });
+        list.parentElement.querySelector('[data-add-row]').addEventListener('click', () => {
+            add();
+            refresh();
+        });
+        while (rows().length < minimum) {
+            add();
+        }
+        refresh();
+    }
+
+    // У вопроса с одним ответом отмечен только один вариант.
     function keepSingleCorrect(preferred) {
         if (typeSelect.value !== 'SINGLE') {
             return;
         }
-        const checked = [...container.querySelectorAll('.correct-checkbox:checked')];
+        const checked = [...document.querySelectorAll('.correct-checkbox:checked')];
         const kept = preferred ?? checked[0];
         checked.filter(box => box !== kept).forEach(box => box.checked = false);
-    }
-
-    function refreshRows() {
-        rows().forEach((row, index) => {
-            row.querySelector('.correct-checkbox').name = `answers[${index}].correct`;
-            row.querySelector('.option-text').name = `answers[${index}].text`;
-            row.querySelector('.remove-answer').disabled = rows().length <= MIN_OPTIONS;
-        });
-    }
-
-    function addRow() {
-        const row = document.createElement('div');
-        row.className = 'input-group mb-2 answer-row';
-        row.innerHTML = `
-            <div class="input-group-text bg-white">
-                <input class="form-check-input mt-0 correct-checkbox" type="checkbox" value="true"
-                       title="Отметить как правильный">
-            </div>
-            <input type="text" class="form-control option-text" required>
-            <button type="button" class="btn btn-outline-danger remove-answer" title="Удалить вариант">
-                <i class="ei ei-x-lg"></i>
-            </button>`;
-        container.appendChild(row);
     }
 
     typeSelect.addEventListener('change', () => {
         showFieldsOfType();
         keepSingleCorrect();
     });
-    container.addEventListener('change', event => {
+    document.addEventListener('change', event => {
         if (event.target.matches('.correct-checkbox:checked')) {
             keepSingleCorrect(event.target);
         }
     });
-    container.addEventListener('click', event => {
-        const button = event.target.closest('.remove-answer');
-        if (button) {
-            button.closest('.answer-row').remove();
-            refreshRows();
-        }
-    });
-    document.getElementById('addAnswerBtn').addEventListener('click', () => {
-        addRow();
-        refreshRows();
-    });
 
-    while (rows().length < MIN_OPTIONS) {
-        addRow();
-    }
-    refreshRows();
+    document.querySelectorAll('[data-rows]').forEach(setUpRows);
     showFieldsOfType();
 })();

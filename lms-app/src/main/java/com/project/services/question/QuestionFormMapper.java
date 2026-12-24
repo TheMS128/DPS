@@ -2,26 +2,35 @@ package com.project.services.question;
 
 import com.project.dto.course.tests.AnswerOptionDto;
 import com.project.dto.course.tests.AnswerOptionTakeDto;
+import com.project.dto.course.tests.MatchingPairDto;
 import com.project.dto.course.tests.QuestionDto;
 import com.project.dto.course.tests.QuestionTakeDto;
 import com.project.dto.course.tests.UserAnswerInputDto;
 import com.project.models.question.AnswerContent;
 import com.project.models.question.ChoiceAnswer;
 import com.project.models.question.ChoiceOption;
+import com.project.models.question.MatchingAnswer;
+import com.project.models.question.MatchingContent;
 import com.project.models.question.MultipleChoiceContent;
 import com.project.models.question.NumericContent;
 import com.project.models.question.OpenContent;
+import com.project.models.question.OrderingContent;
 import com.project.models.question.QuestionContent;
 import com.project.models.question.ShortAnswerContent;
 import com.project.models.question.SingleChoiceContent;
 import com.project.models.question.TextAnswer;
+import com.project.models.question.TextItem;
 import com.project.models.question.TrueFalseAnswer;
 import com.project.models.question.TrueFalseContent;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Переводит содержимое вопросов и ответы между веб-формами и моделью.
@@ -42,6 +51,9 @@ public class QuestionFormMapper {
             case TRUE_FALSE -> new TrueFalseContent(form.isCorrectAnswer());
             case SHORT_ANSWER -> new ShortAnswerContent(toLines(form.getAcceptedAnswers()), form.isCaseSensitive());
             case NUMERIC -> new NumericContent(Numbers.parse(form.getNumericValue()), toTolerance(form.getNumericTolerance()));
+            case MATCHING -> toMatching(form);
+            case ORDERING -> new OrderingContent(
+                    toLines(form.getOrderedItems()).stream().map(TextItem::of).toList(), List.of(), form.isPartialCredit());
             case OPEN -> new OpenContent(form.getReferenceAnswer());
         };
     }
@@ -66,6 +78,14 @@ public class QuestionFormMapper {
                 form.setNumericValue(toText(numeric.value()));
                 form.setNumericTolerance(toText(numeric.tolerance()));
             }
+            case MatchingContent matching -> {
+                form.setPairs(toPairForms(matching));
+                form.setPartialCredit(matching.partialCredit());
+            }
+            case OrderingContent ordering -> {
+                form.setOrderedItems(ordering.items().stream().map(TextItem::text).collect(Collectors.joining("\n")));
+                form.setPartialCredit(ordering.partialCredit());
+            }
             case OpenContent open -> form.setReferenceAnswer(open.referenceAnswer());
         }
     }
@@ -78,6 +98,15 @@ public class QuestionFormMapper {
         switch (content) {
             case SingleChoiceContent single -> form.setOptions(toTakeOptions(single.options()));
             case MultipleChoiceContent multiple -> form.setOptions(toTakeOptions(multiple.options()));
+            case MatchingContent matching -> {
+                form.setItems(toTakeItems(matching.items()));
+                form.setOptions(toTakeItems(matching.options()));
+            }
+            case OrderingContent ordering -> {
+                Map<String, TextItem> items = ordering.items().stream()
+                        .collect(Collectors.toMap(TextItem::id, Function.identity()));
+                form.setOptions(toTakeItems(ordering.shownOrder().stream().map(items::get).toList()));
+            }
             case TrueFalseContent _, ShortAnswerContent _, NumericContent _, OpenContent _ -> form.setOptions(List.of());
         }
     }
@@ -89,7 +118,7 @@ public class QuestionFormMapper {
      */
     public AnswerContent toAnswer(QuestionContent content, UserAnswerInputDto input) {
         return switch (content) {
-            case SingleChoiceContent _, MultipleChoiceContent _ -> {
+            case SingleChoiceContent _, MultipleChoiceContent _, OrderingContent _ -> {
                 List<String> ids = input.getSelectedOptionIds();
                 yield ids == null || ids.isEmpty() ? null : new ChoiceAnswer(List.copyOf(ids));
             }
@@ -98,6 +127,17 @@ public class QuestionFormMapper {
                 case "false" -> new TrueFalseAnswer(false);
                 case null, default -> null;
             };
+            case MatchingContent matching -> {
+                // Берём только элементы этого вопроса: лишние ключи из запроса не сохраняем.
+                Map<String, String> pairs = new LinkedHashMap<>();
+                for (TextItem item : matching.items()) {
+                    String optionId = input.getPairs().get(item.id());
+                    if (optionId != null && !optionId.isBlank()) {
+                        pairs.put(item.id(), optionId);
+                    }
+                }
+                yield pairs.isEmpty() ? null : new MatchingAnswer(pairs);
+            }
             case ShortAnswerContent _, NumericContent _, OpenContent _ -> {
                 String text = input.getTextAnswer();
                 yield text == null || text.isBlank() ? null : new TextAnswer(text);
@@ -117,6 +157,51 @@ public class QuestionFormMapper {
         return number.toPlainString().replace('.', ',');
     }
 
+    private MatchingContent toMatching(QuestionDto form) {
+        List<TextItem> items = new ArrayList<>();
+        Map<String, TextItem> options = new LinkedHashMap<>();
+        Map<String, String> correct = new LinkedHashMap<>();
+        for (MatchingPairDto pair : form.getPairs()) {
+            String left = strip(pair.getLeft());
+            String right = strip(pair.getRight());
+            if (left.isEmpty() && right.isEmpty()) {
+                continue;
+            }
+            // Одинаковый текст справа — один вариант, подходящий нескольким элементам.
+            TextItem option = options.computeIfAbsent(right, TextItem::of);
+            if (!left.isEmpty()) {
+                TextItem item = TextItem.of(left);
+                items.add(item);
+                correct.put(item.id(), option.id());
+            }
+        }
+        return new MatchingContent(items, List.copyOf(options.values()), correct, form.isPartialCredit());
+    }
+
+    private List<MatchingPairDto> toPairForms(MatchingContent content) {
+        Map<String, String> optionTexts = content.options().stream()
+                .collect(Collectors.toMap(TextItem::id, TextItem::text));
+        List<MatchingPairDto> forms = new ArrayList<>();
+        for (TextItem item : content.items()) {
+            forms.add(toPairForm(item.text(), optionTexts.get(content.correct().get(item.id()))));
+        }
+        content.options().stream()
+                .filter(option -> !content.correct().containsValue(option.id()))
+                .forEach(option -> forms.add(toPairForm("", option.text())));
+        return forms;
+    }
+
+    private MatchingPairDto toPairForm(String left, String right) {
+        MatchingPairDto form = new MatchingPairDto();
+        form.setLeft(left);
+        form.setRight(right);
+        return form;
+    }
+
+    private String strip(String text) {
+        return text == null ? "" : text.strip();
+    }
+
     private List<ChoiceOption> toOptions(List<AnswerOptionDto> forms) {
         return forms.stream().map(form -> ChoiceOption.of(form.getText(), form.isCorrect())).toList();
     }
@@ -133,11 +218,17 @@ public class QuestionFormMapper {
     }
 
     private List<AnswerOptionTakeDto> toTakeOptions(List<ChoiceOption> options) {
-        return options.stream().map(option -> {
-            AnswerOptionTakeDto form = new AnswerOptionTakeDto();
-            form.setId(option.id());
-            form.setText(option.text());
-            return form;
-        }).toList();
+        return options.stream().map(option -> toTakeOption(option.id(), option.text())).toList();
+    }
+
+    private List<AnswerOptionTakeDto> toTakeItems(List<TextItem> items) {
+        return items.stream().map(item -> toTakeOption(item.id(), item.text())).toList();
+    }
+
+    private AnswerOptionTakeDto toTakeOption(String id, String text) {
+        AnswerOptionTakeDto form = new AnswerOptionTakeDto();
+        form.setId(id);
+        form.setText(text);
+        return form;
     }
 }

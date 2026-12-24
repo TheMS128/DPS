@@ -17,4 +17,14 @@ final class Points {
         }
         return Math.round(10f * maxPoints * part / total) / 10f;
     }
+
+    /**
+     * Полный балл, если верно всё; иначе доля верного или 0, если частичный балл выключен.
+     */
+    static float allOrShare(long right, long total, int maxPoints, boolean partialCredit) {
+        if (right == total) {
+            return maxPoints;
+        }
+        return partialCredit ? share(right, total, maxPoints) : 0f;
+    }
 }
