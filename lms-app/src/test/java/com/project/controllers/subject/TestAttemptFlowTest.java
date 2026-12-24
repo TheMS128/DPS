@@ -13,8 +13,11 @@ import com.project.models.enums.Role;
 import com.project.models.question.ChoiceAnswer;
 import com.project.models.question.ChoiceOption;
 import com.project.models.question.MultipleChoiceContent;
+import com.project.models.question.NumericContent;
 import com.project.models.question.QuestionContent;
+import com.project.models.question.ShortAnswerContent;
 import com.project.models.question.SingleChoiceContent;
+import com.project.models.question.TrueFalseContent;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,14 +30,17 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -178,6 +184,64 @@ class TestAttemptFlowTest {
                             .param("text", "Взлом").param("type", "OPEN").param("referenceAnswer", "-"))
                     .andExpect(redirectedUrl("/access-denied"));
         }
+    }
+
+    @Test
+    void createdSimpleQuestionsAreShownAndGraded() throws Exception {
+        com.project.models.Test simple = createTest(ContentStatus.PUBLISHED);
+        sync();
+        create(simple, "TRUE_FALSE", "correctAnswer", "false");
+        create(simple, "SHORT_ANSWER", "acceptedAnswers", "TCP\r\n\r\n Протокол TCP ");
+        create(simple, "NUMERIC", "numericValue", "3,14", "numericTolerance", "0,01");
+
+        for (Question question : questions(simple)) {
+            mockMvc.perform(get("/course-content/test/question-edit").with(teacher()).param("id", question.getId().toString()))
+                    .andExpect(status().isOk());
+        }
+        mockMvc.perform(get("/course-content/test/questions").with(teacher()).param("testId", simple.getId().toString()))
+                .andExpect(status().isOk());
+
+        TakeTestDto form = take(simple);
+        var request = post("/subjects/submit-test").with(csrf()).with(student())
+                .param("testAttemptId", form.getTestAttemptId().toString());
+        List<String> answers = List.of("false", "протокол tcp", "3.15");
+        for (int i = 0; i < answers.size(); i++) {
+            request.param("answers[" + i + "].answerId", form.getQuestions().get(i).getAnswerId().toString());
+            request.param("answers[" + i + "].textAnswer", answers.get(i));
+        }
+        mockMvc.perform(request).andExpect(status().is3xxRedirection());
+        sync();
+
+        assertThat(attempt(form).getStudentAnswers()).extracting(StudentAnswer::getPointsScored).containsExactly(5f, 5f, 5f);
+        assertThat(attempt(form).getStudentAnswers()).extracting(StudentAnswer::getContent).containsExactly(
+                new TrueFalseContent(false),
+                new ShortAnswerContent(List.of("TCP", "Протокол TCP"), false),
+                new NumericContent(new BigDecimal("3.14"), new BigDecimal("0.01")));
+    }
+
+    @Test
+    void incorrectNumberReturnsFormWithEnteredValue() throws Exception {
+        mockMvc.perform(post("/course-content/test/question-create").with(csrf()).with(teacher())
+                        .param("testId", test.getId().toString())
+                        .param("text", "Вопрос").param("type", "NUMERIC").param("numericValue", "три"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Укажите верный ответ числом")))
+                .andExpect(content().string(containsString("value=\"три\"")));
+    }
+
+    private void create(com.project.models.Test target, String type, String... fields) throws Exception {
+        var request = post("/course-content/test/question-create").with(csrf()).with(teacher())
+                .param("testId", target.getId().toString())
+                .param("text", "Вопрос").param("type", type).param("points", "5");
+        for (int i = 0; i < fields.length; i += 2) {
+            request.param(fields[i], fields[i + 1]);
+        }
+        mockMvc.perform(request).andExpect(redirectedUrl("/course-content/test/questions?testId=" + target.getId()));
+        sync();
+    }
+
+    private List<Question> questions(com.project.models.Test target) {
+        return List.copyOf(em.find(com.project.models.Test.class, target.getId()).getQuestions());
     }
 
     private TakeTestDto take() throws Exception {

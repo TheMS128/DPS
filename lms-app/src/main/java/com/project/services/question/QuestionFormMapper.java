@@ -9,12 +9,17 @@ import com.project.models.question.AnswerContent;
 import com.project.models.question.ChoiceAnswer;
 import com.project.models.question.ChoiceOption;
 import com.project.models.question.MultipleChoiceContent;
+import com.project.models.question.NumericContent;
 import com.project.models.question.OpenContent;
 import com.project.models.question.QuestionContent;
+import com.project.models.question.ShortAnswerContent;
 import com.project.models.question.SingleChoiceContent;
 import com.project.models.question.TextAnswer;
+import com.project.models.question.TrueFalseAnswer;
+import com.project.models.question.TrueFalseContent;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,6 +39,9 @@ public class QuestionFormMapper {
         return switch (form.getType()) {
             case SINGLE -> new SingleChoiceContent(toOptions(form.getAnswers()));
             case MULTIPLE -> new MultipleChoiceContent(toOptions(form.getAnswers()), form.isPartialCredit());
+            case TRUE_FALSE -> new TrueFalseContent(form.isCorrectAnswer());
+            case SHORT_ANSWER -> new ShortAnswerContent(toLines(form.getAcceptedAnswers()), form.isCaseSensitive());
+            case NUMERIC -> new NumericContent(Numbers.parse(form.getNumericValue()), toTolerance(form.getNumericTolerance()));
             case OPEN -> new OpenContent(form.getReferenceAnswer());
         };
     }
@@ -49,6 +57,15 @@ public class QuestionFormMapper {
                 form.setAnswers(toOptionForms(multiple.options()));
                 form.setPartialCredit(multiple.partialCredit());
             }
+            case TrueFalseContent trueFalse -> form.setCorrectAnswer(trueFalse.correctAnswer());
+            case ShortAnswerContent shortAnswer -> {
+                form.setAcceptedAnswers(String.join("\n", shortAnswer.acceptedAnswers()));
+                form.setCaseSensitive(shortAnswer.caseSensitive());
+            }
+            case NumericContent numeric -> {
+                form.setNumericValue(toText(numeric.value()));
+                form.setNumericTolerance(toText(numeric.tolerance()));
+            }
             case OpenContent open -> form.setReferenceAnswer(open.referenceAnswer());
         }
     }
@@ -61,7 +78,7 @@ public class QuestionFormMapper {
         switch (content) {
             case SingleChoiceContent single -> form.setOptions(toTakeOptions(single.options()));
             case MultipleChoiceContent multiple -> form.setOptions(toTakeOptions(multiple.options()));
-            case OpenContent _ -> form.setOptions(List.of());
+            case TrueFalseContent _, ShortAnswerContent _, NumericContent _, OpenContent _ -> form.setOptions(List.of());
         }
     }
 
@@ -76,11 +93,28 @@ public class QuestionFormMapper {
                 List<String> ids = input.getSelectedOptionIds();
                 yield ids == null || ids.isEmpty() ? null : new ChoiceAnswer(List.copyOf(ids));
             }
-            case OpenContent _ -> {
+            case TrueFalseContent _ -> switch (input.getTextAnswer()) {
+                case "true" -> new TrueFalseAnswer(true);
+                case "false" -> new TrueFalseAnswer(false);
+                case null, default -> null;
+            };
+            case ShortAnswerContent _, NumericContent _, OpenContent _ -> {
                 String text = input.getTextAnswer();
                 yield text == null || text.isBlank() ? null : new TextAnswer(text);
             }
         };
+    }
+
+    private List<String> toLines(String text) {
+        return text == null ? List.of() : text.lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
+    }
+
+    private BigDecimal toTolerance(String text) {
+        return text == null || text.isBlank() ? BigDecimal.ZERO : Numbers.parse(text);
+    }
+
+    private String toText(BigDecimal number) {
+        return number.toPlainString().replace('.', ',');
     }
 
     private List<ChoiceOption> toOptions(List<AnswerOptionDto> forms) {
