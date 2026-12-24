@@ -1,11 +1,14 @@
 package com.project.controllers.labs;
 
+import com.project.controllers.FileDownloads;
 import com.project.dto.course.labs.GradeLabDto;
 import com.project.dto.course.labs.LabSubmissionDto;
 import com.project.services.lab.LabService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -97,6 +100,27 @@ public class LabController {
         model.addAttribute("gradeDto", new GradeLabDto());
 
         return "course-content/lab/submissions";
+    }
+
+    /**
+     * Скачивание файла из решения студента преподавателем.
+     *
+     * @param submissionId идентификатор сданного решения.
+     * @param fileId       идентификатор файла в решении.
+     * @param auth         объект текущей сессии.
+     * @return файл или 404, если его нет.
+     */
+    @GetMapping("/submission-file")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    public ResponseEntity<Resource> downloadSubmissionFile(@RequestParam Long submissionId,
+                                                           @RequestParam Long fileId,
+                                                           Authentication auth) {
+        try {
+            return FileDownloads.attachment(labService.getSubmissionFile(submissionId, fileId));
+        } catch (Exception e) {
+            log.warn("Submission file download failed for user [{}]: {}", auth.getName(), e.getMessage());
+            return ResponseEntity.notFound().build();
+        }
     }
 
     /**

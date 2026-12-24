@@ -44,3 +44,9 @@ problems-report.html
 # -----------------------------
 .DS_Store
 Thumbs.db
+# Загруженные пользователями файлы (локальное хранилище / данные SeaweedFS)
+/uploads/
+/storage-data/
+
+# Работы для оценки ИИ-проверки (личные, не публикуются)
+experiments/dataset/

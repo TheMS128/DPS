@@ -1,6 +1,6 @@
 package com.project.controllers.subject;
 
-import com.project.dto.subjects.LectureDownloadDto;
+import com.project.dto.subjects.FileDownloadDto;
 import com.project.dto.subjects.StudentGradeDto;
 import com.project.dto.subjects.SubjectDetailsDto;
 import com.project.models.Subject;
@@ -123,7 +123,7 @@ class SubjectViewControllerTest {
         String email = "user@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_STUDENT.name());
         Resource mockResource = new ByteArrayResource("test content".getBytes());
-        LectureDownloadDto mockDto = new LectureDownloadDto(mockResource, "test.pdf");
+        FileDownloadDto mockDto = new FileDownloadDto(mockResource, "test.pdf");
 
         when(subjectViewService.getLectureResource(eq(lectureId), eq(fileId), eq(email), anyBoolean())).thenReturn(mockDto);
 
@@ -132,7 +132,7 @@ class SubjectViewControllerTest {
                         .param("id", lectureId.toString())
                         .param("fileId", fileId.toString()))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Content-Disposition", "attachment; filename*=UTF-8''test.pdf"))
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"test.pdf\"; filename*=UTF-8''test.pdf"))
                 .andReturn();
 
         assertThat(result.getResponse().getContentAsByteArray()).isNotEmpty();

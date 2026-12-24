@@ -1,0 +1,19 @@
+// Хранилище файлов: порт FileStorage и адаптеры (S3-совместимое хранилище, локальный диск).
+// Отдельный модуль, потому что файлы работ понадобятся и сервису ИИ-проверки.
+plugins {
+    id 'lms.spring-conventions'
+    id 'java-library'
+}
+
+dependencies {
+    api 'org.springframework:spring-core'
+
+    implementation 'org.springframework.boot:spring-boot-autoconfigure'
+    implementation 'org.slf4j:slf4j-api'
+    annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
+
+    implementation platform(libs.awssdk.bom)
+    implementation libs.awssdk.s3
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}

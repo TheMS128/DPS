@@ -10,7 +10,7 @@
     <div class="mb-4">
         <a th:href="@{/course-content/lectures(subjectId=${lectureDto.subjectId})}"
            class="text-decoration-none text-muted">
-            <i class="bi bi-arrow-left"></i> Назад к списку лекций
+            <i class="ei ei-arrow-left"></i> Назад к списку лекций
         </a>
         <h2 class="fw-bold mt-2">Редактирование лекции</h2>
     </div>
@@ -22,10 +22,10 @@
 
             <div class="mb-4 p-3 bg-white border rounded shadow-sm">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <label class="form-label fw-bold text-dark m-0"><i class="bi bi-folder2-open me-2"></i>Файлы
+                    <label class="form-label fw-bold text-dark m-0"><i class="ei ei-folder2-open me-2"></i>Файлы
                         материалов</label>
                     <button type="button" class="btn btn-sm btn-primary" id="customAddFileBtn">
-                        <i class="bi bi-plus-lg"></i> Добавить файл
+                        <i class="ei ei-plus-lg"></i> Добавить файл
                     </button>
                 </div>
 
@@ -33,31 +33,31 @@
                     <li th:each="att : ${lectureDto.attachments}"
                         class="list-group-item d-flex justify-content-between align-items-center bg-light existing-file-item">
                         <div class="text-truncate me-3">
-                            <i class="bi bi-paperclip text-primary me-2"></i>
-                            <a th:href="@{${att.filePath}}" target="_blank"
+                            <i class="ei ei-paperclip text-primary me-2"></i>
+                            <a th:href="@{/subjects/download-lecture(id=${lectureDto.id}, fileId=${att.id})}"
                                class="text-decoration-none text-dark fw-medium" th:text="${att.originalFileName}"></a>
                             <small class="text-danger ms-2"
                                    th:if="${#strings.endsWith(#strings.toLowerCase(att.originalFileName), '.doc') or #strings.endsWith(#strings.toLowerCase(att.originalFileName), '.ppt') or #strings.endsWith(#strings.toLowerCase(att.originalFileName), '.xls')}">
-                                <i class="bi bi-exclamation-triangle"></i> Устаревший формат
+                                <i class="ei ei-exclamation-triangle"></i> Устаревший формат
                             </small>
                         </div>
                         <div class="d-flex gap-2">
                             <button type="button" class="btn btn-sm btn-outline-danger border-0"
                                     th:onclick="'deleteAttachment(' + ${att.id} + ')'" title="Удалить файл">
-                                <i class="bi bi-trash fs-5"></i>
+                                <i class="ei ei-trash fs-5"></i>
                             </button>
                         </div>
                     </li>
 
                     <li id="emptyState" class="list-group-item text-center text-muted border-dashed py-4"
                         th:style="${#lists.isEmpty(lectureDto.attachments)} ? '' : 'display: none;'">
-                        <i class="bi bi-file-earmark-x fs-4 opacity-50 d-block mb-1"></i>
+                        <i class="ei ei-file-earmark-x fs-4 opacity-50 d-block mb-1"></i>
                         Нет прикрепленных файлов
                     </li>
                 </ul>
 
                 <div id="outdatedWarning" class="alert alert-warning mt-3 mb-0 py-2 small" style="display:none;">
-                    <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>
+                    <i class="ei ei-exclamation-triangle-fill text-warning me-2"></i>
                     <strong>Внимание:</strong> Выбраны устаревшие форматы (.doc, .ppt, .xls). Рекомендуется использовать
                     <b>.docx, .pptx</b> или <b>.pdf</b>.
                 </div>
@@ -90,17 +90,17 @@
                             <input class="form-check-input" type="radio" th:field="*{status}" value="HIDDEN"
                                    id="statusHidden">
                             <label class="form-check-label" for="statusHidden"><i
-                                    class="bi bi-eye-slash text-secondary me-1"></i> Скрыто</label>
+                                    class="ei ei-eye-slash text-secondary me-1"></i> Скрыто</label>
                         </div>
                         <div class="form-check m-0">
                             <input class="form-check-input" type="radio" th:field="*{status}" value="PUBLISHED"
                                    id="statusPublished">
                             <label class="form-check-label fw-bold text-success" for="statusPublished"><i
-                                    class="bi bi-check-circle me-1"></i> Опубликовано</label>
+                                    class="ei ei-check-circle me-1"></i> Опубликовано</label>
                         </div>
                     </div>
                     <div id="fileMissingWarning" class="alert alert-danger mt-2 py-2 small" style="display:none;">
-                        <i class="bi bi-shield-exclamation me-2"></i> Нельзя опубликовать лекцию без файлов.
+                        <i class="ei ei-shield-exclamation me-2"></i> Нельзя опубликовать лекцию без файлов.
                     </div>
                 </div>
 
@@ -169,12 +169,12 @@
 
                     const nameDiv = document.createElement('div');
                     nameDiv.className = 'text-truncate me-3';
-                    nameDiv.innerHTML = `<i class="bi bi-file-earmark-plus text-success me-2"></i> <span class="fw-medium text-dark">${file.name}</span> <span class="badge bg-success ms-2" style="font-size:0.65rem;">К загрузке</span>`;
+                    nameDiv.innerHTML = `<i class="ei ei-file-earmark-plus text-success me-2"></i> <span class="fw-medium text-dark">${file.name}</span> <span class="badge bg-success ms-2" style="font-size:0.65rem;">К загрузке</span>`;
 
                     const delBtn = document.createElement('button');
                     delBtn.type = 'button';
                     delBtn.className = 'btn btn-sm btn-outline-danger border-0';
-                    delBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
+                    delBtn.innerHTML = '<i class="ei ei-x-lg"></i>';
                     delBtn.title = 'Отменить загрузку';
                     delBtn.onclick = function() { removeNewFile(index); };
 
