@@ -1,0 +1,240 @@
+package com.project.controllers.subject;
+
+import com.project.dto.course.tests.QuestionTakeDto;
+import com.project.dto.course.tests.TakeTestDto;
+import com.project.models.Group;
+import com.project.models.Question;
+import com.project.models.StudentAnswer;
+import com.project.models.Subject;
+import com.project.models.TestAttempt;
+import com.project.models.User;
+import com.project.models.enums.ContentStatus;
+import com.project.models.enums.Role;
+import com.project.models.question.ChoiceAnswer;
+import com.project.models.question.ChoiceOption;
+import com.project.models.question.MultipleChoiceContent;
+import com.project.models.question.QuestionContent;
+import com.project.models.question.SingleChoiceContent;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Прохождение теста целиком: контроллер, сервисы и БД без заглушек.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+class TestAttemptFlowTest {
+
+    private static final String STUDENT = "flow-student@test.com";
+    private static final String TEACHER = "flow-teacher@test.com";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private EntityManager em;
+
+    private Subject subject;
+    private com.project.models.Test test;
+    private Question single;
+    private Question multiple;
+
+    @BeforeEach
+    void createCourse() {
+        Group group = persist(Group.builder().groupName("FLOW-1").build());
+        persist(User.builder().email(STUDENT).password("-").fullName("Студент").role(Role.ROLE_STUDENT).group(group).build());
+        User teacher = persist(User.builder().email(TEACHER).password("-").fullName("Преподаватель").role(Role.ROLE_TEACHER).build());
+        subject = persist(Subject.builder().title("Сети").status(ContentStatus.PUBLISHED)
+                .enrolledGroups(Set.of(group)).teachers(Set.of(teacher)).build());
+        test = createTest(ContentStatus.PUBLISHED);
+        single = createQuestion(test, 10, new SingleChoiceContent(List.of(
+                new ChoiceOption("s1", "Верный", true), new ChoiceOption("s2", "Неверный", false))));
+        multiple = createQuestion(test, 6, new MultipleChoiceContent(List.of(
+                new ChoiceOption("m1", "TCP", true), new ChoiceOption("m2", "UDP", true),
+                new ChoiceOption("m3", "HTTP", false)), true));
+        sync();
+    }
+
+    @Test
+    void scoresAnswersAndStoresThem() throws Exception {
+        TakeTestDto form = take();
+
+        submit(form, "s1", "m1");
+
+        TestAttempt attempt = attempt(form);
+        assertThat(attempt.getIsCompleted()).isTrue();
+        assertThat(attempt.getScore()).isEqualTo(13f);
+        assertThat(attempt.getStudentAnswers()).extracting(StudentAnswer::getAnswer)
+                .containsExactly(new ChoiceAnswer(List.of("s1")), new ChoiceAnswer(List.of("m1")));
+    }
+
+    @Test
+    void reopeningKeepsQuestionsAndOptionOrder() throws Exception {
+        assertThat(take().getQuestions()).isEqualTo(take().getQuestions());
+    }
+
+    @Test
+    void repeatedAndForeignAnswersGiveNoExtraPoints() throws Exception {
+        com.project.models.Test other = createTest(ContentStatus.PUBLISHED);
+        createQuestion(other, 50, new SingleChoiceContent(List.of(
+                new ChoiceOption("x1", "Верный", true), new ChoiceOption("x2", "Неверный", false))));
+        TakeTestDto form = take();
+        String own = form.getQuestions().getFirst().getAnswerId().toString();
+        String foreign = take(other).getQuestions().getFirst().getAnswerId().toString();
+
+        mockMvc.perform(post("/subjects/submit-test").with(csrf()).with(student())
+                        .param("testAttemptId", form.getTestAttemptId().toString())
+                        .param("answers[0].answerId", own).param("answers[0].selectedOptionIds", "s1")
+                        .param("answers[1].answerId", own).param("answers[1].selectedOptionIds", "s1")
+                        .param("answers[2].answerId", foreign).param("answers[2].selectedOptionIds", "x1"))
+                .andExpect(status().is3xxRedirection());
+        sync();
+
+        assertThat(attempt(form).getScore()).isEqualTo(10f);
+    }
+
+    @Test
+    void editingQuestionDoesNotChangeStartedAttempt() throws Exception {
+        TakeTestDto form = take();
+
+        mockMvc.perform(post("/course-content/test/question-edit").with(csrf()).with(teacher())
+                        .param("id", single.getId().toString())
+                        .param("testId", test.getId().toString())
+                        .param("text", "Новый текст").param("type", "SINGLE").param("points", "1")
+                        .param("answers[0].text", "Другой").param("answers[0].correct", "true")
+                        .param("answers[1].text", "Ещё один"))
+                .andExpect(redirectedUrl("/course-content/test/questions?testId=" + test.getId()));
+        sync();
+        assertThat(em.find(Question.class, single.getId()).getText()).isEqualTo("Новый текст");
+
+        assertThat(take().getQuestions()).isEqualTo(form.getQuestions());
+        submit(form, "s1", "m1");
+        assertThat(attempt(form).getScore()).isEqualTo(13f);
+    }
+
+    @Test
+    void answeredQuestionCanBeDeleted() throws Exception {
+        TakeTestDto form = take();
+        submit(form, "s1", "m1");
+
+        mockMvc.perform(post("/course-content/test/question-delete").with(csrf()).with(teacher())
+                        .param("id", single.getId().toString()))
+                .andExpect(redirectedUrl("/course-content/test/questions?testId=" + test.getId()));
+        sync();
+
+        assertThat(em.find(Question.class, single.getId())).isNull();
+        StudentAnswer answer = attempt(form).getStudentAnswers().getFirst();
+        assertThat(answer.getQuestion()).isNull();
+        assertThat(answer.getPointsScored()).isEqualTo(10f);
+    }
+
+    @Test
+    void hiddenTestIsNotAvailableToStudentByLink() throws Exception {
+        com.project.models.Test hidden = createTest(ContentStatus.HIDDEN);
+        sync();
+
+        for (String page : List.of("/subjects/start-test", "/subjects/take-test")) {
+            mockMvc.perform(get(page).with(student()).param("testId", hidden.getId().toString()))
+                    .andExpect(redirectedUrl("/access-denied"));
+        }
+        mockMvc.perform(get("/subjects/start-test").with(teacher()).param("testId", hidden.getId().toString()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void questionRightsDoNotDependOnSubjectFromForm() throws Exception {
+        Subject foreign = persist(Subject.builder().title("Чужой предмет").build());
+        com.project.models.Test foreignTest = persist(com.project.models.Test.builder().title("Чужой").subject(foreign).build());
+        Question question = createQuestion(foreignTest, 5, single.getContent());
+        sync();
+
+        for (String page : List.of("question-edit", "question-create")) {
+            mockMvc.perform(post("/course-content/test/" + page).with(csrf()).with(teacher())
+                            .param("id", question.getId().toString())
+                            .param("testId", foreignTest.getId().toString())
+                            .param("subjectId", subject.getId().toString())
+                            .param("text", "Взлом").param("type", "OPEN").param("referenceAnswer", "-"))
+                    .andExpect(redirectedUrl("/access-denied"));
+        }
+    }
+
+    private TakeTestDto take() throws Exception {
+        return take(test);
+    }
+
+    private TakeTestDto take(com.project.models.Test target) throws Exception {
+        var result = mockMvc.perform(get("/subjects/take-test").with(student()).param("testId", target.getId().toString()))
+                .andExpect(status().isOk())
+                .andReturn();
+        sync();
+        return (TakeTestDto) result.getModelAndView().getModel().get("takeTestDto");
+    }
+
+    private void submit(TakeTestDto form, String... optionIds) throws Exception {
+        var request = post("/subjects/submit-test").with(csrf()).with(student())
+                .param("testAttemptId", form.getTestAttemptId().toString());
+        for (int i = 0; i < optionIds.length; i++) {
+            QuestionTakeDto question = form.getQuestions().get(i);
+            request.param("answers[" + i + "].answerId", question.getAnswerId().toString());
+            request.param("answers[" + i + "].selectedOptionIds", optionIds[i]);
+        }
+        mockMvc.perform(request)
+                .andExpect(redirectedUrl("/subjects/test-result?attemptId=" + form.getTestAttemptId()));
+        sync();
+    }
+
+    private TestAttempt attempt(TakeTestDto form) {
+        return em.find(TestAttempt.class, form.getTestAttemptId());
+    }
+
+    private com.project.models.Test createTest(ContentStatus status) {
+        return persist(com.project.models.Test.builder().title("Протоколы").subject(subject).status(status).build());
+    }
+
+    private Question createQuestion(com.project.models.Test target, int points, QuestionContent content) {
+        return persist(Question.builder().test(target).text("Вопрос").points(points).content(content).build());
+    }
+
+    private <T> T persist(T entity) {
+        em.persist(entity);
+        return entity;
+    }
+
+    /**
+     * Записывает изменения и забывает сущности, чтобы дальше данные читались из БД.
+     */
+    private void sync() {
+        em.flush();
+        em.clear();
+    }
+
+    private static RequestPostProcessor student() {
+        return user(STUDENT).authorities(new SimpleGrantedAuthority(Role.ROLE_STUDENT.name()));
+    }
+
+    private static RequestPostProcessor teacher() {
+        return user(TEACHER).authorities(new SimpleGrantedAuthority(Role.ROLE_TEACHER.name()));
+    }
+}

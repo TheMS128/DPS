@@ -1,0 +1,25 @@
+package com.project.models.question;
+
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.project.models.enums.QuestionType;
+
+/**
+ * Содержимое вопроса: варианты, эталон и настройки проверки.
+ * <p>
+ * Хранится в БД как JSON, поле {@code type} определяет вид вопроса.
+ * Новый вид — это новая запись здесь и обработчик {@code QuestionTypeHandler}.
+ */
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
+@JsonSubTypes({
+        @JsonSubTypes.Type(value = SingleChoiceContent.class, name = "SINGLE"),
+        @JsonSubTypes.Type(value = MultipleChoiceContent.class, name = "MULTIPLE"),
+        @JsonSubTypes.Type(value = OpenContent.class, name = "OPEN")
+})
+public sealed interface QuestionContent permits SingleChoiceContent, MultipleChoiceContent, OpenContent {
+
+    /**
+     * Вид вопроса, которому соответствует содержимое.
+     */
+    QuestionType type();
+}

@@ -13,6 +13,7 @@ import com.project.repositories.SubjectRepository;
 import com.project.repositories.TestAttemptRepository;
 import com.project.repositories.TestRepository;
 import com.project.repositories.projections.TestQuestionCountView;
+import com.project.services.question.QuestionTypes;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,8 +26,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
-
-import static com.project.models.enums.QuestionType.OPEN;
 
 /**
  * Сервис управления тестами учебного курса.
@@ -47,6 +46,7 @@ public class CourseTestService {
     private final SubjectRepository subjectRepository;
     private final TestAttemptRepository testAttemptRepository;
     private final CourseDashboardService courseDashboardService;
+    private final QuestionTypes questionTypes;
 
     /**
      * Проверяет права доступа к тесту через связанный предмет.
@@ -303,12 +303,10 @@ public class CourseTestService {
             errors.add("Нельзя опубликовать тест без вопросов.");
         }
 
-        boolean hasInvalidQuestions = questions.stream()
-                .anyMatch(q -> !OPEN.equals(q.getType()) &&
-                        (q.getAnswerOptions() == null || q.getAnswerOptions().isEmpty()));
-
-        if (hasInvalidQuestions) {
-            errors.add("Убедитесь, что ко всем вопросам (кроме открытых) добавлены варианты ответов.");
+        for (Question question : questions) {
+            for (String error : questionTypes.validate(question.getContent())) {
+                errors.add("Вопрос «" + question.getText() + "»: " + error);
+            }
         }
 
         if (deadline != null) {

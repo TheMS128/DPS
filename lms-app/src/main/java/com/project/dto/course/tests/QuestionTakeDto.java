@@ -20,7 +20,7 @@ public class QuestionTakeDto {
     /**
      * Идентификатор вопроса.
      */
-    private Long questionId;
+    private Long answerId;
 
     /**
      * Текст вопроса.

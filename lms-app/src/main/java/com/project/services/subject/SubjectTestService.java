@@ -1,16 +1,15 @@
 package com.project.services.subject;
 
-import com.project.dto.course.tests.AnswerOptionTakeDto;
 import com.project.dto.course.tests.QuestionTakeDto;
 import com.project.dto.course.tests.StartTestDto;
 import com.project.dto.course.tests.SubmitTestDto;
 import com.project.dto.course.tests.TakeTestDto;
 import com.project.dto.course.tests.UserAnswerInputDto;
-import com.project.models.AnswerOption;
 import com.project.models.Question;
 import com.project.models.StudentAnswer;
 import com.project.models.TestAttempt;
 import com.project.models.User;
+import com.project.models.enums.ContentStatus;
 import com.project.models.enums.Role;
 import com.project.repositories.GroupRepository;
 import com.project.repositories.QuestionRepository;
@@ -18,8 +17,8 @@ import com.project.repositories.StudentAnswerRepository;
 import com.project.repositories.TestAttemptRepository;
 import com.project.repositories.TestRepository;
 import com.project.repositories.UserRepository;
-import com.project.grading.api.OpenAnswerGrader;
-import com.project.grading.api.OpenAnswerGradingRequest;
+import com.project.services.question.QuestionFormMapper;
+import com.project.services.question.QuestionTypes;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -28,7 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -54,7 +52,8 @@ public class SubjectTestService {
     private final GroupRepository groupRepository;
     private final QuestionRepository questionRepository;
     private final TestAttemptRepository testAttemptRepository;
-    private final OpenAnswerGrader openAnswerGrader;
+    private final QuestionTypes questionTypes;
+    private final QuestionFormMapper formMapper;
     private final StudentAnswerRepository studentAnswerRepository;
 
     /**
@@ -75,10 +74,7 @@ public class SubjectTestService {
 
         boolean isStaff = user.getRole() == Role.ROLE_ADMIN || user.getRole() == Role.ROLE_TEACHER;
 
-        if (!isStaff && !groupRepository.existsByStudentsContainingAndSubjectsContaining(user, test.getSubject())) {
-            log.warn("Access denied: User [{}] is not permitted to access test ID: {}", email, testId);
-            throw new SecurityException("Тест недоступен");
-        }
+        checkAccess(user, test, isStaff);
 
         int attemptsUsed = testAttemptRepository.countByTestIdAndStudentIdAndIsCompletedTrue(testId, user.getId());
         TestAttempt activeAttempt = testAttemptRepository.findFirstByTestIdAndStudentIdAndIsCompletedFalse(testId, user.getId());
@@ -113,10 +109,7 @@ public class SubjectTestService {
 
         boolean isStaff = user.getRole() == Role.ROLE_ADMIN || user.getRole() == Role.ROLE_TEACHER;
 
-        if (!isStaff && !groupRepository.existsByStudentsContainingAndSubjectsContaining(user, test.getSubject())) {
-            log.warn("Access denied: User [{}] is not permitted to take test ID: {}", email, testId);
-            throw new SecurityException("Тест недоступен");
-        }
+        checkAccess(user, test, isStaff);
 
         TestAttempt attempt = testAttemptRepository.findFirstByTestIdAndStudentIdAndIsCompletedFalse(testId, user.getId());
 
@@ -141,8 +134,13 @@ public class SubjectTestService {
                     .isCompleted(false)
                     .score(0f)
                     .build());
+            createSnapshot(attempt);
             log.info("Created new test attempt ID: {} for user [{}]", attempt.getId(), email);
         } else {
+            if (attempt.getStudentAnswers().isEmpty()) {
+                // Попытка начата до появления копий вопросов.
+                createSnapshot(attempt);
+            }
             log.info("Resumed existing active test attempt ID: {} for user [{}]", attempt.getId(), email);
         }
 
@@ -153,25 +151,14 @@ public class SubjectTestService {
         dto.setTimeLimitMinutes(attempt.getTest().getTimeLimitMinutes() != null ? attempt.getTest().getTimeLimitMinutes() : 0);
         dto.setStartTime(attempt.getStartTime());
 
-        List<QuestionTakeDto> questionsDto = questionRepository.findByTestIdOrderByIdAsc(test.getId()).stream().map(q -> {
-            QuestionTakeDto qDto = new QuestionTakeDto();
-            qDto.setQuestionId(q.getId());
-            qDto.setText(q.getText());
-            qDto.setType(q.getType());
-            qDto.setPoints(q.getPoints());
-
-            List<AnswerOptionTakeDto> opts = q.getAnswerOptions().stream().map(o -> {
-                AnswerOptionTakeDto oDto = new AnswerOptionTakeDto();
-                oDto.setId(o.getId());
-                oDto.setText(o.getText());
-                return oDto;
-            }).collect(Collectors.toList());
-            Collections.shuffle(opts);
-            qDto.setOptions(opts);
-            return qDto;
-        }).collect(Collectors.toList());
-
-        dto.setQuestions(questionsDto);
+        dto.setQuestions(attempt.getStudentAnswers().stream().map(answer -> {
+            QuestionTakeDto questionDto = new QuestionTakeDto();
+            questionDto.setAnswerId(answer.getId());
+            questionDto.setText(answer.getQuestionText());
+            questionDto.setPoints(answer.getMaxPoints());
+            formMapper.fillTakeForm(questionDto, answer.getContent());
+            return questionDto;
+        }).toList());
 
         log.info("Successfully prepared TakeTestDto for test ID: {} requested by user [{}]", testId, email);
         return dto;
@@ -213,58 +200,21 @@ public class SubjectTestService {
             }
         }
 
-        float totalScore = 0f;
-        if (dto.getAnswers() != null && !dto.getAnswers().isEmpty()) {
-            List<Long> questionIds = dto.getAnswers().stream().map(UserAnswerInputDto::getQuestionId).collect(Collectors.toList());
-            Map<Long, Question> questionsMap = questionRepository.findAllById(questionIds).stream()
-                    .collect(Collectors.toMap(Question::getId, Function.identity()));
+        // Перебираем вопросы попытки, а не присланные ответы: повторы и чужие вопросы не дают баллов.
+        Map<Long, UserAnswerInputDto> inputs = dto.getAnswers().stream()
+                .filter(input -> input.getAnswerId() != null)
+                .collect(Collectors.toMap(UserAnswerInputDto::getAnswerId, Function.identity(), (first, _) -> first));
 
-            List<StudentAnswer> answersToSave = new ArrayList<>();
-
-            for (UserAnswerInputDto input : dto.getAnswers()) {
-                Question q = questionsMap.get(input.getQuestionId());
-                if (q == null) {
-                    continue;
-                }
-
-                float earnedPoints = 0f;
-
-                if (com.project.models.enums.QuestionType.OPEN.equals(q.getType())) {
-                    earnedPoints = openAnswerGrader.grade(
-                            new OpenAnswerGradingRequest(input.getTextAnswer(), q.getReferenceAnswer(), q.getPoints()))
-                            .awardedPoints();
-
-                    answersToSave.add(StudentAnswer.builder()
-                            .testAttempt(attempt)
-                            .question(q)
-                            .pointsScored(earnedPoints)
-                            .textAnswer(input.getTextAnswer())
-                            .build());
-                } else {
-                    List<Long> correctIds = q.getAnswerOptions().stream()
-                            .filter(AnswerOption::getIsCorrect)
-                            .map(AnswerOption::getId)
-                            .collect(Collectors.toList());
-
-                    List<Long> userIds = input.getSelectedOptionIds() != null ? input.getSelectedOptionIds() : new ArrayList<>();
-
-                    boolean isCorrect = correctIds.size() == userIds.size() && correctIds.containsAll(userIds);
-                    earnedPoints = isCorrect ? q.getPoints() : 0f;
-
-                    answersToSave.add(StudentAnswer.builder()
-                            .testAttempt(attempt)
-                            .question(q)
-                            .pointsScored(earnedPoints)
-                            .selectedOptions(q.getAnswerOptions().stream()
-                                    .filter(o -> userIds.contains(o.getId()))
-                                    .collect(Collectors.toList()))
-                            .build());
-                }
-
-                totalScore += earnedPoints;
+        double sum = 0;
+        for (StudentAnswer answer : attempt.getStudentAnswers()) {
+            UserAnswerInputDto input = inputs.get(answer.getId());
+            if (input != null) {
+                answer.setAnswer(formMapper.toAnswer(answer.getContent(), input));
             }
-            studentAnswerRepository.saveAll(answersToSave);
+            answer.setPointsScored(questionTypes.grade(answer.getContent(), answer.getAnswer(), answer.getMaxPoints()));
+            sum += answer.getPointsScored();
         }
+        float totalScore = Math.round(sum * 100) / 100f;
 
         attempt.setScore(totalScore);
         testAttemptRepository.save(attempt);
@@ -290,5 +240,38 @@ public class SubjectTestService {
 
         log.info("Successfully fetched test result for attempt ID: {} requested by user [{}]", attemptId, email);
         return attempt;
+    }
+
+    /**
+     * Проверяет, что студенту доступен тест: его группа изучает предмет, предмет и тест опубликованы.
+     */
+    private void checkAccess(User user, com.project.models.Test test, boolean isStaff) {
+        if (isStaff) {
+            return;
+        }
+        boolean published = test.getStatus() == ContentStatus.PUBLISHED
+                && test.getSubject().getStatus() == ContentStatus.PUBLISHED;
+        if (!published || !groupRepository.existsByStudentsContainingAndSubjectsContaining(user, test.getSubject())) {
+            log.warn("Access denied: User [{}] is not permitted to access test ID: {}", user.getEmail(), test.getId());
+            throw new SecurityException("Тест недоступен");
+        }
+    }
+
+    /**
+     * Копирует вопросы теста в попытку и фиксирует порядок вариантов.
+     */
+    private void createSnapshot(TestAttempt attempt) {
+        List<StudentAnswer> answers = new ArrayList<>();
+        for (Question question : questionRepository.findByTestIdOrderByIdAsc(attempt.getTest().getId())) {
+            answers.add(StudentAnswer.builder()
+                    .testAttempt(attempt)
+                    .question(question)
+                    .position(answers.size())
+                    .questionText(question.getText())
+                    .maxPoints(question.getPoints())
+                    .content(questionTypes.arrange(question.getContent()))
+                    .build());
+        }
+        attempt.getStudentAnswers().addAll(studentAnswerRepository.saveAll(answers));
     }
 }

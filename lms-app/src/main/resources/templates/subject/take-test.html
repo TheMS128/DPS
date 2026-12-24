@@ -45,7 +45,7 @@
                         <span th:if="${q.type.name() == 'OPEN'}" class="badge bg-light text-primary border"><i class="ei ei-robot"></i> ИИ-проверка</span>
                     </div>
 
-                    <input type="hidden" th:name="|answers[${stat.index}].questionId|" th:value="${q.questionId}"/>
+                    <input type="hidden" th:name="|answers[${stat.index}].answerId|" th:value="${q.answerId}"/>
 
                     <div th:if="${q.type.name() != 'OPEN'}" class="ps-4 border-start border-3 border-light">
                         <div th:each="opt : ${q.options}" class="form-check mb-3">

@@ -3,7 +3,6 @@ package com.project.controllers.coursecontent;
 import com.project.dto.course.tests.QuestionDto;
 import com.project.models.Subject;
 import com.project.models.Test;
-import com.project.services.coursecontent.CourseDashboardService;
 import com.project.services.coursecontent.CourseQuestionService;
 import com.project.services.coursecontent.CourseTestService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,9 +43,6 @@ class CourseQuestionControllerTest {
 
     @MockitoBean
     private CourseTestService testService;
-
-    @MockitoBean
-    private CourseDashboardService dashboardService;
 
     @org.junit.jupiter.api.Test
     void manageQuestionsReturnsViewOnSuccess() throws Exception {
@@ -128,7 +124,7 @@ class CourseQuestionControllerTest {
     void createQuestionPostRedirectsOnSuccess() throws Exception {
         String email = "teacher@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_TEACHER.name());
-        when(dashboardService.hasAccessBySubject(anyLong(), eq(email), anyBoolean())).thenReturn(true);
+        when(testService.hasAccessByTest(anyLong(), eq(email), anyBoolean())).thenReturn(true);
         when(questionService.validateQuestionDto(any())).thenReturn(List.of());
 
         MvcResult result = mockMvc.perform(post("/course-content/test/question-create")
@@ -150,7 +146,7 @@ class CourseQuestionControllerTest {
     void createQuestionPostReturnsFormOnLogicError() throws Exception {
         String email = "teacher@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_TEACHER.name());
-        when(dashboardService.hasAccessBySubject(anyLong(), eq(email), anyBoolean())).thenReturn(true);
+        when(testService.hasAccessByTest(anyLong(), eq(email), anyBoolean())).thenReturn(true);
         when(questionService.validateQuestionDto(any())).thenReturn(List.of("Missing correct answer"));
 
         MvcResult result = mockMvc.perform(post("/course-content/test/question-create")
@@ -207,14 +203,15 @@ class CourseQuestionControllerTest {
     void editQuestionPostRedirectsOnSuccess() throws Exception {
         String email = "teacher@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_TEACHER.name());
-        when(dashboardService.hasAccessBySubject(anyLong(), eq(email), anyBoolean())).thenReturn(true);
+        when(questionService.hasAccessByQuestion(anyLong(), eq(email), anyBoolean())).thenReturn(true);
         when(questionService.validateQuestionDto(any())).thenReturn(List.of());
+        when(questionService.updateQuestion(any())).thenReturn(5L);
 
         MvcResult result = mockMvc.perform(post("/course-content/test/question-edit")
                         .with(csrf())
                         .with(user(email).authorities(auth))
                         .param("id", "1")
-                        .param("testId", "5")
+                        .param("testId", "777")
                         .param("subjectId", "10")
                         .param("text", "Updated Text")
                         .param("type", OPEN.name())
@@ -230,7 +227,7 @@ class CourseQuestionControllerTest {
     void editQuestionPostRedirectsToAccessDeniedOnForbidden() throws Exception {
         String email = "teacher@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_TEACHER.name());
-        when(dashboardService.hasAccessBySubject(anyLong(), eq(email), anyBoolean())).thenReturn(false);
+        when(questionService.hasAccessByQuestion(anyLong(), eq(email), anyBoolean())).thenReturn(false);
 
         MvcResult result = mockMvc.perform(post("/course-content/test/question-edit")
                         .with(csrf())

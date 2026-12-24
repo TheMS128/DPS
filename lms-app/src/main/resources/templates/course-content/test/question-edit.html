@@ -62,6 +62,11 @@
 
                 <div id="answersBlock">
                     <h5 class="mt-4 mb-3 border-bottom pb-2 text-muted">Варианты ответов</h5>
+                    <div id="partialCreditBlock" style="display: none;" class="form-check mb-3">
+                        <input th:field="*{partialCredit}" class="form-check-input" type="checkbox"/>
+                        <label th:for="partialCredit" class="form-check-label">Начислять часть баллов за неполный ответ</label>
+                        <div class="form-text">Каждый лишний вариант отменяет один верный.</div>
+                    </div>
                     <div id="answersContainer">
                         <div th:each="answer, stat : *{answers}" class="input-group mb-2 answer-row">
                             <div class="input-group-text bg-white">
@@ -101,7 +106,10 @@
             const refBlock = document.getElementById('referenceAnswerBlock');
             const ansBlock = document.getElementById('answersBlock');
 
+            const partialBlock = document.getElementById('partialCreditBlock');
+
             function toggleBlocks() {
+                partialBlock.style.display = typeSelect.value === 'MULTIPLE' ? 'block' : 'none';
                 if (typeSelect.value === 'OPEN') {
                     refBlock.style.display = 'block';
                     ansBlock.style.display = 'none';
