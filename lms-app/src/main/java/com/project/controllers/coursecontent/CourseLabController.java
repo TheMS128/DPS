@@ -101,7 +101,8 @@ public class CourseLabController {
      * @throws IOException при ошибке сохранения файлов задания.
      */
     @PostMapping("/lab/create")
-    public String createLab(@Valid @ModelAttribute("labWorkDto") LabWorkDto dto, BindingResult result,
+    public String createLab(@Valid @ModelAttribute("labWorkDto") LabWorkDto dto,
+                            BindingResult result,
                             Authentication auth) throws IOException {
         String email = auth.getName();
         log.info("User [{}] initiated lab creation for subject ID: {}", email, dto.getSubjectId());
@@ -144,7 +145,8 @@ public class CourseLabController {
      * @throws IOException при ошибке сохранения новых файлов.
      */
     @PostMapping("/lab/edit")
-    public String editLab(@Valid @ModelAttribute("labWorkDto") LabWorkDto dto, BindingResult result,
+    public String editLab(@Valid @ModelAttribute("labWorkDto") LabWorkDto dto,
+                          BindingResult result,
                           Authentication auth) throws IOException {
         String email = auth.getName();
         log.info("User [{}] initiated lab update for lab ID: {}", email, dto.getId());

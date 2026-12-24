@@ -225,8 +225,10 @@ public class CourseTestController {
      * @return редирект на страницу управления тестами предмета.
      */
     @PostMapping("/test/change-status")
-    public String changeTestStatus(@RequestParam Long testId, @RequestParam("newStatus") ContentStatus newStatus,
-                                   RedirectAttributes ra, Authentication auth) {
+    public String changeTestStatus(@RequestParam Long testId,
+                                   @RequestParam("newStatus") ContentStatus newStatus,
+                                   RedirectAttributes ra,
+                                   Authentication auth) {
         String email = auth.getName();
         boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
 

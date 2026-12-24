@@ -34,7 +34,9 @@ public class MenuContextInterceptor implements HandlerInterceptor {
     private final LabWorkRepository labWorkRepository;
 
     @Override
-    public void postHandle(HttpServletRequest request, HttpServletResponse response, Object handler,
+    public void postHandle(HttpServletRequest request,
+                           HttpServletResponse response,
+                           Object handler,
                            ModelAndView modelAndView) {
         if (modelAndView == null || modelAndView.getViewName() == null
                 || modelAndView.getViewName().startsWith("redirect:")) {

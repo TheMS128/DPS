@@ -397,7 +397,8 @@ public class AdminSubjectService {
      * @param assessmentType текущая форма итогового контроля.
      * @param fallbackAction callback-функция для исправления некорректного статуса аттестации.
      */
-    private void enforceAssessmentLogic(SubjectType subjectType, AssessmentType assessmentType,
+    private void enforceAssessmentLogic(SubjectType subjectType,
+                                        AssessmentType assessmentType,
                                         java.util.function.Consumer<AssessmentType> fallbackAction) {
         if (assessmentType == AssessmentType.EXAM && subjectType != SubjectType.STANDARD) {
             log.warn("Invalid combination detected: SubjectType={}, AssessmentType={}. Forcing fallback.", subjectType, assessmentType);

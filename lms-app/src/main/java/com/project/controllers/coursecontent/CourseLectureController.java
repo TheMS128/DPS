@@ -100,7 +100,8 @@ public class CourseLectureController {
      * @throws IOException в случае ошибки сохранения файла на диск.
      */
     @PostMapping("/lecture/create")
-    public String createLecture(@Valid @ModelAttribute("lectureDto") LectureDto dto, BindingResult result,
+    public String createLecture(@Valid @ModelAttribute("lectureDto") LectureDto dto,
+                                BindingResult result,
                                 Authentication auth) throws IOException {
         String email = auth.getName();
         boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
@@ -161,7 +162,8 @@ public class CourseLectureController {
      * @throws IOException в случае ошибки сохранения нового файла на диск.
      */
     @PostMapping("/lecture/edit")
-    public String editLecture(@Valid @ModelAttribute("lectureDto") LectureDto dto, BindingResult result,
+    public String editLecture(@Valid @ModelAttribute("lectureDto") LectureDto dto,
+                              BindingResult result,
                               Authentication auth) throws IOException {
         String email = auth.getName();
         boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));

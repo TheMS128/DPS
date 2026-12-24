@@ -80,7 +80,9 @@ public class AdminGroupController {
      */
     @PostMapping("/group/create")
     public String createGroup(@Valid @ModelAttribute("createGroupDto") CreateGroupDto dto,
-                              BindingResult result, Model model, Authentication auth) {
+                              BindingResult result,
+                              Model model,
+                              Authentication auth) {
         log.info("Admin [{}] initiated group creation with name: '{}'", auth.getName(), dto.getGroupName());
 
         if (groupService.isGroupNameTaken(dto.getGroupName())) {
@@ -125,7 +127,9 @@ public class AdminGroupController {
      */
     @PostMapping("/group/edit")
     public String editGroup(@Valid @ModelAttribute("editGroupDto") EditGroupDto dto,
-                            BindingResult result, Model model, Authentication auth) {
+                            BindingResult result,
+                            Model model,
+                            Authentication auth) {
         log.info("Admin [{}] initiated update for group ID: {}", auth.getName(), dto.getId());
 
         if (result.hasErrors()) {

@@ -56,6 +56,10 @@
         <module name="OneStatementPerLine"/>
         <module name="MultipleVariableDeclarations"/>
 
+        <!-- Перенос параметров метода: по одному на строку под первым
+             либо все с новой строки с отступом 8 пробелов -->
+        <module name="OpenjdkMethodParameterAlignment"/>
+
         <!-- Частые ошибки -->
         <module name="EmptyBlock">
             <property name="option" value="text"/>
