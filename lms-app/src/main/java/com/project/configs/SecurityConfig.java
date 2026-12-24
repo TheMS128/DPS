@@ -34,11 +34,10 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        boolean isTestProfile = Arrays.asList(environment.getActiveProfiles()).contains("test")
-                || Arrays.asList(environment.getActiveProfiles()).contains("loadtest");
+        boolean isLoadTestProfile = Arrays.asList(environment.getActiveProfiles()).contains("loadtest");
 
         http.csrf(csrf -> {
-            if (isTestProfile) {
+            if (isLoadTestProfile) {
                 csrf.disable();
             } else {
                 csrf.ignoringRequestMatchers("/api/loadtest/**");
