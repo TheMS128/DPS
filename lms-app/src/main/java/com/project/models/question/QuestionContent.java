@@ -17,10 +17,13 @@ import com.project.models.enums.QuestionType;
         @JsonSubTypes.Type(value = TrueFalseContent.class, name = "TRUE_FALSE"),
         @JsonSubTypes.Type(value = ShortAnswerContent.class, name = "SHORT_ANSWER"),
         @JsonSubTypes.Type(value = NumericContent.class, name = "NUMERIC"),
+        @JsonSubTypes.Type(value = MatchingContent.class, name = "MATCHING"),
+        @JsonSubTypes.Type(value = OrderingContent.class, name = "ORDERING"),
         @JsonSubTypes.Type(value = OpenContent.class, name = "OPEN")
 })
 public sealed interface QuestionContent permits SingleChoiceContent, MultipleChoiceContent,
-        TrueFalseContent, ShortAnswerContent, NumericContent, OpenContent {
+        TrueFalseContent, ShortAnswerContent, NumericContent,
+        MatchingContent, OrderingContent, OpenContent {
 
     /**
      * Вид вопроса, которому соответствует содержимое.

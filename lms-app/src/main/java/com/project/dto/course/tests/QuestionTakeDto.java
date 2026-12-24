@@ -41,4 +41,9 @@ public class QuestionTakeDto {
      * Доступные варианты ответов.
      */
     private List<AnswerOptionTakeDto> options = new ArrayList<>();
+
+    /**
+     * Элементы слева, которым нужно выбрать вариант (для MATCHING).
+     */
+    private List<AnswerOptionTakeDto> items = new ArrayList<>();
 }
