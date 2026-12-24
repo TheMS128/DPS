@@ -11,7 +11,8 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
         @JsonSubTypes.Type(value = ChoiceAnswer.class, name = "CHOICE"),
         @JsonSubTypes.Type(value = TrueFalseAnswer.class, name = "TRUE_FALSE"),
         @JsonSubTypes.Type(value = MatchingAnswer.class, name = "MATCHING"),
+        @JsonSubTypes.Type(value = GapFillAnswer.class, name = "GAP_FILL"),
         @JsonSubTypes.Type(value = TextAnswer.class, name = "TEXT")
 })
-public sealed interface AnswerContent permits ChoiceAnswer, TrueFalseAnswer, MatchingAnswer, TextAnswer {
+public sealed interface AnswerContent permits ChoiceAnswer, TrueFalseAnswer, MatchingAnswer, GapFillAnswer, TextAnswer {
 }

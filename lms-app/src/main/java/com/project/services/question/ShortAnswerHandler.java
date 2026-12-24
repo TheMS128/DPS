@@ -5,9 +5,7 @@ import com.project.models.question.ShortAnswerContent;
 import com.project.models.question.TextAnswer;
 import org.springframework.stereotype.Component;
 
-import java.text.Normalizer;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Короткий ответ: полный балл при совпадении с любым из допустимых.
@@ -37,18 +35,7 @@ class ShortAnswerHandler implements QuestionTypeHandler<ShortAnswerContent, Text
 
     @Override
     public float grade(ShortAnswerContent content, TextAnswer answer, int maxPoints) {
-        String given = normalize(answer.text(), content.caseSensitive());
-        boolean correct = content.acceptedAnswers().stream()
-                .anyMatch(accepted -> normalize(accepted, content.caseSensitive()).equals(given));
+        boolean correct = TextMatcher.matchesAny(answer.text(), content.acceptedAnswers(), content.caseSensitive());
         return correct ? maxPoints : 0f;
-    }
-
-    private static String normalize(String text, boolean caseSensitive) {
-        String result = Normalizer.normalize(text, Normalizer.Form.NFKC)
-                .replaceAll("\\s+", " ")
-                .strip()
-                .replace('ё', 'е')
-                .replace('Ё', 'Е');
-        return caseSensitive ? result : result.toLowerCase(Locale.ROOT);
     }
 }

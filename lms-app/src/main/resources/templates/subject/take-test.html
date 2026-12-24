@@ -111,6 +111,12 @@
                         </ol>
                     </div>
 
+                    <div th:if="${q.type.name() == 'GAP_FILL'}" class="ps-4 border-start border-3 border-light fs-5 lh-lg">
+                        <th:block th:each="fragment, gap : ${q.fragments}"><span style="white-space: pre-wrap" th:text="${fragment}"></span><input th:unless="${gap.last}" type="text" autocomplete="off"
+                                   class="form-control d-inline-block w-auto mx-1" th:aria-label="|Пропуск ${gap.count}|"
+                                   th:name="|answers[${stat.index}].gaps[${gap.index}]|"></th:block>
+                    </div>
+
                     <div th:if="${q.type.name() == 'OPEN'}" class="ps-4 border-start border-3 border-primary">
                         <textarea class="form-control" th:name="|answers[${stat.index}].textAnswer|" rows="5" placeholder="Напишите ваш развернутый ответ здесь..." required></textarea>
                         <small class="text-muted mt-2 d-block">Постарайтесь ответить своими словами, раскрывая суть.</small>

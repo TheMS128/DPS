@@ -37,4 +37,9 @@ public class UserAnswerInputDto {
      * Составленные пары (для MATCHING): id элемента → id варианта.
      */
     private Map<String, String> pairs = new HashMap<>();
+
+    /**
+     * Заполненные пропуски по порядку (для GAP_FILL).
+     */
+    private List<String> gaps = new ArrayList<>();
 }
