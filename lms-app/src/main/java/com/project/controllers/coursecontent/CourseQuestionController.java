@@ -3,6 +3,8 @@ package com.project.controllers.coursecontent;
 import com.project.dto.course.tests.QuestionDto;
 import com.project.services.coursecontent.CourseQuestionService;
 import com.project.services.coursecontent.CourseTestService;
+import com.project.services.question.QuestionImportException;
+import com.project.services.question.QuestionImportReader;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,7 +19,11 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 
 /**
@@ -124,6 +130,57 @@ public class CourseQuestionController {
     }
 
     /**
+     * Отображает форму импорта вопросов из JSON-файла.
+     *
+     * @param testId уникальный идентификатор теста.
+     * @param model  объект для передачи данных в представление.
+     * @param auth   объект аутентификации текущего пользователя.
+     * @return имя представления с формой импорта.
+     */
+    @GetMapping("/test/question-import")
+    public String importQuestions(@RequestParam Long testId, Model model, Authentication auth) {
+        if (!hasAccessByTest(testId, auth)) {
+            return "redirect:/access-denied";
+        }
+
+        model.addAttribute("importTestId", testId);
+        return "course-content/test/question-import";
+    }
+
+    /**
+     * Добавляет в тест вопросы из JSON-файла. При любой ошибке не добавляет ничего и показывает список ошибок.
+     *
+     * @param testId уникальный идентификатор теста.
+     * @param file   файл с вопросами.
+     * @param model  объект для передачи данных в представление.
+     * @param ra     атрибуты для сообщения после редиректа.
+     * @param auth   объект аутентификации текущего пользователя.
+     * @return редирект на список вопросов теста или форма импорта с ошибками.
+     */
+    @PostMapping("/test/question-import")
+    public String importQuestions(@RequestParam Long testId,
+                                  @RequestParam MultipartFile file,
+                                  Model model,
+                                  RedirectAttributes ra,
+                                  Authentication auth) throws IOException {
+        if (!hasAccessByTest(testId, auth)) {
+            return "redirect:/access-denied";
+        }
+
+        try (InputStream content = file.getInputStream()) {
+            // Лишний байт сообщает о превышении размера, не загружая в память весь файл.
+            int count = questionService.importQuestions(testId, content.readNBytes(QuestionImportReader.MAX_FILE_SIZE + 1));
+            ra.addFlashAttribute("successMessage", "Добавлено вопросов: " + count);
+            return "redirect:/course-content/test/questions?testId=" + testId;
+        } catch (QuestionImportException e) {
+            log.warn("Question import to test ID: {} rejected for user [{}], errors: {}", testId, auth.getName(), e.getErrors().size());
+            model.addAttribute("importTestId", testId);
+            model.addAttribute("importErrors", e.getErrors());
+            return "course-content/test/question-import";
+        }
+    }
+
+    /**
      * Отображает форму редактирования существующего вопроса.
      *
      * @param id    уникальный идентификатор вопроса.
@@ -206,5 +263,14 @@ public class CourseQuestionController {
         log.info("User [{}] successfully deleted question ID: {}", email, id);
 
         return "redirect:/course-content/test/questions?testId=" + testId;
+    }
+
+    private boolean hasAccessByTest(Long testId, Authentication auth) {
+        boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        boolean allowed = testService.hasAccessByTest(testId, auth.getName(), isAdmin);
+        if (!allowed) {
+            log.warn("Access denied for user [{}] attempting to import questions to test ID: {}", auth.getName(), testId);
+        }
+        return allowed;
     }
 }

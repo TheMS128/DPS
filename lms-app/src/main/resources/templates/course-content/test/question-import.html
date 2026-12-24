@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Импорт вопросов</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/course-content/test/questions(testId=${importTestId})}" class="text-decoration-none text-muted">
+            <i class="ei ei-arrow-left"></i> Назад к вопросам теста
+        </a>
+        <h2 class="fw-bold mt-2">Импорт вопросов</h2>
+    </div>
+
+    <div th:if="${importErrors != null}" class="alert alert-danger" role="alert">
+        <p class="mb-2">Ни один вопрос не добавлен. Исправьте ошибки и загрузите файл снова.</p>
+        <ul class="mb-0">
+            <li th:each="error : ${importErrors}" th:text="${error}"></li>
+        </ul>
+    </div>
+
+    <form th:action="@{/course-content/test/question-import}" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="testId" th:value="${importTestId}"/>
+        <label for="file" class="form-label fw-bold">Файл с вопросами</label>
+        <input type="file" id="file" name="file" class="form-control" accept=".json,application/json" required/>
+        <div class="form-text">
+            JSON в кодировке UTF-8, до 1 МБ и 200 вопросов. Вопросы добавятся к уже существующим.
+            <a th:href="@{/examples/questions.json}" download="questions.json">Скачать пример со всеми видами вопросов</a>
+        </div>
+
+        <div class="d-flex mt-4 border-top pt-3">
+            <button type="submit" class="btn btn-success px-4 me-2">Импортировать</button>
+            <a th:href="@{/course-content/test/questions(testId=${importTestId})}" class="btn btn-secondary">Отмена</a>
+        </div>
+    </form>
+</div>
+</body>
+</html>

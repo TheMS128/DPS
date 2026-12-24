@@ -12,6 +12,7 @@ import com.project.models.Subject;
 import com.project.models.TestAttempt;
 import com.project.models.User;
 import com.project.models.enums.ContentStatus;
+import com.project.models.enums.QuestionType;
 import com.project.models.enums.Role;
 import com.project.models.question.ChoiceAnswer;
 import com.project.models.question.ChoiceOption;
@@ -30,13 +31,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 
@@ -48,6 +52,7 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -311,6 +316,55 @@ class TestAttemptFlowTest {
     }
 
     @Test
+    void importedQuestionsAreSavedInFileOrder() throws Exception {
+        com.project.models.Test target = createTest(ContentStatus.PUBLISHED);
+        sync();
+        byte[] example = getClass().getResourceAsStream("/static/examples/questions.json").readAllBytes();
+
+        importQuestions(target, example, teacher())
+                .andExpect(redirectedUrl("/course-content/test/questions?testId=" + target.getId()));
+        sync();
+
+        assertThat(questions(target)).extracting(Question::getType).containsExactly(QuestionType.values());
+        mockMvc.perform(get("/course-content/test/questions").with(teacher()).param("testId", target.getId().toString()))
+                .andExpect(status().isOk());
+        assertThat(take(target).getQuestions()).hasSize(QuestionType.values().length);
+    }
+
+    @Test
+    void importWithErrorSavesNothing() throws Exception {
+        com.project.models.Test target = createTest(ContentStatus.PUBLISHED);
+        sync();
+
+        importQuestions(target, """
+                {"version": 1, "questions": [
+                  {"type": "TRUE_FALSE", "text": "Верный вопрос", "correct": true},
+                  {"type": "OPEN", "text": "?", "<script>": 1}]}""".getBytes(StandardCharsets.UTF_8), teacher())
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Вопрос 2: неизвестное поле «&lt;script&gt;»")));
+        sync();
+
+        assertThat(questions(target)).isEmpty();
+    }
+
+    @Test
+    void foreignTeacherAndStudentCannotImport() throws Exception {
+        com.project.models.Test target = createTest(ContentStatus.PUBLISHED);
+        persist(User.builder().email("foreign@test.com").password("-").fullName("Чужой").role(Role.ROLE_TEACHER).build());
+        sync();
+        byte[] example = getClass().getResourceAsStream("/static/examples/questions.json").readAllBytes();
+        var foreign = user("foreign@test.com").authorities(new SimpleGrantedAuthority(Role.ROLE_TEACHER.name()));
+
+        importQuestions(target, example, foreign).andExpect(redirectedUrl("/access-denied"));
+        mockMvc.perform(get("/course-content/test/question-import").with(foreign).param("testId", target.getId().toString()))
+                .andExpect(redirectedUrl("/access-denied"));
+        importQuestions(target, example, student());
+        sync();
+
+        assertThat(questions(target)).isEmpty();
+    }
+
+    @Test
     void createdGapFillIsShownAndGraded() throws Exception {
         com.project.models.Test target = createTest(ContentStatus.PUBLISHED);
         sync();
@@ -346,6 +400,13 @@ class TestAttemptFlowTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Укажите верный ответ числом")))
                 .andExpect(content().string(containsString("value=\"три\"")));
+    }
+
+    private ResultActions importQuestions(com.project.models.Test target, byte[] json, RequestPostProcessor user) throws Exception {
+        return mockMvc.perform(multipart("/course-content/test/question-import")
+                .file(new MockMultipartFile("file", "questions.json", "application/json", json))
+                .param("testId", target.getId().toString())
+                .with(csrf()).with(user));
     }
 
     private static String id(List<AnswerOptionTakeDto> options, String text) {
