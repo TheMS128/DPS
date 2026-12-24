@@ -1,5 +1,6 @@
 package com.project.models;
 
+import com.project.models.enums.ContentStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -63,6 +64,14 @@ public class LabWork {
     @Column(name = "is_mandatory", nullable = false, columnDefinition = "boolean default true")
     @Builder.Default
     private Boolean isMandatory = true;
+
+    /**
+     * Статус видимости работы для студентов.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private ContentStatus status = ContentStatus.HIDDEN;
 
     /**
      * Учебный предмет, к которому относится работа.

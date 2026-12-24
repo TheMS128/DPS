@@ -46,18 +46,16 @@ public class LabController {
      * Загружает файлы решения лабораторной работы студентом.
      * <p>
      *
-     * @param labId     идентификатор лабораторной работы.
-     * @param files     список прикрепленных файлов.
-     * @param subjectId идентификатор предмета для редиректа.
-     * @param ra        атрибуты для уведомлений.
-     * @param auth      объект текущей сессии.
-     * @return редирект на страницу просмотра курса.
+     * @param labId идентификатор лабораторной работы.
+     * @param files список прикрепленных файлов.
+     * @param ra    атрибуты для уведомлений.
+     * @param auth  объект текущей сессии.
+     * @return редирект на страницу лабораторной работы.
      */
     @PostMapping("/submit")
     @PreAuthorize("hasAnyRole('STUDENT', 'TEACHER', 'ADMIN')")
     public String submitLab(@RequestParam Long labId,
                             @RequestParam("files") List<MultipartFile> files,
-                            @RequestParam Long subjectId,
                             RedirectAttributes ra,
                             Authentication auth) {
         log.info("User [{}] requested to submit lab work ID: {}", auth.getName(), labId);
@@ -65,19 +63,21 @@ public class LabController {
         if (files == null || files.isEmpty() || files.get(0).isEmpty()) {
             log.warn("Submission failed: Empty files uploaded by user [{}] for lab ID: {}", auth.getName(), labId);
             ra.addFlashAttribute("errorMessage", "Прикрепите хотя бы один файл.");
-            return "redirect:/subjects/details/" + subjectId;
+            return "redirect:/subjects/lab?id=" + labId;
         }
 
         try {
             labService.submitLab(labId, files, auth.getName());
             ra.addFlashAttribute("successMessage", "Работа успешно загружена!");
             log.info("User [{}] successfully submitted lab work ID: {}", auth.getName(), labId);
-        } catch (IOException | SecurityException e) {
+        } catch (SecurityException e) {
+            return "redirect:/access-denied";
+        } catch (IOException e) {
             log.error("Error saving lab files for user [{}] on lab ID: {}. Reason: {}", auth.getName(), labId, e.getMessage());
             ra.addFlashAttribute("errorMessage", "Ошибка при сохранении файлов: " + e.getMessage());
         }
 
-        return "redirect:/subjects/details/" + subjectId;
+        return "redirect:/subjects/lab?id=" + labId;
     }
 
     /**

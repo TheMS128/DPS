@@ -6,6 +6,7 @@ import com.project.models.Subject;
 import com.project.models.Test;
 import com.project.models.User;
 import com.project.models.enums.ContentStatus;
+import com.project.models.enums.CourseItemType;
 import com.project.models.enums.Role;
 import com.project.models.question.ChoiceOption;
 import com.project.models.question.SingleChoiceContent;
@@ -13,6 +14,7 @@ import com.project.repositories.GroupRepository;
 import com.project.repositories.SubjectRepository;
 import com.project.repositories.TestRepository;
 import com.project.repositories.UserRepository;
+import com.project.services.coursecontent.CourseSectionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
@@ -41,6 +43,7 @@ public class LoadTestSeederController {
     private final TestRepository testRepository;
     private final PasswordEncoder passwordEncoder;
     private final JdbcTemplate jdbcTemplate;
+    private final CourseSectionService sectionService;
 
     @PostMapping("/setup")
     public ResponseEntity<Map<String, Long>> setupData() {
@@ -77,6 +80,7 @@ public class LoadTestSeederController {
 
         test.setQuestions(List.of(question));
         test = testRepository.save(test);
+        sectionService.placeItem(subject, null, CourseItemType.TEST, test.getId());
 
         List<User> usersToSave = new ArrayList<>();
 

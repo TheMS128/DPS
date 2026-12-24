@@ -130,6 +130,11 @@
                         <ul class="dropdown-menu">
                             <li>
                                 <a class="dropdown-item" th:classappend="${courseId == null} ? 'disabled'"
+                                   th:href="${courseId != null} ? @{/course-content/sections(subjectId=${courseId})} : '#'">Разделы</a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item" th:classappend="${courseId == null} ? 'disabled'"
                                    th:href="${courseId != null} ? @{/course-content/lectures(subjectId=${courseId})} : '#'">Лекции</a>
                             </li>
                             <li>

@@ -12,6 +12,7 @@ import com.project.models.Subject;
 import com.project.models.TestAttempt;
 import com.project.models.User;
 import com.project.models.enums.ContentStatus;
+import com.project.models.enums.CourseItemType;
 import com.project.models.enums.QuestionType;
 import com.project.models.enums.Role;
 import com.project.models.question.ChoiceAnswer;
@@ -25,6 +26,7 @@ import com.project.models.question.QuestionContent;
 import com.project.models.question.ShortAnswerContent;
 import com.project.models.question.SingleChoiceContent;
 import com.project.models.question.TrueFalseContent;
+import com.project.services.coursecontent.CourseSectionService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -76,6 +78,9 @@ class TestAttemptFlowTest {
 
     @Autowired
     private EntityManager em;
+
+    @Autowired
+    private CourseSectionService sectionService;
 
     private Subject subject;
     private com.project.models.Test test;
@@ -458,7 +463,10 @@ class TestAttemptFlowTest {
     }
 
     private com.project.models.Test createTest(ContentStatus status) {
-        return persist(com.project.models.Test.builder().title("Протоколы").subject(subject).status(status).build());
+        com.project.models.Test created =
+                persist(com.project.models.Test.builder().title("Протоколы").subject(subject).status(status).build());
+        sectionService.placeItem(subject, null, CourseItemType.TEST, created.getId());
+        return created;
     }
 
     private Question createQuestion(com.project.models.Test target, int points, QuestionContent content) {

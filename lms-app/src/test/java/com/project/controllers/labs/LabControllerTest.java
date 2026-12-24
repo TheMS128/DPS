@@ -41,7 +41,6 @@ class LabControllerTest {
     @Test
     void submitLabRedirectsOnSuccess() throws Exception {
         Long labId = 1L;
-        Long subjectId = 10L;
         String email = "student@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_STUDENT.name());
         MockMultipartFile file = new MockMultipartFile("files", "test.txt", "text/plain", "data".getBytes());
@@ -50,10 +49,9 @@ class LabControllerTest {
                         .file(file)
                         .with(csrf())
                         .with(user(email).authorities(auth))
-                        .param("labId", labId.toString())
-                        .param("subjectId", subjectId.toString()))
+                        .param("labId", labId.toString()))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/subjects/details/" + subjectId))
+                .andExpect(redirectedUrl("/subjects/lab?id=" + labId))
                 .andExpect(flash().attributeExists("successMessage"))
                 .andReturn();
 
@@ -63,7 +61,6 @@ class LabControllerTest {
     @Test
     void submitLabRedirectsWithErrorOnEmptyFiles() throws Exception {
         Long labId = 1L;
-        Long subjectId = 10L;
         String email = "student@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_STUDENT.name());
         MockMultipartFile emptyFile = new MockMultipartFile("files", "", "text/plain", new byte[0]);
@@ -72,10 +69,9 @@ class LabControllerTest {
                         .file(emptyFile)
                         .with(csrf())
                         .with(user(email).authorities(auth))
-                        .param("labId", labId.toString())
-                        .param("subjectId", subjectId.toString()))
+                        .param("labId", labId.toString()))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/subjects/details/" + subjectId))
+                .andExpect(redirectedUrl("/subjects/lab?id=" + labId))
                 .andExpect(flash().attributeExists("errorMessage"))
                 .andReturn();
 

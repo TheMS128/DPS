@@ -1,8 +1,6 @@
 package com.project.dto.subjects;
 
-import com.project.models.Lecture;
 import com.project.models.Subject;
-import com.project.models.Test;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,8 +11,8 @@ import java.util.List;
 /**
  * DTO для передачи агрегированных данных о предмете на страницу деталей курса.
  * <p>
- * Инкапсулирует базовую информацию о курсе, а также предварительно отфильтрованные
- * списки лекций и тестов (с учетом прав доступа пользователя).
+ * Инкапсулирует базовую информацию о курсе и его разделы, отфильтрованные
+ * с учетом прав доступа пользователя.
  *
  * @author Anonymous
  * @version 1.0
@@ -31,14 +29,9 @@ public class SubjectDetailsDto {
     private Subject subject;
 
     /**
-     * Список лекций (все для преподавателя, только опубликованные для студента).
+     * Разделы с содержимым (все для преподавателя, только видимые для студента).
      */
-    private List<Lecture> lectures;
-
-    /**
-     * Список тестов (все для преподавателя, только опубликованные для студента).
-     */
-    private List<Test> tests;
+    private List<CourseSectionDto> sections;
 
     /**
      * Флаг, указывающий, является ли запрашивающий пользователь студентом.

@@ -56,9 +56,14 @@
             </h2>
         </div>
 
-        <a th:href="@{/subjects/details/{id}(id=${contentModel.id})}" class="btn btn-outline-dark">
-            <i class="ei ei-eye"></i> Предпросмотр
-        </a>
+        <div class="d-flex gap-2 text-nowrap flex-shrink-0">
+            <a th:href="@{/course-content/sections(subjectId=${contentModel.id})}" class="btn btn-primary">
+                <i class="ei ei-list-ul"></i> Разделы
+            </a>
+            <a th:href="@{/subjects/details/{id}(id=${contentModel.id})}" class="btn btn-outline-dark">
+                <i class="ei ei-eye"></i> Предпросмотр
+            </a>
+        </div>
     </div>
 
     <div class="row g-4 mb-4 justify-content-center">
