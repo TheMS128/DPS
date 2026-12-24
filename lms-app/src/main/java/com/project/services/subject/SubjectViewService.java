@@ -10,17 +10,18 @@ import com.project.models.Lecture;
 import com.project.models.LectureAttachment;
 import com.project.models.Subject;
 import com.project.models.SubjectGrade;
-import com.project.models.Test;
 import com.project.models.TestAttempt;
 import com.project.models.User;
 import com.project.models.enums.ContentStatus;
-import com.project.repositories.GroupRepository;
+import com.project.models.enums.CourseItemType;
 import com.project.repositories.LabSubmissionRepository;
 import com.project.repositories.LabWorkRepository;
 import com.project.repositories.LectureRepository;
 import com.project.repositories.SubjectGradeRepository;
 import com.project.repositories.SubjectRepository;
 import com.project.repositories.UserRepository;
+import com.project.services.coursecontent.ContentVisibilityService;
+import com.project.services.coursecontent.CourseSectionService;
 import com.project.storage.FileStorage;
 import com.project.storage.StoredFileNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +34,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
-import java.util.stream.Collectors;
 
 /**
  * Сервис для управления предметами и лекциями.
@@ -50,13 +50,14 @@ import java.util.stream.Collectors;
 public class SubjectViewService {
 
     private final UserRepository userRepository;
-    private final GroupRepository groupRepository;
     private final LectureRepository lectureRepository;
     private final SubjectRepository subjectRepository;
     private final LabSubmissionRepository labSubmissionRepository;
     private final SubjectGradeRepository subjectGradeRepository;
     private final LabWorkRepository labWorkRepository;
     private final FileStorage fileStorage;
+    private final CourseSectionService sectionService;
+    private final ContentVisibilityService visibilityService;
 
     /**
      * Возвращает список предметов, доступных пользователю в зависимости от его роли.
@@ -99,21 +100,12 @@ public class SubjectViewService {
         Subject subject = subjectRepository.findById(subjectId).orElseThrow();
         User user = userRepository.findByEmail(email).orElseThrow();
 
-        if (!isStaff && !groupRepository.existsByStudentsContainingAndSubjectsContaining(user, subject)) {
+        if (!visibilityService.canViewSubject(user, subject)) {
             log.warn("Access denied: User [{}] does not have permission to view subject ID: {}", email, subjectId);
             throw new SecurityException("Доступ к предмету запрещен");
         }
 
-        List<Lecture> lectures = isStaff ? subject.getLectures() : subject.getLectures().stream()
-                .filter(l -> l.getStatus() == ContentStatus.PUBLISHED)
-                .collect(Collectors.toList());
-
-        List<Test> tests = isStaff ? subject.getTests() : subject.getTests().stream()
-                .filter(t -> t.getStatus() == ContentStatus.PUBLISHED)
-                .collect(Collectors.toList());
-
-        log.info("Successfully prepared details for subject ID: {} (Lectures: {}, Tests: {})", subjectId, lectures.size(), tests.size());
-        return new SubjectDetailsDto(subject, lectures, tests, !isStaff);
+        return new SubjectDetailsDto(subject, sectionService.getSections(subject, !isStaff), !isStaff);
     }
 
     /**
@@ -122,25 +114,22 @@ public class SubjectViewService {
      * @param lectureId идентификатор запрашиваемой лекции.
      * @param fileId    идентификатор конкретного файла (прикрепления).
      * @param email     email текущего пользователя.
-     * @param isStaff   флаг прав персонала (админ или учитель).
      * @return файл и его оригинальное имя.
      * @throws SecurityException           если студенту лекция недоступна.
      * @throws NoSuchElementException      если лекции или файла в ней нет.
      * @throws StoredFileNotFoundException если запись в БД есть, а файла в хранилище нет.
      */
     @Transactional(readOnly = true)
-    public FileDownloadDto getLectureResource(Long lectureId, Long fileId, String email, boolean isStaff) {
+    public FileDownloadDto getLectureResource(Long lectureId, Long fileId, String email) {
         log.info("User [{}] initiated file download for lecture ID: {}, file ID: {}", email, lectureId, fileId);
 
         Lecture lecture = lectureRepository.findById(lectureId).orElseThrow();
         User user = userRepository.findByEmail(email).orElseThrow();
 
-        if (!isStaff) {
-            if (lecture.getStatus() != ContentStatus.PUBLISHED ||
-                    !groupRepository.existsByStudentsContainingAndSubjectsContaining(user, lecture.getSubject())) {
-                log.warn("Access denied: User [{}] attempted to download restricted or unpublished lecture ID: {}", email, lectureId);
-                throw new SecurityException("Доступ к лекции запрещен");
-            }
+        if (!visibilityService.canViewItem(
+                user, lecture.getSubject(), CourseItemType.LECTURE, lectureId, lecture.getStatus())) {
+            log.warn("Access denied: User [{}] attempted to download restricted or unpublished lecture ID: {}", email, lectureId);
+            throw new SecurityException("Доступ к лекции запрещен");
         }
 
         LectureAttachment attachment = lecture.getAttachments().stream()
@@ -152,29 +141,38 @@ public class SubjectViewService {
     }
 
     /**
+     * Возвращает лабораторную работу для её страницы.
+     *
+     * @param labId идентификатор лабораторной работы.
+     * @param email email текущего пользователя.
+     * @throws SecurityException      если студенту работа недоступна.
+     * @throws NoSuchElementException если лабораторной нет.
+     */
+    @Transactional(readOnly = true)
+    public LabWork getLab(Long labId, String email) {
+        LabWork lab = labWorkRepository.findById(labId).orElseThrow();
+        User user = userRepository.findByEmail(email).orElseThrow();
+        if (!visibilityService.canViewItem(user, lab.getSubject(), CourseItemType.LAB, labId, lab.getStatus())) {
+            log.warn("Access denied: User [{}] is not permitted to access lab ID: {}", email, labId);
+            throw new SecurityException("Доступ к лабораторной работе запрещен");
+        }
+        return lab;
+    }
+
+    /**
      * Подготавливает методический материал лабораторной работы к скачиванию с проверкой прав.
-     * Студенту доступны материалы лабораторных тех предметов, на которые записана его группа.
      *
      * @param labId   идентификатор лабораторной работы.
      * @param fileId  идентификатор вложения.
      * @param email   email текущего пользователя.
-     * @param isStaff флаг прав персонала (админ или учитель).
      * @return файл и его оригинальное имя.
-     * @throws SecurityException           если студенту предмет недоступен.
+     * @throws SecurityException           если студенту работа недоступна.
      * @throws NoSuchElementException      если лабораторной или вложения в ней нет.
      * @throws StoredFileNotFoundException если запись в БД есть, а файла в хранилище нет.
      */
     @Transactional(readOnly = true)
-    public FileDownloadDto getLabAttachmentResource(Long labId, Long fileId, String email, boolean isStaff) {
-        LabWork lab = labWorkRepository.findById(labId).orElseThrow();
-
-        if (!isStaff) {
-            User user = userRepository.findByEmail(email).orElseThrow();
-            if (!groupRepository.existsByStudentsContainingAndSubjectsContaining(user, lab.getSubject())) {
-                log.warn("Access denied: User [{}] attempted to download attachment of lab ID: {}", email, labId);
-                throw new SecurityException("Доступ к материалам лабораторной работы запрещен");
-            }
-        }
+    public FileDownloadDto getLabAttachmentResource(Long labId, Long fileId, String email) {
+        LabWork lab = getLab(labId, email);
 
         LabAttachment attachment = lab.getAttachments().stream()
                 .filter(att -> att.getId().equals(fileId))
@@ -234,6 +232,9 @@ public class SubjectViewService {
 
         boolean allMandatoryLabsGraded = subject.getLabWorks().stream()
                 .filter(LabWork::getIsMandatory)
+                // Работа, которую студент не видит, допуску не мешает.
+                .filter(lab -> visibilityService.canViewItem(
+                        student, subject, CourseItemType.LAB, lab.getId(), lab.getStatus()))
                 .allMatch(lab -> gradedLabWorkIds.contains(lab.getId()));
 
         log.info("Student [{}] current score: {}. All mandatory labs graded: {}", email, currentScore, allMandatoryLabsGraded);

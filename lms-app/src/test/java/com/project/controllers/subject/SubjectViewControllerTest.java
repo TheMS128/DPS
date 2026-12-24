@@ -75,7 +75,7 @@ class SubjectViewControllerTest {
         String email = "student@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_STUDENT.name());
         SubjectDetailsDto mockDto = new SubjectDetailsDto(
-                new Subject(), Collections.emptyList(), Collections.emptyList(), true
+                new Subject(), Collections.emptyList(), true
         );
 
         when(subjectViewService.getSubjectDetails(eq(subjectId), eq(email), anyBoolean())).thenReturn(mockDto);
@@ -125,7 +125,7 @@ class SubjectViewControllerTest {
         Resource mockResource = new ByteArrayResource("test content".getBytes());
         FileDownloadDto mockDto = new FileDownloadDto(mockResource, "test.pdf");
 
-        when(subjectViewService.getLectureResource(eq(lectureId), eq(fileId), eq(email), anyBoolean())).thenReturn(mockDto);
+        when(subjectViewService.getLectureResource(eq(lectureId), eq(fileId), eq(email))).thenReturn(mockDto);
 
         MvcResult result = mockMvc.perform(get("/subjects/download-lecture")
                         .with(user(email).authorities(auth))
@@ -145,7 +145,7 @@ class SubjectViewControllerTest {
         String email = "user@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_STUDENT.name());
 
-        when(subjectViewService.getLectureResource(anyLong(), anyLong(), anyString(), anyBoolean()))
+        when(subjectViewService.getLectureResource(anyLong(), anyLong(), anyString()))
                 .thenThrow(new RuntimeException("File not found"));
 
         MvcResult result = mockMvc.perform(get("/subjects/download-lecture")

@@ -30,6 +30,11 @@ public class TestDto {
     private Long subjectId;
 
     /**
+     * Раздел для нового элемента; без него элемент попадёт в раздел по умолчанию.
+     */
+    private Long sectionId;
+
+    /**
      * Название теста.
      */
     @NotBlank(message = "Название теста обязательно")

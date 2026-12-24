@@ -5,6 +5,7 @@ import com.project.models.Lecture;
 import com.project.models.LectureAttachment;
 import com.project.models.Subject;
 import com.project.models.enums.ContentStatus;
+import com.project.models.enums.CourseItemType;
 import com.project.repositories.LectureRepository;
 import com.project.repositories.SubjectRepository;
 import com.project.storage.FileStorage;
@@ -39,6 +40,7 @@ public class CourseLectureService {
     private final LectureRepository lectureRepository;
     private final SubjectRepository subjectRepository;
     private final CourseDashboardService courseDashboardService;
+    private final CourseSectionService sectionService;
     private final FileStorage fileStorage;
 
     /**
@@ -105,6 +107,7 @@ public class CourseLectureService {
         }
 
         lectureRepository.save(lecture);
+        sectionService.placeItem(subject, dto.getSectionId(), CourseItemType.LECTURE, lecture.getId());
         log.info("New lecture '{}' created with {} files for subject ID: {}",
                 dto.getTitle(), lecture.getAttachments().size(), dto.getSubjectId());
     }
@@ -193,6 +196,7 @@ public class CourseLectureService {
             fileStorage.delete(att.getFilePath());
         }
         lectureRepository.delete(lecture);
+        sectionService.removeItem(CourseItemType.LECTURE, lectureId);
 
         log.info("Lecture ID: {} and all associated physical files were permanently deleted", lectureId);
         return subjectId;

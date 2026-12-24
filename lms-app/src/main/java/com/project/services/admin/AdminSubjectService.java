@@ -12,6 +12,7 @@ import com.project.models.enums.SubjectType;
 import com.project.repositories.GroupRepository;
 import com.project.repositories.SubjectRepository;
 import com.project.repositories.UserRepository;
+import com.project.services.coursecontent.CourseSectionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,7 @@ import java.util.stream.Collectors;
 public class AdminSubjectService {
 
     private final SubjectRepository subjectRepository;
+    private final CourseSectionService sectionService;
     private final UserRepository userRepository;
     private final GroupRepository groupRepository;
 
@@ -146,6 +148,7 @@ public class AdminSubjectService {
 
         updateSubjectLinks(subject, dto.getSelectedTeacherIds(), dto.getSelectedGroupIds());
         subjectRepository.save(subject);
+        sectionService.createDefaultSections(subject);
         log.info("Subject successfully created with ID: {}", subject.getId());
     }
 

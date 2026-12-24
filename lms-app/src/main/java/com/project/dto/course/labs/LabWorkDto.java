@@ -32,6 +32,11 @@ public class LabWorkDto {
     private Long subjectId;
 
     /**
+     * Раздел для нового элемента; без него элемент попадёт в раздел по умолчанию.
+     */
+    private Long sectionId;
+
+    /**
      * Заголовок лабораторной работы.
      */
     @NotBlank(message = "Название обязательно")

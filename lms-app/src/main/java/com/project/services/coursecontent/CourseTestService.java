@@ -8,6 +8,7 @@ import com.project.models.Test;
 import com.project.models.TestAttempt;
 import com.project.models.User;
 import com.project.models.enums.ContentStatus;
+import com.project.models.enums.CourseItemType;
 import com.project.repositories.QuestionRepository;
 import com.project.repositories.SubjectRepository;
 import com.project.repositories.TestAttemptRepository;
@@ -46,6 +47,7 @@ public class CourseTestService {
     private final SubjectRepository subjectRepository;
     private final TestAttemptRepository testAttemptRepository;
     private final CourseDashboardService courseDashboardService;
+    private final CourseSectionService sectionService;
     private final QuestionTypes questionTypes;
 
     /**
@@ -118,6 +120,7 @@ public class CourseTestService {
                 .build();
 
         testRepository.save(test);
+        sectionService.placeItem(test.getSubject(), dto.getSectionId(), CourseItemType.TEST, test.getId());
         log.info("New test '{}' created and hidden for subject ID: {}. Mandatory status: {}",
                 dto.getTitle(), dto.getSubjectId(), test.getIsMandatory());
     }
@@ -189,6 +192,7 @@ public class CourseTestService {
         Long subjectId = test.getSubject().getId();
 
         testRepository.delete(test);
+        sectionService.removeItem(CourseItemType.TEST, testId);
         log.info("Test ID: {} and all its associated questions were permanently deleted", testId);
         return subjectId;
     }
