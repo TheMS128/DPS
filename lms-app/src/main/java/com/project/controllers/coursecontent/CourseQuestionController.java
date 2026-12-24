@@ -1,7 +1,6 @@
 package com.project.controllers.coursecontent;
 
 import com.project.dto.course.tests.QuestionDto;
-import com.project.services.coursecontent.CourseDashboardService;
 import com.project.services.coursecontent.CourseQuestionService;
 import com.project.services.coursecontent.CourseTestService;
 import jakarta.validation.Valid;
@@ -39,7 +38,6 @@ public class CourseQuestionController {
 
     private final CourseQuestionService questionService;
     private final CourseTestService testService;
-    private final CourseDashboardService dashboardService;
 
     /**
      * Отображает страницу управления вопросами внутри выбранного теста.
@@ -104,7 +102,7 @@ public class CourseQuestionController {
 
         log.info("User [{}] initiated question creation for test ID: {}", email, dto.getTestId());
 
-        if (!dashboardService.hasAccessBySubject(dto.getSubjectId(), email, isAdmin)) {
+        if (!testService.hasAccessByTest(dto.getTestId(), email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to create question for test ID: {}", email, dto.getTestId());
             return "redirect:/access-denied";
         }
@@ -164,7 +162,7 @@ public class CourseQuestionController {
 
         log.info("User [{}] initiated question update for question ID: {}", email, dto.getId());
 
-        if (!dashboardService.hasAccessBySubject(dto.getSubjectId(), email, isAdmin)) {
+        if (!questionService.hasAccessByQuestion(dto.getId(), email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to update question ID: {}", email, dto.getId());
             return "redirect:/access-denied";
         }
@@ -179,10 +177,10 @@ public class CourseQuestionController {
             return "course-content/test/question-edit";
         }
 
-        questionService.updateQuestion(dto);
+        Long testId = questionService.updateQuestion(dto);
         log.info("User [{}] successfully updated question ID: {}", email, dto.getId());
 
-        return "redirect:/course-content/test/questions?testId=" + dto.getTestId();
+        return "redirect:/course-content/test/questions?testId=" + testId;
     }
 
     /**
