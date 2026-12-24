@@ -220,6 +220,10 @@ class QuestionTypesTest {
         assertInvalid(GapText.parse("Без пропусков", false, false, false), "хотя бы один пропуск");
         assertInvalid(GapText.parse(null, false, false, false), "хотя бы один пропуск");
         assertInvalid(GapText.parse("Текст [[ответ", false, false, false), "Закройте");
+        assertInvalid(GapText.parse("Текст [[ответ, [[TCP]]", false, false, false), "Закройте");
+        assertInvalid(GapText.parse("[[".repeat(500_000), false, false, false), "Закройте");
+        assertInvalid(GapText.parse("Текст [[ответ\n]]", false, false, false), "Закройте");
+        assertInvalid(GapText.parse("[[" + "a".repeat(1_000_000), false, false, false), "Закройте");
         assertInvalid(GapText.parse("Текст [[ | ]]", false, false, false), "верный ответ в каждом");
         assertInvalid(GapText.parse("[[a]] ".repeat(51), false, false, false), "не больше 50");
         assertInvalid(new OpenContent(" "), "эталонный ответ");
