@@ -15,6 +15,23 @@
         <property name="ignorePattern" value="^(package|import) |https?://"/>
     </module>
 
+    <!-- Ровно одна пустая строка между заголовком типа и первым элементом его тела.
+         EmptyLineSeparator это место не проверяет. Пустое тело не трогаем. -->
+    <module name="RegexpMultiline">
+        <property name="id" value="BlankLineAfterTypeHeader"/>
+        <property name="fileExtensions" value="java"/>
+        <property name="format" value="^[ \t]*+(?:(?:public|protected|private|abstract|static|final|sealed|non-sealed|strictfp|value)\s+)*+(?:class|interface|enum|record|@interface)\s+\w[^{;]*+\{[ \t]*+\r?\n(?:(?!\s*\})(?![ \t]*\r?\n)|[ \t]*\r?\n[ \t]*\r?\n)"/>
+        <property name="message" value="После заголовка типа должна идти ровно одна пустая строка."/>
+    </module>
+
+    <!-- То же между константами перечисления и следующим элементом (константы с телом не проверяются) -->
+    <module name="RegexpMultiline">
+        <property name="id" value="BlankLineAfterEnumConstants"/>
+        <property name="fileExtensions" value="java"/>
+        <property name="format" value="^[ \t]*+(?:(?:public|protected|private|static|strictfp)\s+)*+enum\s+\w[^{;]*+\{(?:/\*(?:[^*]++|\*(?!/))*+\*/|//[^\n]*+|&quot;(?:[^&quot;\\]|\\.)*+&quot;|[^;/{}&quot;]++)*+;[ \t]*+\r?\n(?:(?!\s*\})(?![ \t]*\r?\n)|[ \t]*\r?\n[ \t]*\r?\n)"/>
+        <property name="message" value="После констант перечисления должна идти ровно одна пустая строка."/>
+    </module>
+
     <!-- Точечное исключение: @SuppressWarnings("checkstyle:имяправила") -->
     <module name="SuppressWarningsFilter"/>
 
@@ -55,6 +72,12 @@
         <module name="WhitespaceAfter"/>
         <module name="OneStatementPerLine"/>
         <module name="MultipleVariableDeclarations"/>
+
+        <!-- Одна пустая строка между элементами типа; поля подряд можно не разделять -->
+        <module name="EmptyLineSeparator">
+            <property name="allowNoEmptyLineBetweenFields" value="true"/>
+            <property name="allowMultipleEmptyLines" value="false"/>
+        </module>
 
         <!-- Перенос параметров метода: по одному на строку под первым
              либо все с новой строки с отступом 8 пробелов -->
