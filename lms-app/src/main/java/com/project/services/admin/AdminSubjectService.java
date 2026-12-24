@@ -265,7 +265,9 @@ public class AdminSubjectService {
         int mandatoryTestsScore = subject.getTests().stream()
                 .filter(test -> test.getIsMandatory() == null || test.getIsMandatory())
                 .mapToInt(test -> {
-                    if (test.getQuestions() == null) return 0;
+                    if (test.getQuestions() == null) {
+                        return 0;
+                    }
                     return test.getQuestions().stream()
                             .mapToInt(q -> q.getPoints() != null ? Math.round(q.getPoints()) : 0)
                             .sum();
@@ -395,7 +397,8 @@ public class AdminSubjectService {
      * @param assessmentType текущая форма итогового контроля.
      * @param fallbackAction callback-функция для исправления некорректного статуса аттестации.
      */
-    private void enforceAssessmentLogic(SubjectType subjectType, AssessmentType assessmentType,
+    private void enforceAssessmentLogic(SubjectType subjectType,
+                                        AssessmentType assessmentType,
                                         java.util.function.Consumer<AssessmentType> fallbackAction) {
         if (assessmentType == AssessmentType.EXAM && subjectType != SubjectType.STANDARD) {
             log.warn("Invalid combination detected: SubjectType={}, AssessmentType={}. Forcing fallback.", subjectType, assessmentType);

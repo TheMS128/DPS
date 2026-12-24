@@ -5,8 +5,17 @@ import com.project.dto.course.labs.LabAttachmentDto;
 import com.project.dto.course.labs.LabSubmissionDto;
 import com.project.dto.course.labs.LabWorkDto;
 import com.project.dto.subjects.FileDownloadDto;
-import com.project.models.*;
-import com.project.repositories.*;
+import com.project.models.LabAttachment;
+import com.project.models.LabSubmission;
+import com.project.models.LabSubmissionFile;
+import com.project.models.LabWork;
+import com.project.models.Subject;
+import com.project.models.User;
+import com.project.repositories.LabAttachmentRepository;
+import com.project.repositories.LabSubmissionRepository;
+import com.project.repositories.LabWorkRepository;
+import com.project.repositories.SubjectRepository;
+import com.project.repositories.UserRepository;
 import com.project.storage.FileStorage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -114,7 +123,9 @@ public class LabService {
         submission.getFiles().clear();
 
         for (MultipartFile file : files) {
-            if (file.isEmpty()) continue;
+            if (file.isEmpty()) {
+                continue;
+            }
 
             String originalName = StringUtils.cleanPath(Objects.requireNonNull(file.getOriginalFilename()));
             String key = fileStorage.store("labs/submissions", originalName, file.getInputStream(), file.getSize());
@@ -397,10 +408,14 @@ public class LabService {
      * Кладёт методические материалы в хранилище и привязывает их к лабораторной работе.
      */
     private void handleAttachments(LabWork labWork, List<MultipartFile> files) throws IOException {
-        if (files == null || files.isEmpty()) return;
+        if (files == null || files.isEmpty()) {
+            return;
+        }
 
         for (MultipartFile file : files) {
-            if (file.isEmpty()) continue;
+            if (file.isEmpty()) {
+                continue;
+            }
 
             String originalName = StringUtils.cleanPath(Objects.requireNonNull(file.getOriginalFilename()));
             String key = fileStorage.store("labs/attachments", originalName, file.getInputStream(), file.getSize());

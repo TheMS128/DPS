@@ -1,7 +1,10 @@
-// Общие настройки для всех Java-модулей: версия языка, кодировка, JUnit.
+// Общие настройки для всех Java-модулей: версия языка, кодировка, JUnit, проверка стиля.
 plugins {
     id 'java'
+    id 'checkstyle'
 }
+
+def libs = extensions.getByType(VersionCatalogsExtension).named('libs')
 
 group = 'com.project'
 version = '1.0-SNAPSHOT'
@@ -15,6 +18,12 @@ java {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.compilerArgs << '-parameters'
+}
+
+// Правила — в config/checkstyle/checkstyle.xml, проверка входит в build и check.
+checkstyle {
+    toolVersion = libs.findVersion('checkstyle').get().requiredVersion
+    maxWarnings = 0
 }
 
 tasks.withType(Test).configureEach {

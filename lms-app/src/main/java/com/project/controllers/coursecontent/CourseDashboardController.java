@@ -11,7 +11,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
@@ -76,8 +80,10 @@ public class CourseDashboardController {
      * @return редирект на главную страницу управления курсом.
      */
     @PostMapping("/change-subject-status")
-    public String changeSubjectStatus(@RequestParam Long subjectId, @RequestParam ContentStatus status,
-                                      RedirectAttributes ra, Authentication auth) {
+    public String changeSubjectStatus(@RequestParam Long subjectId,
+                                      @RequestParam ContentStatus status,
+                                      RedirectAttributes ra,
+                                      Authentication auth) {
         String email = auth.getName();
         boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
 

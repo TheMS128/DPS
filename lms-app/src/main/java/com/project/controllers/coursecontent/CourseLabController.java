@@ -12,7 +12,11 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.io.IOException;
 
@@ -97,7 +101,9 @@ public class CourseLabController {
      * @throws IOException при ошибке сохранения файлов задания.
      */
     @PostMapping("/lab/create")
-    public String createLab(@Valid @ModelAttribute("labWorkDto") LabWorkDto dto, BindingResult result, Authentication auth) throws IOException {
+    public String createLab(@Valid @ModelAttribute("labWorkDto") LabWorkDto dto,
+                            BindingResult result,
+                            Authentication auth) throws IOException {
         String email = auth.getName();
         log.info("User [{}] initiated lab creation for subject ID: {}", email, dto.getSubjectId());
 
@@ -139,7 +145,9 @@ public class CourseLabController {
      * @throws IOException при ошибке сохранения новых файлов.
      */
     @PostMapping("/lab/edit")
-    public String editLab(@Valid @ModelAttribute("labWorkDto") LabWorkDto dto, BindingResult result, Authentication auth) throws IOException {
+    public String editLab(@Valid @ModelAttribute("labWorkDto") LabWorkDto dto,
+                          BindingResult result,
+                          Authentication auth) throws IOException {
         String email = auth.getName();
         log.info("User [{}] initiated lab update for lab ID: {}", email, dto.getId());
 

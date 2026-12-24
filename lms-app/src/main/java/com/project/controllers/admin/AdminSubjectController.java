@@ -17,7 +17,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
@@ -84,7 +88,9 @@ public class AdminSubjectController {
      */
     @PostMapping("/subject/create")
     public String createSubject(@Valid @ModelAttribute("createSubjectDto") CreateSubjectDto dto,
-                                BindingResult result, Model model, Authentication auth) {
+                                BindingResult result,
+                                Model model,
+                                Authentication auth) {
         log.info("Admin [{}] initiated subject creation with title: '{}'", auth.getName(), dto.getTitle());
 
         if (result.hasErrors()) {
@@ -126,7 +132,9 @@ public class AdminSubjectController {
      */
     @PostMapping("/subject/edit")
     public String editSubject(@Valid @ModelAttribute("editSubjectDto") EditSubjectDto dto,
-                              BindingResult result, Model model, Authentication auth) {
+                              BindingResult result,
+                              Model model,
+                              Authentication auth) {
         log.info("Admin [{}] initiated update for subject ID: {}", auth.getName(), dto.getId());
 
         if (result.hasErrors()) {
@@ -153,7 +161,8 @@ public class AdminSubjectController {
     @PostMapping("/subject/change-status")
     public String changeSubjectStatus(@RequestParam("subjectId") Long subjectId,
                                       @RequestParam("newStatus") ContentStatus newStatus,
-                                      RedirectAttributes ra, Authentication auth) {
+                                      RedirectAttributes ra,
+                                      Authentication auth) {
         log.info("Admin [{}] initiated status change for subject ID: {} to {}", auth.getName(), subjectId, newStatus);
 
         if (newStatus == ContentStatus.PUBLISHED) {
