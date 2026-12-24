@@ -15,6 +15,7 @@ import com.project.models.enums.ContentStatus;
 import com.project.models.enums.Role;
 import com.project.models.question.ChoiceAnswer;
 import com.project.models.question.ChoiceOption;
+import com.project.models.question.GapFillAnswer;
 import com.project.models.question.MatchingAnswer;
 import com.project.models.question.MultipleChoiceContent;
 import com.project.models.question.NumericContent;
@@ -40,6 +41,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -258,6 +260,34 @@ class TestAttemptFlowTest {
         List<StudentAnswer> answers = attempt(form).getStudentAnswers();
         assertThat(answers).extracting(StudentAnswer::getPointsScored).containsExactly(2.5f, 5f);
         assertThat(((MatchingAnswer) answers.getFirst().getAnswer()).pairs()).hasSize(2);
+    }
+
+    @Test
+    void createdGapFillIsShownAndGraded() throws Exception {
+        com.project.models.Test target = createTest(ContentStatus.PUBLISHED);
+        sync();
+        create(target, "GAP_FILL", "partialCredit", "true", "gapText", "<b>Порт</b> [[80]] у [[HTTP|http]]");
+
+        mockMvc.perform(get("/course-content/test/question-edit").with(teacher())
+                        .param("id", questions(target).getFirst().getId().toString()))
+                .andExpect(content().string(containsString("[[80]] у [[HTTP|http]]")));
+        mockMvc.perform(get("/subjects/take-test").with(student()).param("testId", target.getId().toString()))
+                .andExpect(content().string(containsString("&lt;b&gt;Порт&lt;/b&gt;")))
+                .andExpect(content().string(not(containsString("HTTP"))));
+        sync();
+        TakeTestDto form = take(target);
+
+        mockMvc.perform(post("/subjects/submit-test").with(csrf()).with(student())
+                        .param("testAttemptId", form.getTestAttemptId().toString())
+                        .param("answers[0].answerId", form.getQuestions().getFirst().getAnswerId().toString())
+                        .param("answers[0].gaps[1]", "HTTP")
+                        .param("answers[0].gaps[7]", "лишний"))
+                .andExpect(status().is3xxRedirection());
+        sync();
+
+        StudentAnswer answer = attempt(form).getStudentAnswers().getFirst();
+        assertThat(answer.getPointsScored()).isEqualTo(2.5f);
+        assertThat(answer.getAnswer()).isEqualTo(new GapFillAnswer(List.of("", "HTTP")));
     }
 
     @Test

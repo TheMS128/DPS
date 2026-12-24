@@ -75,6 +75,9 @@
                     <span th:if="${q.type.name() == 'ORDERING'}" class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill">
                         <i class="ei ei-list-ul me-1"></i>Порядок
                     </span>
+                    <span th:if="${q.type.name() == 'GAP_FILL'}" class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill">
+                        <i class="ei ei-pencil-square me-1"></i>Пропуски
+                    </span>
                     <span th:if="${q.type.name() == 'OPEN'}" class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill">
                         <i class="ei ei-text-paragraph me-1"></i>Открытый (ИИ)
                     </span>
