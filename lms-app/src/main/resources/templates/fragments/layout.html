@@ -7,9 +7,10 @@
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title>Система обучения</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
 
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
-    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css}">
+    <link rel="stylesheet" th:href="@{/css/icons.css}">
 
     <link rel="stylesheet" th:href="@{/css/site.css}"/>
 
@@ -27,12 +28,24 @@
             font-weight: 800;
             letter-spacing: -0.5px;
             font-size: 1.5rem;
+            white-space: nowrap;
         }
         .nav-link {
             font-weight: 500;
         }
         .nav-link:hover {
             color: #0d6efd !important;
+        }
+        .dropdown-submenu {
+            position: relative;
+        }
+        .dropdown-submenu > .dropdown-menu {
+            top: 0;
+            left: 100%;
+        }
+        .dropdown-submenu:hover > .dropdown-menu,
+        .dropdown-submenu:focus-within > .dropdown-menu {
+            display: block;
         }
 
         th.sortable { cursor: pointer; position: relative; padding-right: 20px !important; }
@@ -55,53 +68,179 @@
 <header>
     <nav class="navbar navbar-expand-lg navbar-light navbar-custom py-3">
         <div class="container">
-            <a class="navbar-brand text-primary" th:href="@{/}">
-                <i class="bi bi-mortarboard-fill me-2"></i>EduSystem
+            <a class="navbar-brand d-inline-flex align-items-center" th:href="@{/}">
+                <img th:src="@{/images/logo-mark.svg}" alt="" width="36" height="36" class="me-2"><span class="brand-dark">Edu</span><span class="text-primary">System</span>
             </a>
 
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
-            <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                <ul class="navbar-nav flex-grow-1 ms-lg-4" sec:authorize="isAuthenticated()">
+            <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between"
+                 th:with="courseId=${menu?.courseId}, testId=${menu?.testId}, labId=${menu?.labId}, inAttempt=${menu != null and menu.attempt}">
+                <ul class="navbar-nav flex-grow-1 ms-lg-3" sec:authorize="isAuthenticated()">
                     <li class="nav-item">
-                        <a class="nav-link text-dark me-3" th:href="@{/}">Главная</a>
+                        <a class="nav-link" th:classappend="${inAttempt} ? 'disabled'" th:href="@{/}">Главная</a>
                     </li>
 
-                    <li class="nav-item">
-                        <a class="nav-link text-dark me-3" sec:authorize="hasRole('ADMIN')"
-                           th:href="@{/admin/subject/manage}">
-                            Все курсы
-                        </a>
-                        <a class="nav-link text-dark me-3" sec:authorize="!hasRole('ADMIN')" th:href="@{/subjects}">
-                            Мои курсы
-                        </a>
+                    <li class="nav-item dropdown" sec:authorize="hasAnyRole('ADMIN', 'TEACHER', 'STUDENT')">
+                        <a class="nav-link dropdown-toggle" th:classappend="${inAttempt} ? 'disabled'" href="#"
+                           role="button" data-bs-toggle="dropdown" aria-expanded="false">Курсы</a>
+                        <ul class="dropdown-menu">
+                            <li sec:authorize="hasRole('ADMIN')">
+                                <a class="dropdown-item" th:href="@{/admin/subject/manage}">Все курсы</a>
+                            </li>
+                            <li sec:authorize="!hasRole('ADMIN')">
+                                <a class="dropdown-item" th:href="@{/subjects}">Мои курсы</a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li sec:authorize="hasAnyRole('ADMIN', 'TEACHER')">
+                                <a class="dropdown-item" th:classappend="${courseId == null} ? 'disabled'"
+                                   th:href="${courseId != null} ? @{/course-content(subjectId=${courseId})} : '#'">Панель курса</a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" th:classappend="${courseId == null} ? 'disabled'"
+                                   th:href="${courseId != null} ? @{/subjects/details/{id}(id=${courseId})} : '#'">Страница курса</a>
+                            </li>
+                            <li sec:authorize="hasAnyRole('ADMIN', 'TEACHER')"><hr class="dropdown-divider"></li>
+                            <li sec:authorize="hasAnyRole('ADMIN', 'TEACHER')">
+                                <a class="dropdown-item" th:classappend="${courseId == null} ? 'disabled'"
+                                   th:href="${courseId != null} ? @{/course-content(subjectId=${courseId})} + '#groups' : '#'">Доступ групп…</a>
+                            </li>
+                            <li class="dropdown-submenu" sec:authorize="hasAnyRole('ADMIN', 'TEACHER')">
+                                <a class="dropdown-item d-flex justify-content-between"
+                                   th:classappend="${courseId == null} ? 'disabled'" href="#">Статус <span>▸</span></a>
+                                <ul class="dropdown-menu" th:if="${courseId != null}">
+                                    <li th:each="status : ${ {'PUBLISHED', 'HIDDEN'} }">
+                                        <form th:action="@{/course-content/change-subject-status}" method="post">
+                                            <input type="hidden" name="subjectId" th:value="${courseId}"/>
+                                            <input type="hidden" name="status" th:value="${status}"/>
+                                            <button type="submit" class="dropdown-item"
+                                                    th:text="${status == 'PUBLISHED'} ? 'Опубликован' : 'Скрыт'"></button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </li>
+                        </ul>
                     </li>
 
-                    <li class="nav-item" sec:authorize="hasAnyRole('ADMIN', 'DEANERY')">
-                        <a class="nav-link"
-                           th:classappend="${requestURI != null and requestURI.startsWith('/reports') ? 'active fw-bold' : ''}"
-                           th:href="@{/reports}">
-                            <i class="bi bi-bar-chart-line"></i> Отчеты
-                        </a>
+                    <li class="nav-item dropdown" sec:authorize="hasAnyRole('ADMIN', 'TEACHER')">
+                        <a class="nav-link dropdown-toggle" th:classappend="${inAttempt} ? 'disabled'" href="#"
+                           role="button" data-bs-toggle="dropdown" aria-expanded="false">Содержание</a>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item" th:classappend="${courseId == null} ? 'disabled'"
+                                   th:href="${courseId != null} ? @{/course-content/lectures(subjectId=${courseId})} : '#'">Лекции</a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" th:classappend="${courseId == null} ? 'disabled'"
+                                   th:href="${courseId != null} ? @{/course-content/tests(subjectId=${courseId})} : '#'">Тесты</a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" th:classappend="${courseId == null} ? 'disabled'"
+                                   th:href="${courseId != null} ? @{/course-content/labs(subjectId=${courseId})} : '#'">Практика</a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item" th:classappend="${testId == null} ? 'disabled'"
+                                   th:href="${testId != null} ? @{/course-content/test/questions(testId=${testId})} : '#'">Вопросы теста</a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li class="dropdown-submenu">
+                                <a class="dropdown-item d-flex justify-content-between"
+                                   th:classappend="${courseId == null} ? 'disabled'" href="#">Создать <span>▸</span></a>
+                                <ul class="dropdown-menu" th:if="${courseId != null}">
+                                    <li>
+                                        <a class="dropdown-item"
+                                           th:href="@{/course-content/lecture/create(subjectId=${courseId})}">Лекцию…</a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item"
+                                           th:href="@{/course-content/test/create(subjectId=${courseId})}">Тест…</a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" th:classappend="${testId == null} ? 'disabled'"
+                                           th:href="${testId != null} ? @{/course-content/test/question-create(testId=${testId})} : '#'">Вопрос…</a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item"
+                                           th:href="@{/course-content/lab/create(subjectId=${courseId})}">Работу…</a>
+                                    </li>
+                                </ul>
+                            </li>
+                        </ul>
                     </li>
 
-                    <li class="nav-item" sec:authorize="hasRole('ADMIN')">
-                        <a class="nav-link text-danger" th:href="@{/admin}">
-                            <i class="bi bi-shield-lock-fill"></i> Администрирование
-                        </a>
+                    <li class="nav-item dropdown" sec:authorize="hasAnyRole('ADMIN', 'TEACHER')">
+                        <a class="nav-link dropdown-toggle" th:classappend="${inAttempt} ? 'disabled'" href="#"
+                           role="button" data-bs-toggle="dropdown" aria-expanded="false">Оценивание</a>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item" th:classappend="${labId == null} ? 'disabled'"
+                                   th:href="${labId != null} ? @{/labs/{id}/submissions(id=${labId})} : '#'">Сданные работы</a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" th:classappend="${testId == null} ? 'disabled'"
+                                   th:href="${testId != null} ? @{/course-content/test/stats(testId=${testId})} : '#'">Статистика теста</a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" th:classappend="${testId == null} ? 'disabled'"
+                                   th:href="${testId != null} ? @{/course-content/test/export-results(testId=${testId})} : '#'">Выгрузить результаты</a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item" th:classappend="${courseId == null} ? 'disabled'"
+                                   th:href="${courseId != null} ? @{/course-content/gradebook(subjectId=${courseId})} : '#'">Ведомость</a>
+                            </li>
+                        </ul>
+                    </li>
+
+                    <li class="nav-item dropdown" sec:authorize="hasAnyRole('ADMIN', 'DEANERY')">
+                        <a class="nav-link dropdown-toggle"
+                           th:classappend="${inAttempt ? 'disabled' : (requestURI != null and requestURI.startsWith('/reports') ? 'active fw-bold' : '')}"
+                           href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Отчёты</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" th:href="@{/reports} + '#students'">Успеваемость студентов…</a></li>
+                            <li><a class="dropdown-item" th:href="@{/reports} + '#teachers'">Активность преподавателей…</a></li>
+                        </ul>
+                    </li>
+
+                    <li class="nav-item dropdown" sec:authorize="hasRole('ADMIN')">
+                        <a class="nav-link dropdown-toggle" th:classappend="${inAttempt} ? 'disabled'" href="#"
+                           role="button" data-bs-toggle="dropdown" aria-expanded="false">Администрирование</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" th:href="@{/admin}">Панель администратора</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" th:href="@{/admin/students}">Студенты</a></li>
+                            <li><a class="dropdown-item" th:href="@{/admin/groups}">Группы</a></li>
+                            <li><a class="dropdown-item" th:href="@{/admin/subject/manage}">Предметы</a></li>
+                            <li><a class="dropdown-item" th:href="@{/admin/teacher/manage}">Преподаватели</a></li>
+                            <li><a class="dropdown-item" th:href="@{/admin/deanery/manage}">Деканат</a></li>
+                        </ul>
+                    </li>
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                           aria-expanded="false">Справка</a>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#aboutModal">О системе…</a>
+                            </li>
+                        </ul>
                     </li>
                 </ul>
 
                 <ul class="navbar-nav align-items-center">
-                    <li class="nav-item me-3 d-none d-lg-block" sec:authorize="isAuthenticated()">
-                        <div class="fw-bold text-dark" sec:authentication="name"></div>
-                    </li>
-                    <li class="nav-item" sec:authorize="isAuthenticated()">
-                        <form th:action="@{/logout}" method="post" class="m-0 p-0">
-                            <button type="submit" class="btn btn-outline-danger btn-sm px-3 rounded-pill">Выйти</button>
-                        </form>
+                    <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
+                        <a class="nav-link dropdown-toggle fw-bold" th:classappend="${inAttempt} ? 'disabled'" href="#"
+                           role="button" data-bs-toggle="dropdown" aria-expanded="false" sec:authentication="name"></a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <form th:action="@{/logout}" method="post" class="m-0 p-0">
+                                    <button type="submit" class="dropdown-item text-danger">Выйти</button>
+                                </form>
+                            </li>
+                        </ul>
                     </li>
                     <li class="nav-item" sec:authorize="!isAuthenticated()">
                         <a class="btn btn-primary px-4 rounded-pill fw-bold" th:href="@{/login}">Войти</a>
@@ -111,6 +250,20 @@
         </div>
     </nav>
 </header>
+
+<div class="modal fade" id="aboutModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><img th:src="@{/images/logo-mark.svg}" alt="" width="28" height="28" class="me-2">EduSystem</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Учебная платформа: курсы, лекции, тесты, лабораторные работы, ведомости и отчёты.
+            </div>
+        </div>
+    </div>
+</div>
 
 <main role="main" class="flex-grow-1">
     <div class="container h-100">

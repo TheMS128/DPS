@@ -9,7 +9,7 @@
 <div id="main-content" class="container py-4">
     <div class="mb-4">
         <a th:href="@{/course-content/tests(subjectId=${testDto.subjectId})}" class="text-decoration-none text-muted">
-            <i class="bi bi-arrow-left"></i> Назад к списку тестов
+            <i class="ei ei-arrow-left"></i> Назад к списку тестов
         </a>
         <h2 class="fw-bold mt-2">Создать новый тест</h2>
     </div>
@@ -41,7 +41,7 @@
                         <label class="form-check-label fw-bold cursor-pointer" for="isMandatorySwitch">Обязательный тест</label>
                     </div>
                     <div class="form-text mt-1 text-muted">
-                        <i class="bi bi-info-circle"></i> Если выключить, тест будет считаться <b>Дополнительным</b> (для самопроверки), и его баллы не будут учитываться в итоговой ведомости.
+                        <i class="ei ei-info-circle"></i> Если выключить, тест будет считаться <b>Дополнительным</b> (для самопроверки), и его баллы не будут учитываться в итоговой ведомости.
                     </div>
                 </div>
 
@@ -51,7 +51,7 @@
                     <div class="col-md-4 mb-3">
                         <label th:for="timeLimitMinutes" class="form-label">Лимит времени (мин)</label>
                         <div class="input-group">
-                            <span class="input-group-text"><i class="bi bi-stopwatch"></i></span>
+                            <span class="input-group-text"><i class="ei ei-stopwatch"></i></span>
                             <input th:field="*{timeLimitMinutes}" class="form-control" placeholder="Неогр." min="1"/>
                         </div>
                         <span th:if="${#fields.hasErrors('timeLimitMinutes')}" th:errors="*{timeLimitMinutes}"
@@ -60,7 +60,7 @@
                     <div class="col-md-4 mb-3">
                         <label th:for="maxAttempts" class="form-label">Попытки</label>
                         <div class="input-group">
-                            <span class="input-group-text"><i class="bi bi-arrow-repeat"></i></span>
+                            <span class="input-group-text"><i class="ei ei-arrow-repeat"></i></span>
                             <input th:field="*{maxAttempts}" class="form-control" placeholder="Неогр." min="1"/>
                         </div>
                         <span th:if="${#fields.hasErrors('maxAttempts')}" th:errors="*{maxAttempts}"
@@ -69,7 +69,7 @@
                     <div class="col-md-4 mb-3">
                         <label th:for="deadline" class="form-label">Дедлайн сдачи</label>
                         <div class="input-group">
-                            <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
+                            <span class="input-group-text"><i class="ei ei-calendar-event"></i></span>
                             <input type="datetime-local" th:field="*{deadline}" class="form-control" placeholder="Без дедлайна"/>
                         </div>
                         <span th:if="${#fields.hasErrors('deadline')}" th:errors="*{deadline}" class="text-danger"></span>
@@ -77,7 +77,7 @@
                 </div>
 
                 <div class="alert alert-light border mt-3 d-flex align-items-center">
-                    <i class="bi bi-info-circle text-primary fs-4 me-3"></i>
+                    <i class="ei ei-info-circle text-primary fs-4 me-3"></i>
                     <div>
                         Тест будет создан в статусе <strong>Скрыт</strong>.<br/>
                         Вы сможете опубликовать его позже, добавив вопросы.

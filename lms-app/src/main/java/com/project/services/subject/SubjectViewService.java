@@ -1,25 +1,23 @@
 package com.project.services.subject;
 
-import com.project.dto.subjects.LectureDownloadDto;
+import com.project.dto.subjects.FileDownloadDto;
 import com.project.dto.subjects.StudentGradeDto;
 import com.project.dto.subjects.SubjectDetailsDto;
 import com.project.models.*;
 import com.project.models.enums.ContentStatus;
 import com.project.repositories.*;
+import com.project.storage.FileStorage;
+import com.project.storage.StoredFileNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 
 /**
@@ -42,9 +40,8 @@ public class SubjectViewService {
     private final SubjectRepository subjectRepository;
     private final LabSubmissionRepository labSubmissionRepository;
     private final SubjectGradeRepository subjectGradeRepository;
-
-    @Value("${upload.path:uploads}")
-    private String uploadPath;
+    private final LabWorkRepository labWorkRepository;
+    private final FileStorage fileStorage;
 
     /**
      * Возвращает список предметов, доступных пользователю в зависимости от его роли.
@@ -105,19 +102,19 @@ public class SubjectViewService {
     }
 
     /**
-     * Подготавливает ресурс файла лекции для скачивания с проверкой безопасности.
+     * Подготавливает файл лекции к скачиванию с проверкой прав.
      *
      * @param lectureId идентификатор запрашиваемой лекции.
      * @param fileId    идентификатор конкретного файла (прикрепления).
      * @param email     email текущего пользователя.
      * @param isStaff   флаг прав персонала (админ или учитель).
-     * @return DTO (LectureDownloadDto), содержащее объект Resource и оригинальное имя файла.
-     * @throws SecurityException если доступ запрещен или обнаружена попытка обхода каталога.
-     * @throws RuntimeException  если запрошенный файл отсутствует на диске или поврежден.
-     * @throws Exception         в случае ошибки ввода-вывода или формирования пути (URL).
+     * @return файл и его оригинальное имя.
+     * @throws SecurityException           если студенту лекция недоступна.
+     * @throws NoSuchElementException      если лекции или файла в ней нет.
+     * @throws StoredFileNotFoundException если запись в БД есть, а файла в хранилище нет.
      */
     @Transactional(readOnly = true)
-    public LectureDownloadDto getLectureResource(Long lectureId, Long fileId, String email, boolean isStaff) throws Exception {
+    public FileDownloadDto getLectureResource(Long lectureId, Long fileId, String email, boolean isStaff) {
         log.info("User [{}] initiated file download for lecture ID: {}, file ID: {}", email, lectureId, fileId);
 
         Lecture lecture = lectureRepository.findById(lectureId).orElseThrow();
@@ -134,25 +131,42 @@ public class SubjectViewService {
         LectureAttachment attachment = lecture.getAttachments().stream()
                 .filter(att -> att.getId().equals(fileId))
                 .findFirst()
-                .orElseThrow(() -> new RuntimeException("Файл не найден в данной лекции"));
+                .orElseThrow(() -> new NoSuchElementException("Файл не найден в данной лекции"));
 
-        Path basePath = Paths.get(uploadPath).toAbsolutePath().normalize();
-        String safePathStr = attachment.getFilePath().startsWith("/") ? attachment.getFilePath().substring(1) : attachment.getFilePath();
-        Path file = basePath.resolve(safePathStr).normalize();
+        return new FileDownloadDto(fileStorage.load(attachment.getFilePath()), attachment.getOriginalFileName());
+    }
 
-        if (!file.startsWith(basePath)) {
-            log.error("CRITICAL: Path Traversal attempt detected! User [{}] tried to access path: [{}]", email, safePathStr);
-            throw new SecurityException("Недопустимый путь к файлу (Path Traversal attempt)");
+    /**
+     * Подготавливает методический материал лабораторной работы к скачиванию с проверкой прав.
+     * Студенту доступны материалы лабораторных тех предметов, на которые записана его группа.
+     *
+     * @param labId   идентификатор лабораторной работы.
+     * @param fileId  идентификатор вложения.
+     * @param email   email текущего пользователя.
+     * @param isStaff флаг прав персонала (админ или учитель).
+     * @return файл и его оригинальное имя.
+     * @throws SecurityException           если студенту предмет недоступен.
+     * @throws NoSuchElementException      если лабораторной или вложения в ней нет.
+     * @throws StoredFileNotFoundException если запись в БД есть, а файла в хранилище нет.
+     */
+    @Transactional(readOnly = true)
+    public FileDownloadDto getLabAttachmentResource(Long labId, Long fileId, String email, boolean isStaff) {
+        LabWork lab = labWorkRepository.findById(labId).orElseThrow();
+
+        if (!isStaff) {
+            User user = userRepository.findByEmail(email).orElseThrow();
+            if (!groupRepository.existsByStudentsContainingAndSubjectsContaining(user, lab.getSubject())) {
+                log.warn("Access denied: User [{}] attempted to download attachment of lab ID: {}", email, labId);
+                throw new SecurityException("Доступ к материалам лабораторной работы запрещен");
+            }
         }
 
-        Resource resource = new UrlResource(file.toUri());
-        if (!resource.exists()) {
-            log.error("File inconsistency: Attachment ID: {} exists in DB, but file is missing on disk at path: [{}]", fileId, file.toAbsolutePath());
-            throw new RuntimeException("Файл не найден на диске");
-        }
+        LabAttachment attachment = lab.getAttachments().stream()
+                .filter(att -> att.getId().equals(fileId))
+                .findFirst()
+                .orElseThrow(() -> new NoSuchElementException("Файл не найден в данной лабораторной работе"));
 
-        log.info("Successfully prepared resource for attachment ID: {}. File name: '{}'", fileId, attachment.getOriginalFileName());
-        return new LectureDownloadDto(resource, attachment.getOriginalFileName());
+        return new FileDownloadDto(fileStorage.load(attachment.getFilePath()), attachment.getOriginalFileName());
     }
 
     /**

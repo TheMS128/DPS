@@ -9,7 +9,7 @@
 <div id="main-content" class="container py-4">
   <div class="mb-4">
     <a th:href="@{/admin}" class="text-decoration-none text-muted">
-      <i class="bi bi-arrow-left"></i> Назад в панель администратора
+      <i class="ei ei-arrow-left"></i> Назад в панель администратора
     </a>
     <h2 class="fw-bold mt-2">Сотрудники деканата</h2>
     <p class="text-muted small">Данные пользователи имеют доступ к отчетам и ведомостям всех курсов.</p>
@@ -17,7 +17,7 @@
 
   <div class="d-flex justify-content-between align-items-center mb-3 mt-3">
     <a th:href="@{/admin/deanery/create}" class="btn btn-success">
-      <i class="bi bi-plus-lg"></i> Добавить сотрудника
+      <i class="ei ei-plus-lg"></i> Добавить сотрудника
     </a>
 
     <form th:action="@{/admin/deanery/manage}" method="get" class="d-flex">
@@ -50,20 +50,20 @@
       <td class="text-end text-nowrap">
         <a th:href="@{/admin/deanery/edit(id=${staff.id})}" class="btn btn-sm btn-warning me-1"
            title="Редактировать профиль">
-          <i class="bi bi-pencil"></i>
+          <i class="ei ei-pencil"></i>
         </a>
         <form th:action="@{/admin/deanery/delete}" method="post" class="d-inline"
               onsubmit="return confirm('Удалить сотрудника деканата? Доступ к системе будет закрыт.');">
           <input type="hidden" name="id" th:value="${staff.id}"/>
           <button type="submit" class="btn btn-sm btn-danger" title="Удалить">
-            <i class="bi bi-trash"></i>
+            <i class="ei ei-trash"></i>
           </button>
         </form>
       </td>
     </tr>
     <tr th:if="${#lists.isEmpty(deaneryStaff)}" class="empty-row">
       <td colspan="3" class="text-center text-muted py-5">
-        <i class="bi bi-people display-4 opacity-25 d-block mb-2"></i>
+        <i class="ei ei-people display-4 opacity-25 d-block mb-2"></i>
         Сотрудники деканата не найдены.
       </td>
     </tr>

@@ -7,7 +7,7 @@
 <div id="main-content" class="container py-4">
     <div class="mb-4">
         <a th:href="@{/course-content/test/questions(testId=${questionDto.testId})}" class="text-decoration-none text-muted">
-            <i class="bi bi-arrow-left"></i> Назад к вопросам теста
+            <i class="ei ei-arrow-left"></i> Назад к вопросам теста
         </a>
         <h2 class="fw-bold mt-2">Добавление вопроса</h2>
     </div>
@@ -37,7 +37,7 @@
         </div>
 
         <div id="referenceAnswerBlock" style="display: none;" class="mb-4 bg-light p-3 rounded border">
-            <label class="form-label fw-bold text-primary"><i class="bi bi-robot"></i> Эталонный ответ для ИИ-проверки</label>
+            <label class="form-label fw-bold text-primary"><i class="ei ei-robot"></i> Эталонный ответ для ИИ-проверки</label>
             <textarea th:field="*{referenceAnswer}" class="form-control" rows="4" placeholder="Введите ключевые понятия или правильный развернутый ответ..."></textarea>
             <div class="form-text text-muted mt-2">
                 Система семантического анализа сравнит смысл ответа студента с этим эталоном и автоматически выставит балл. Варианты ответов заполнять не нужно.
@@ -53,11 +53,11 @@
                     </div>
                     <input type="text" th:field="*{answers[__${stat.index}__].text}" class="form-control option-text"/>
                     <button type="button" class="btn btn-outline-danger remove-answer" th:disabled="${stat.index < 2}">
-                        <i class="bi bi-x-lg"></i>
+                        <i class="ei ei-x-lg"></i>
                     </button>
                 </div>
             </div>
-            <button type="button" class="btn btn-sm btn-outline-primary mb-4 mt-2" id="addAnswerBtn"><i class="bi bi-plus-lg"></i> Добавить вариант</button>
+            <button type="button" class="btn btn-sm btn-outline-primary mb-4 mt-2" id="addAnswerBtn"><i class="ei ei-plus-lg"></i> Добавить вариант</button>
         </div>
 
         <div class="d-flex mt-4 border-top pt-3">
@@ -119,7 +119,7 @@
                         <input type="hidden" name="_answers[${count}].correct" value="on">
                     </div>
                     <input type="text" name="answers[${count}].text" class="form-control option-text" required />
-                    <button type="button" class="btn btn-outline-danger remove-answer"><i class="bi bi-x-lg"></i></button>
+                    <button type="button" class="btn btn-outline-danger remove-answer"><i class="ei ei-x-lg"></i></button>
                 `;
                 container.appendChild(div);
                 updateRemoveButtons();
