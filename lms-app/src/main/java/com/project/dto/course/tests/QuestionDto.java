@@ -68,4 +68,29 @@ public class QuestionDto {
      * Начислять ли часть баллов за неполный ответ (для нескольких вариантов).
      */
     private boolean partialCredit;
+
+    /**
+     * Верно ли утверждение (для TRUE_FALSE).
+     */
+    private boolean correctAnswer = true;
+
+    /**
+     * Допустимые ответы, каждый с новой строки (для SHORT_ANSWER).
+     */
+    private String acceptedAnswers;
+
+    /**
+     * Учитывать ли регистр букв (для SHORT_ANSWER).
+     */
+    private boolean caseSensitive;
+
+    /**
+     * Верное число (для NUMERIC). Строка, чтобы принимать запятую и вернуть в форму введённое с ошибкой.
+     */
+    private String numericValue;
+
+    /**
+     * Допустимое отклонение (для NUMERIC); пустое значение — 0.
+     */
+    private String numericTolerance;
 }

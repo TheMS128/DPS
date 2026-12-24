@@ -48,7 +48,7 @@
                     <div th:if="${q.type.name() == 'OPEN'}" class="small text-primary mt-1">
                         <i class="ei ei-robot"></i> Проверяется нейросетью
                     </div>
-                    <div th:if="${q.type.name() != 'OPEN'}" class="small text-muted mt-1">
+                    <div th:if="${q.type.name() == 'SINGLE' or q.type.name() == 'MULTIPLE'}" class="small text-muted mt-1">
                         <i class="ei ei-list-ul"></i> Вариантов ответа: <span th:text="${q.content.options().size()}"></span>
                     </div>
                 </td>
@@ -59,6 +59,15 @@
                     </span>
                     <span th:if="${q.type.name() == 'MULTIPLE'}" class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill">
                         <i class="ei ei-check-all me-1"></i>Несколько
+                    </span>
+                    <span th:if="${q.type.name() == 'TRUE_FALSE'}" class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill">
+                        <i class="ei ei-check2-circle me-1"></i>Верно / неверно
+                    </span>
+                    <span th:if="${q.type.name() == 'SHORT_ANSWER'}" class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill">
+                        <i class="ei ei-pencil me-1"></i>Короткий ответ
+                    </span>
+                    <span th:if="${q.type.name() == 'NUMERIC'}" class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill">
+                        <i class="ei ei-sliders me-1"></i>Число
                     </span>
                     <span th:if="${q.type.name() == 'OPEN'}" class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill">
                         <i class="ei ei-text-paragraph me-1"></i>Открытый (ИИ)

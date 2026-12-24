@@ -27,7 +27,7 @@ public class UserAnswerInputDto {
     private List<String> selectedOptionIds = new ArrayList<>();
 
     /**
-     * Текст ответа (для типа OPEN).
+     * Ответ, введённый текстом, числом или как true / false.
      */
     private String textAnswer;
 }
