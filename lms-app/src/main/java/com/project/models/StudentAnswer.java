@@ -1,16 +1,19 @@
 package com.project.models;
 
+import com.project.models.question.AnswerContent;
+import com.project.models.question.QuestionContent;
 import jakarta.persistence.*;
 import lombok.*;
-
-import java.util.ArrayList;
-import java.util.List;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+import org.hibernate.type.SqlTypes;
 
 /**
- * Сущность для хранения ответа студента на конкретный вопрос теста.
+ * Вопрос попытки и ответ студента на него.
  * <p>
- * Фиксирует выбор пользователя (чекбоксы/радиокнопки) или введенный текст,
- * а также количество заработанных баллов за этот вопрос.
+ * Создаётся при старте попытки и хранит копию вопроса, поэтому правка теста
+ * не меняет начатые и завершённые попытки.
  *
  * @author Anonymous
  * @version 1.0
@@ -21,7 +24,8 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "student_answers")
+@Table(name = "student_answers", uniqueConstraints = @UniqueConstraint(
+        name = "uk_student_answers_attempt_position", columnNames = {"test_attempt_id", "position"}))
 public class StudentAnswer {
 
     /**
@@ -32,21 +36,47 @@ public class StudentAnswer {
     private Long id;
 
     /**
-     * Заработанные студентом баллы за данный ответ.
+     * Номер вопроса в попытке, с нуля.
+     */
+    @Column(nullable = false)
+    private Integer position;
+
+    /**
+     * Текст вопроса на момент старта попытки.
+     */
+    @Column(columnDefinition = "TEXT", nullable = false)
+    private String questionText;
+
+    /**
+     * Максимальный балл за вопрос на момент старта попытки.
+     */
+    @Column(nullable = false)
+    private Integer maxPoints;
+
+    /**
+     * Содержимое вопроса на момент старта попытки, варианты — в порядке показа студенту.
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false)
+    private QuestionContent content;
+
+    /**
+     * Ответ студента; {@code null}, если ответа нет.
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private AnswerContent answer;
+
+    /**
+     * Заработанные баллы; {@code null}, пока попытка не проверена.
      */
     private Float pointsScored;
 
     /**
-     * Текстовый ответ, введенный студентом (для открытых вопросов).
-     */
-    @Column(columnDefinition = "TEXT")
-    private String textAnswer;
-
-    /**
-     * Вопрос, на который был дан ответ.
+     * Исходный вопрос; {@code null}, если его удалили из теста.
      */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "question_id", nullable = false)
+    @JoinColumn(name = "question_id")
+    @OnDelete(action = OnDeleteAction.SET_NULL)
     private Question question;
 
     /**
@@ -55,16 +85,4 @@ public class StudentAnswer {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "test_attempt_id", nullable = false)
     private TestAttempt testAttempt;
-
-    /**
-     * Выбранные студентом опции (для закрытых вопросов).
-     */
-    @ManyToMany
-    @JoinTable(
-            name = "student_answer_options",
-            joinColumns = @JoinColumn(name = "student_answer_id"),
-            inverseJoinColumns = @JoinColumn(name = "answer_option_id")
-    )
-    @Builder.Default
-    private List<AnswerOption> selectedOptions = new ArrayList<>();
 }

@@ -1,11 +1,11 @@
 package com.project.models;
 
 import com.project.models.enums.QuestionType;
+import com.project.models.question.QuestionContent;
 import jakarta.persistence.*;
 import lombok.*;
-
-import java.util.ArrayList;
-import java.util.List;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
  * Сущность тестового вопроса.
@@ -39,21 +39,17 @@ public class Question {
     private String text;
 
     /**
-     * Тип вопроса (SINGLE, MULTIPLE, OPEN).
-     */
-    @Enumerated(EnumType.STRING)
-    private QuestionType type;
-
-    /**
      * Количество баллов, начисляемых за правильный ответ.
      */
+    @Column(nullable = false)
     private Integer points;
 
     /**
-     * Эталонный текстовый ответ для вопросов открытого типа.
+     * Содержимое вопроса: варианты, эталон, настройки проверки. Определяет и вид вопроса.
      */
-    @Column(columnDefinition = "TEXT")
-    private String referenceAnswer;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false)
+    private QuestionContent content;
 
     /**
      * Тест, в состав которого входит вопрос.
@@ -63,9 +59,9 @@ public class Question {
     private Test test;
 
     /**
-     * Список предложенных вариантов ответа (для закрытых типов вопросов).
+     * Вид вопроса.
      */
-    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
-    @Builder.Default
-    private List<AnswerOption> answerOptions = new ArrayList<>();
+    public QuestionType getType() {
+        return content.type();
+    }
 }

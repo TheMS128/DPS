@@ -17,7 +17,7 @@ public class AnswerOptionTakeDto {
     /**
      * Идентификатор варианта ответа.
      */
-    private Long id;
+    private String id;
 
     /**
      * Текст варианта ответа для отображения пользователю.

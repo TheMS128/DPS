@@ -1,14 +1,14 @@
 package com.project.controllers.loadtest;
 
-import com.project.models.AnswerOption;
 import com.project.models.Group;
 import com.project.models.Question;
 import com.project.models.Subject;
 import com.project.models.Test;
 import com.project.models.User;
 import com.project.models.enums.ContentStatus;
-import com.project.models.enums.QuestionType;
 import com.project.models.enums.Role;
+import com.project.models.question.ChoiceOption;
+import com.project.models.question.SingleChoiceContent;
 import com.project.repositories.GroupRepository;
 import com.project.repositories.SubjectRepository;
 import com.project.repositories.TestRepository;
@@ -71,23 +71,10 @@ public class LoadTestSeederController {
         Question question = Question.builder()
                 .test(test)
                 .text("Сколько будет 2 + 2?")
-                .type(QuestionType.SINGLE)
                 .points(10)
+                .content(new SingleChoiceContent(List.of(ChoiceOption.of("4", true), ChoiceOption.of("5", false))))
                 .build();
 
-        AnswerOption correctOption = AnswerOption.builder()
-                .question(question)
-                .text("4")
-                .isCorrect(true)
-                .build();
-
-        AnswerOption wrongOption = AnswerOption.builder()
-                .question(question)
-                .text("5")
-                .isCorrect(false)
-                .build();
-
-        question.setAnswerOptions(List.of(correctOption, wrongOption));
         test.setQuestions(List.of(question));
         test = testRepository.save(test);
 
@@ -149,7 +136,7 @@ public class LoadTestSeederController {
     private void cleanDatabaseManual() {
         log.info("Executing FAST TRUNCATE cleanup for loadtest database...");
         try {
-            String sql = "TRUNCATE TABLE users, groups, subjects, tests, questions, answer_options CASCADE;";
+            String sql = "TRUNCATE TABLE users, groups, subjects, tests, questions CASCADE;";
             jdbcTemplate.execute(sql);
             log.info("Database truncated successfully.");
         } catch (Exception e) {

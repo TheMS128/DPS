@@ -19,12 +19,12 @@ public class UserAnswerInputDto {
     /**
      * Идентификатор вопроса, на который дается ответ.
      */
-    private Long questionId;
+    private Long answerId;
 
     /**
      * Список выбранных вариантов (для SINGLE и MULTIPLE типов).
      */
-    private List<Long> selectedOptionIds = new ArrayList<>();
+    private List<String> selectedOptionIds = new ArrayList<>();
 
     /**
      * Текст ответа (для типа OPEN).

@@ -48,8 +48,8 @@
                     <div th:if="${q.type.name() == 'OPEN'}" class="small text-primary mt-1">
                         <i class="ei ei-robot"></i> Проверяется нейросетью
                     </div>
-                    <div th:if="${q.type.name() != 'OPEN' and q.answerOptions != null}" class="small text-muted mt-1">
-                        <i class="ei ei-list-ul"></i> Вариантов ответа: <span th:text="${q.answerOptions.size()}"></span>
+                    <div th:if="${q.type.name() != 'OPEN'}" class="small text-muted mt-1">
+                        <i class="ei ei-list-ul"></i> Вариантов ответа: <span th:text="${q.content.options().size()}"></span>
                     </div>
                 </td>
 
