@@ -81,7 +81,9 @@ public class AdminStudentController {
      */
     @PostMapping("/student/create")
     public String createStudent(@Valid @ModelAttribute("createStudentDto") CreateStudentDto dto,
-                                BindingResult result, Model model, Authentication auth) {
+                                BindingResult result,
+                                Model model,
+                                Authentication auth) {
         log.info("Admin [{}] initiated student creation with email: {}", auth.getName(), dto.getEmail());
 
         if (userService.isEmailTaken(dto.getEmail())) {
@@ -125,7 +127,9 @@ public class AdminStudentController {
      */
     @PostMapping("/student/edit")
     public String editStudent(@Valid @ModelAttribute("editStudentDto") EditStudentDto dto,
-                              BindingResult result, Model model, Authentication auth) {
+                              BindingResult result,
+                              Model model,
+                              Authentication auth) {
         log.info("Admin [{}] initiated update for student ID: {}", auth.getName(), dto.getId());
 
         if (result.hasErrors()) {

@@ -76,7 +76,8 @@ public class AdminDeaneryController {
      */
     @PostMapping("/deanery/create")
     public String createDeanery(@Valid @ModelAttribute("createDeaneryDto") CreateDeaneryDto dto,
-                                BindingResult result, Authentication auth) {
+                                BindingResult result,
+                                Authentication auth) {
         log.info("Admin [{}] initiated deanery staff creation with email: {}", auth.getName(), dto.getEmail());
 
         if (userService.isEmailTaken(dto.getEmail())) {
@@ -117,7 +118,8 @@ public class AdminDeaneryController {
      */
     @PostMapping("/deanery/edit")
     public String editDeanery(@Valid @ModelAttribute("editDeaneryDto") EditDeaneryDto dto,
-                              BindingResult result, Authentication auth) {
+                              BindingResult result,
+                              Authentication auth) {
         log.info("Admin [{}] initiated update for deanery staff ID: {}", auth.getName(), dto.getId());
 
         if (result.hasErrors()) {

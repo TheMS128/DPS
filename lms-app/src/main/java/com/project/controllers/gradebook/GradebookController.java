@@ -67,8 +67,10 @@ public class GradebookController {
      * @return редирект на ведомость.
      */
     @PostMapping("/adjust")
-    public String adjustGrade(@Valid @ModelAttribute AdjustGradeDto dto, BindingResult result,
-                              RedirectAttributes ra, Authentication auth) {
+    public String adjustGrade(@Valid @ModelAttribute AdjustGradeDto dto,
+                              BindingResult result,
+                              RedirectAttributes ra,
+                              Authentication auth) {
         log.info("User [{}] initiated grade adjustment for student ID: {} in subject ID: {}",
                 auth.getName(), dto.getStudentId(), dto.getSubjectId());
 

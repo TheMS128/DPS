@@ -80,8 +80,10 @@ public class CourseDashboardController {
      * @return редирект на главную страницу управления курсом.
      */
     @PostMapping("/change-subject-status")
-    public String changeSubjectStatus(@RequestParam Long subjectId, @RequestParam ContentStatus status,
-                                      RedirectAttributes ra, Authentication auth) {
+    public String changeSubjectStatus(@RequestParam Long subjectId,
+                                      @RequestParam ContentStatus status,
+                                      RedirectAttributes ra,
+                                      Authentication auth) {
         String email = auth.getName();
         boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
 
