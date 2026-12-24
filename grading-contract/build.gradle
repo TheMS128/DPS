@@ -1,0 +1,6 @@
+// Контракт ИИ-проверки. Чистая Java без Spring: сейчас его реализует модуль
+// grading в том же процессе, позже — gRPC-клиент к отдельному сервису.
+plugins {
+    id 'lms.java-conventions'
+    id 'java-library'
+}
