@@ -7,6 +7,8 @@ import com.project.models.Test;
 import com.project.repositories.QuestionRepository;
 import com.project.repositories.TestRepository;
 import com.project.services.question.QuestionFormMapper;
+import com.project.services.question.QuestionImportException;
+import com.project.services.question.QuestionImportReader;
 import com.project.services.question.QuestionTypes;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +38,7 @@ public class CourseQuestionService {
     private final CourseDashboardService courseDashboardService;
     private final QuestionTypes questionTypes;
     private final QuestionFormMapper formMapper;
+    private final QuestionImportReader importReader;
 
     /**
      * Проверяет права доступа к вопросу через структуру теста и предмета.
@@ -105,15 +108,28 @@ public class CourseQuestionService {
     @Transactional
     public void createQuestion(QuestionDto dto) {
         log.debug("Creating new question for test ID: {}", dto.getTestId());
-        Question question = Question.builder()
-                .text(dto.getText())
-                .points(dto.getPoints())
-                .content(formMapper.toContent(dto))
-                .test(testRepository.findById(dto.getTestId()).orElseThrow())
-                .build();
+        Test test = testRepository.findById(dto.getTestId()).orElseThrow();
 
-        questionRepository.save(question);
+        questionRepository.save(toQuestion(dto, test));
         log.info("Successfully added new question (Type: {}) to test ID: {}", dto.getType(), dto.getTestId());
+    }
+
+    /**
+     * Добавляет в тест вопросы из JSON-файла: либо все, либо ни одного. Сам файл не хранится.
+     *
+     * @param testId идентификатор теста; права на него проверяет вызывающий код.
+     * @param json   содержимое файла.
+     * @return количество добавленных вопросов.
+     * @throws QuestionImportException если в файле есть ошибки.
+     */
+    @Transactional(rollbackFor = QuestionImportException.class)
+    public int importQuestions(Long testId, byte[] json) throws QuestionImportException {
+        List<QuestionDto> forms = importReader.read(json);
+        Test test = testRepository.findById(testId).orElseThrow();
+
+        questionRepository.saveAll(forms.stream().map(form -> toQuestion(form, test)).toList());
+        log.info("Imported {} questions to test ID: {}", forms.size(), testId);
+        return forms.size();
     }
 
     /**
@@ -177,5 +193,14 @@ public class CourseQuestionService {
         log.info("Question ID: {} was permanently removed from test ID: {}", questionId, testId);
 
         return testId;
+    }
+
+    private Question toQuestion(QuestionDto dto, Test test) {
+        return Question.builder()
+                .text(dto.getText())
+                .points(dto.getPoints())
+                .content(formMapper.toContent(dto))
+                .test(test)
+                .build();
     }
 }

@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "type": "SINGLE",
+      "text": "Какой протокол устанавливает соединение?",
+      "points": 2,
+      "options": [
+        {"text": "TCP", "correct": true},
+        {"text": "UDP"}
+      ]
+    },
+    {
+      "type": "MULTIPLE",
+      "text": "Какие протоколы относятся к транспортному уровню?",
+      "points": 4,
+      "partialCredit": true,
+      "options": [
+        {"text": "TCP", "correct": true},
+        {"text": "UDP", "correct": true},
+        {"text": "HTTP"}
+      ]
+    },
+    {
+      "type": "TRUE_FALSE",
+      "text": "UDP гарантирует доставку данных.",
+      "correct": false
+    },
+    {
+      "type": "SHORT_ANSWER",
+      "text": "Как называется устройство, которое соединяет разные сети?",
+      "answers": ["маршрутизатор", "роутер"],
+      "caseSensitive": false,
+      "forgiveTypos": true
+    },
+    {
+      "type": "NUMERIC",
+      "text": "Чему равно число π?",
+      "value": 3.14,
+      "tolerance": 0.01
+    },
+    {
+      "type": "MATCHING",
+      "text": "Укажите порт каждого протокола. Пара без левой части — лишний вариант.",
+      "points": 2,
+      "partialCredit": true,
+      "pairs": [
+        {"left": "HTTP", "right": "80"},
+        {"left": "HTTPS", "right": "443"},
+        {"right": "22"}
+      ]
+    },
+    {
+      "type": "ORDERING",
+      "text": "Расставьте шаги установки TCP-соединения.",
+      "points": 3,
+      "partialCredit": false,
+      "items": ["SYN", "SYN-ACK", "ACK"]
+    },
+    {
+      "type": "GAP_FILL",
+      "text": "Заполните пропуски.",
+      "points": 2,
+      "partialCredit": true,
+      "caseSensitive": false,
+      "forgiveTypos": false,
+      "gapText": "Протокол [[TCP]] работает на [[транспортном|четвёртом]] уровне."
+    },
+    {
+      "type": "OPEN",
+      "text": "Зачем нужна система доменных имён?",
+      "points": 5,
+      "referenceAnswer": "DNS преобразует доменные имена в IP-адреса."
+    }
+  ]
+}
