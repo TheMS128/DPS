@@ -63,4 +63,9 @@ public class QuestionDto {
      * Список вариантов ответа для вопросов с выбором.
      */
     private List<AnswerOptionDto> answers = new ArrayList<>();
+
+    /**
+     * Начислять ли часть баллов за неполный ответ (для нескольких вариантов).
+     */
+    private boolean partialCredit;
 }

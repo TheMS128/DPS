@@ -2,7 +2,6 @@ package com.project.repositories;
 
 import com.project.models.Question;
 import com.project.repositories.projections.TestQuestionCountView;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -26,31 +25,16 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
      * <p>
      *
      * @param testId идентификатор теста.
-     * @return список вопросов без предзагрузки вариантов ответов.
+     * @return список вопросов.
      */
     List<Question> findByTestId(Long testId);
 
     /**
-     * Загружает все вопросы теста вместе с вариантами ответов в определенном порядке.
-     * <p>
+     * Находит вопросы теста в порядке создания.
      *
      * @param testId идентификатор теста.
-     * @return список вопросов с инициализированной коллекцией answerOptions.
      */
-    @EntityGraph(attributePaths = {"answerOptions"})
     List<Question> findByTestIdOrderByIdAsc(Long testId);
-
-    /**
-     * Выполняет жадную загрузку конкретного вопроса и всех его вариантов ответов.
-     * <p>
-     * Использует EntityGraph вместо явного JOIN FETCH для унификации решения проблемы N+1.
-     *
-     * @param id идентификатор вопроса.
-     * @return сущность Question с инициализированными ответами или null.
-     */
-    @EntityGraph(attributePaths = {"answerOptions"})
-    @Query("SELECT q FROM Question q WHERE q.id = :id")
-    Question findByIdWithAnswers(@Param("id") Long id);
 
     /**
      * Подсчитывает количество вопросов в каждом тесте, относящемся к предмету.

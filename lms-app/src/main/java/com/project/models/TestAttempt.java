@@ -70,6 +70,7 @@ public class TestAttempt {
      * Подробные ответы студента на каждый вопрос в рамках попытки.
      */
     @OneToMany(mappedBy = "testAttempt", cascade = CascadeType.ALL)
+    @OrderBy("position")
     @Builder.Default
     private List<StudentAnswer> studentAnswers = new ArrayList<>();
 }

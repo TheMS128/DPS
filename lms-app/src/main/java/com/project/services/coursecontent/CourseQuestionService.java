@@ -2,11 +2,12 @@ package com.project.services.coursecontent;
 
 import com.project.dto.course.tests.AnswerOptionDto;
 import com.project.dto.course.tests.QuestionDto;
-import com.project.models.AnswerOption;
 import com.project.models.Question;
 import com.project.models.Test;
 import com.project.repositories.QuestionRepository;
 import com.project.repositories.TestRepository;
+import com.project.services.question.QuestionFormMapper;
+import com.project.services.question.QuestionTypes;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -15,9 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.stream.Collectors;
-
-import static com.project.models.enums.QuestionType.*;
 
 /**
  * Сервис управления тестовыми вопросами.
@@ -36,6 +34,8 @@ public class CourseQuestionService {
     private final QuestionRepository questionRepository;
     private final TestRepository testRepository;
     private final CourseDashboardService courseDashboardService;
+    private final QuestionTypes questionTypes;
+    private final QuestionFormMapper formMapper;
 
     /**
      * Проверяет права доступа к вопросу через структуру теста и предмета.
@@ -79,28 +79,16 @@ public class CourseQuestionService {
     /**
      * Проверяет логическую корректность вопроса перед сохранением.
      * <p>
-     * Выявляет нарушения логики тестирования: отсутствие эталона у открытых вопросов
-     * и неправильное количество отмеченных чекбоксов "Правильно" у закрытых.
+     * Правила для каждого вида вопроса задаёт его обработчик.
      *
      * @param dto данные вопроса из веб-формы.
      * @return список ошибок валидации.
      */
     public List<String> validateQuestionDto(QuestionDto dto) {
-        List<String> errors = new ArrayList<>();
-
-        if (OPEN.equals(dto.getType())) {
-            if (dto.getReferenceAnswer() == null || dto.getReferenceAnswer().trim().isEmpty()) {
-                errors.add("Для открытого вопроса обязательно укажите эталонный ответ.");
-            }
-        } else {
-            long correctAnswersCount = dto.getAnswers().stream().filter(AnswerOptionDto::isCorrect).count();
-            if (SINGLE.equals(dto.getType()) && correctAnswersCount != 1) {
-                errors.add("Для одиночного выбора требуется ровно 1 правильный ответ.");
-            }
-            if (MULTIPLE.equals(dto.getType()) && correctAnswersCount < 1) {
-                errors.add("Для множественного выбора требуется минимум 1 правильный ответ.");
-            }
+        if (dto.getType() == null) {
+            return List.of("Выберите тип вопроса.");
         }
+        List<String> errors = questionTypes.validate(formMapper.toContent(dto));
 
         if (!errors.isEmpty()) {
             log.warn("Question logic validation failed for test ID: {}. Issues: {}", dto.getTestId(), errors);
@@ -109,10 +97,7 @@ public class CourseQuestionService {
     }
 
     /**
-     * Создает новый вопрос и привязывает к нему варианты ответов.
-     * <p>
-     * Сохраняет текстовые метаданные и итерируется по коллекции ответов (если тип вопроса не OPEN),
-     * создавая и привязывая сущности AnswerOption к вопросу.
+     * Создает новый вопрос теста.
      *
      * @param dto данные нового вопроса.
      * @throws NoSuchElementException если целевой тест не найден.
@@ -122,24 +107,10 @@ public class CourseQuestionService {
         log.debug("Creating new question for test ID: {}", dto.getTestId());
         Question question = Question.builder()
                 .text(dto.getText())
-                .type(dto.getType())
                 .points(dto.getPoints())
-                .referenceAnswer(OPEN.equals(dto.getType()) ? dto.getReferenceAnswer() : null)
+                .content(formMapper.toContent(dto))
                 .test(testRepository.findById(dto.getTestId()).orElseThrow())
-                .answerOptions(new ArrayList<>())
                 .build();
-
-        if (!OPEN.equals(dto.getType())) {
-            for (int i = 0; i < dto.getAnswers().size(); i++) {
-                AnswerOptionDto answerDto = dto.getAnswers().get(i);
-                question.getAnswerOptions().add(AnswerOption.builder()
-                        .text(answerDto.getText())
-                        .isCorrect(answerDto.isCorrect())
-                        .orderIndex(i)
-                        .question(question)
-                        .build());
-            }
-        }
 
         questionRepository.save(question);
         log.info("Successfully added new question (Type: {}) to test ID: {}", dto.getType(), dto.getTestId());
@@ -155,68 +126,42 @@ public class CourseQuestionService {
     @Transactional(readOnly = true)
     public QuestionDto getQuestionEditDto(Long questionId) {
         log.debug("Fetching question data for editing. Question ID: {}", questionId);
-        Question question = questionRepository.findByIdWithAnswers(questionId);
+        Question question = questionRepository.findById(questionId).orElseThrow();
 
         QuestionDto dto = new QuestionDto();
         dto.setId(question.getId());
         dto.setTestId(question.getTest().getId());
         dto.setSubjectId(question.getTest().getSubject().getId());
         dto.setText(question.getText());
-        dto.setType(question.getType());
         dto.setPoints(question.getPoints());
-        dto.setReferenceAnswer(question.getReferenceAnswer());
-
-        dto.setAnswers(question.getAnswerOptions().stream().map(o -> {
-            AnswerOptionDto answerDto = new AnswerOptionDto();
-            answerDto.setId(o.getId());
-            answerDto.setText(o.getText());
-            answerDto.setCorrect(o.getIsCorrect());
-            return answerDto;
-        }).collect(Collectors.toList()));
+        formMapper.fillForm(dto, question.getContent());
 
         return dto;
     }
 
     /**
-     * Обновляет метаданные вопроса и полностью перезаписывает варианты ответов.
-     * <p>
-     * Очищает текущую коллекцию AnswerOptions и пересобирает её заново
-     * на основе переданных в DTO данных.
+     * Обновляет вопрос. Начатые и завершённые попытки хранят его копию и не меняются.
      *
      * @param dto обновленные данные вопроса.
+     * @return идентификатор теста, которому принадлежит вопрос.
      * @throws NoSuchElementException если обновляемый вопрос не найден.
      */
     @Transactional
-    public void updateQuestion(QuestionDto dto) {
+    public Long updateQuestion(QuestionDto dto) {
         log.debug("Updating question metadata for question ID: {}", dto.getId());
         Question question = questionRepository.findById(dto.getId()).orElseThrow();
 
         question.setText(dto.getText());
-        question.setType(dto.getType());
         question.setPoints(dto.getPoints());
-        question.setReferenceAnswer(OPEN.equals(dto.getType()) ? dto.getReferenceAnswer() : null);
-
-        question.getAnswerOptions().clear();
-
-        if (!OPEN.equals(dto.getType())) {
-            for (int i = 0; i < dto.getAnswers().size(); i++) {
-                AnswerOptionDto answerDto = dto.getAnswers().get(i);
-                question.getAnswerOptions().add(AnswerOption.builder()
-                        .text(answerDto.getText())
-                        .isCorrect(answerDto.isCorrect())
-                        .orderIndex(i)
-                        .question(question)
-                        .build());
-            }
-        }
+        question.setContent(formMapper.toContent(dto));
 
         questionRepository.save(question);
         log.info("Question ID: {} and its answer options were successfully updated", dto.getId());
+        return question.getTest().getId();
     }
 
     /**
-     * Удаляет вопрос и каскадно стирает все его варианты ответов.
-     * <p>
+     * Удаляет вопрос. В попытках остаётся его копия.
      *
      * @param questionId идентификатор удаляемого вопроса.
      * @return идентификатор родительского теста для редиректа.

@@ -79,6 +79,7 @@ public class Test {
      * Список вопросов, входящих в данный тест.
      */
     @OneToMany(mappedBy = "test", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
     @Builder.Default
     private List<Question> questions = new ArrayList<>();
 }
