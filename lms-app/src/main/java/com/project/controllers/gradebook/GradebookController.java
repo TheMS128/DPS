@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -50,6 +51,10 @@ public class GradebookController {
     public String viewGradebook(@RequestParam Long subjectId, Model model, Authentication auth) {
         log.info("User [{}] requested gradebook view for subject ID: {}", auth.getName(), subjectId);
 
+        if (!hasAccess(subjectId, auth)) {
+            return "redirect:/access-denied";
+        }
+
         model.addAttribute("subject", courseDashboardService.getSubjectById(subjectId));
         model.addAttribute("rows", gradebookService.getGradebookRows(subjectId));
 
@@ -74,6 +79,10 @@ public class GradebookController {
         log.info("User [{}] initiated grade adjustment for student ID: {} in subject ID: {}",
                 auth.getName(), dto.getStudentId(), dto.getSubjectId());
 
+        if (!hasAccess(dto.getSubjectId(), auth)) {
+            return "redirect:/access-denied";
+        }
+
         if (result.hasErrors() || dto.getTeacherComment().trim().isEmpty()) {
             log.warn("Grade adjustment failed due to validation errors for student ID: {}", dto.getStudentId());
             ra.addFlashAttribute("errorMessage", "Ошибка: Введите балл и обязательный комментарий!");
@@ -84,7 +93,7 @@ public class GradebookController {
             gradebookService.adjustGrade(dto, auth.getName());
             ra.addFlashAttribute("successMessage", "Оценка успешно скорректирована.");
             log.info("User [{}] successfully adjusted grade for student ID: {}", auth.getName(), dto.getStudentId());
-        } catch (IllegalStateException ex) {
+        } catch (IllegalStateException | IllegalArgumentException ex) {
             log.warn("Grade adjustment failed for student ID: {}. Reason: {}", dto.getStudentId(), ex.getMessage());
             ra.addFlashAttribute("errorMessage", ex.getMessage());
         }
@@ -98,16 +107,38 @@ public class GradebookController {
      *
      * @param subjectId идентификатор предмета.
      * @param studentId идентификатор студента.
+     * @param ra        атрибуты для уведомлений.
      * @param auth      объект текущей сессии.
      * @return редирект на ведомость.
      */
     @PostMapping("/sign")
-    public String signGrade(@RequestParam Long subjectId, @RequestParam String studentId, Authentication auth) {
+    public String signGrade(@RequestParam Long subjectId,
+                            @RequestParam String studentId,
+                            RedirectAttributes ra,
+                            Authentication auth) {
         log.info("User [{}] initiated grade signing for student ID: {} in subject ID: {}", auth.getName(), studentId, subjectId);
 
-        gradebookService.signGrade(subjectId, studentId, auth.getName());
+        if (!hasAccess(subjectId, auth)) {
+            return "redirect:/access-denied";
+        }
 
-        log.info("User [{}] successfully signed grade for student ID: {}", auth.getName(), studentId);
+        try {
+            gradebookService.signGrade(subjectId, studentId, auth.getName());
+            log.info("User [{}] successfully signed grade for student ID: {}", auth.getName(), studentId);
+        } catch (IllegalStateException ex) {
+            log.warn("Grade signing failed for student ID: {}. Reason: {}", studentId, ex.getMessage());
+            ra.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+
         return "redirect:/course-content/gradebook?subjectId=" + subjectId;
+    }
+
+    private boolean hasAccess(Long subjectId, Authentication auth) {
+        boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        boolean allowed = courseDashboardService.hasAccessBySubject(subjectId, auth.getName(), isAdmin);
+        if (!allowed) {
+            log.warn("Access denied for user [{}] to gradebook of subject ID: {}", auth.getName(), subjectId);
+        }
+        return allowed;
     }
 }

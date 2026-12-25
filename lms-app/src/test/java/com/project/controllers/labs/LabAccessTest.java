@@ -45,6 +45,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -181,6 +182,16 @@ class LabAccessTest {
         perform(gradeRequest(), email).andExpect(redirectedUrl(submissions));
 
         assertThat(em.find(LabSubmission.class, submission.getId()).getScore()).isEqualTo(5f);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"-1", "10.5", "NaN", "Infinity"})
+    void scoreOutOfRangeIsRejected(String score) throws Exception {
+        perform(post("/labs/grade").param("submissionId", id(submission.getId())).param("score", score), OWNER)
+                .andExpect(redirectedUrl("/labs/" + lab.getId() + "/submissions"))
+                .andExpect(flash().attributeExists("errorMessage"));
+
+        assertThat(em.find(LabSubmission.class, submission.getId()).getScore()).isNull();
     }
 
     private MockHttpServletRequestBuilder editRequest() {
