@@ -2,6 +2,7 @@ package com.project.controllers.labs;
 
 import com.project.dto.course.labs.LabSubmissionDto;
 import com.project.services.lab.LabService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,6 +20,9 @@ import java.util.List;
 import static com.project.models.enums.Role.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -37,6 +41,13 @@ class LabControllerTest {
 
     @MockitoBean
     private LabService labService;
+
+    @BeforeEach
+    void allowAccess() {
+        when(labService.hasAccessByLab(anyLong(), anyString(), anyBoolean())).thenReturn(true);
+        when(labService.getLabIdBySubmission(anyLong())).thenReturn(1L);
+        when(labService.getLabIdByAttachment(anyLong())).thenReturn(1L);
+    }
 
     @Test
     void submitLabRedirectsOnSuccess() throws Exception {
@@ -123,7 +134,6 @@ class LabControllerTest {
         MvcResult result = mockMvc.perform(post("/labs/grade")
                         .with(csrf())
                         .with(user(email).authorities(auth))
-                        .param("labId", labId.toString())
                         .param("submissionId", "100")
                         .param("score", "5.0"))
                 .andExpect(status().is3xxRedirection())
@@ -144,7 +154,6 @@ class LabControllerTest {
         MvcResult result = mockMvc.perform(post("/labs/grade")
                         .with(csrf())
                         .with(user(email).authorities(auth))
-                        .param("labId", labId.toString())
                         .param("submissionId", "100")
                         .param("score", "100.0"))
                 .andExpect(status().is3xxRedirection())
@@ -165,7 +174,6 @@ class LabControllerTest {
         MvcResult result = mockMvc.perform(post("/labs/lab/attachment/delete")
                         .with(csrf())
                         .with(user(email).authorities(auth))
-                        .param("labId", labId.toString())
                         .param("attachmentId", attachmentId.toString()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/course-content/lab/edit?id=" + labId))
@@ -176,14 +184,12 @@ class LabControllerTest {
 
     @Test
     void deleteLabAttachmentForbiddenForStudent() throws Exception {
-        Long labId = 1L;
         String email = "student@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_STUDENT.name());
 
         MvcResult result = mockMvc.perform(post("/labs/lab/attachment/delete")
                         .with(csrf())
                         .with(user(email).authorities(auth))
-                        .param("labId", labId.toString())
                         .param("attachmentId", "5"))
                 .andExpect(status().isForbidden())
                 .andReturn();

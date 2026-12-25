@@ -19,6 +19,7 @@ import com.project.repositories.LabWorkRepository;
 import com.project.repositories.SubjectRepository;
 import com.project.repositories.UserRepository;
 import com.project.services.coursecontent.ContentVisibilityService;
+import com.project.services.coursecontent.CourseDashboardService;
 import com.project.services.coursecontent.CourseSectionService;
 import com.project.storage.FileStorage;
 import lombok.RequiredArgsConstructor;
@@ -57,6 +58,38 @@ public class LabService {
     private final FileStorage fileStorage;
     private final CourseSectionService sectionService;
     private final ContentVisibilityService visibilityService;
+    private final CourseDashboardService courseDashboardService;
+
+    /**
+     * Проверяет, что лабораторная работа относится к предмету преподавателя.
+     *
+     * @param labId   идентификатор лабораторной работы.
+     * @param email   email текущего пользователя.
+     * @param isAdmin флаг роли администратора.
+     * @return true, если доступ разрешен, иначе false.
+     * @throws NoSuchElementException если лабораторная работа не найдена.
+     */
+    @Transactional(readOnly = true)
+    public boolean hasAccessByLab(Long labId, String email, boolean isAdmin) {
+        LabWork lab = labWorkRepository.findById(labId).orElseThrow();
+        return courseDashboardService.hasAccessBySubject(lab.getSubject().getId(), email, isAdmin);
+    }
+
+    /**
+     * Идентификатор лабораторной работы, по которой сдано решение. Нужен для проверки прав.
+     */
+    @Transactional(readOnly = true)
+    public Long getLabIdBySubmission(Long submissionId) {
+        return labSubmissionRepository.findById(submissionId).orElseThrow().getLabWork().getId();
+    }
+
+    /**
+     * Идентификатор лабораторной работы, к которой прикреплён файл. Нужен для проверки прав.
+     */
+    @Transactional(readOnly = true)
+    public Long getLabIdByAttachment(Long attachmentId) {
+        return labAttachmentRepository.findById(attachmentId).orElseThrow().getLabWork().getId();
+    }
 
     /**
      * Создает новую лабораторную работу и прикрепляет методические материалы.

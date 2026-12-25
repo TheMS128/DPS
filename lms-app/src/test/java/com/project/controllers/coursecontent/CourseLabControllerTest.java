@@ -4,6 +4,7 @@ import com.project.dto.course.labs.LabWorkDto;
 import com.project.models.Subject;
 import com.project.services.coursecontent.CourseDashboardService;
 import com.project.services.lab.LabService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -39,6 +40,12 @@ class CourseLabControllerTest {
 
     @MockitoBean
     private CourseDashboardService dashboardService;
+
+    @BeforeEach
+    void allowAccess() {
+        when(dashboardService.hasAccessBySubject(anyLong(), anyString(), anyBoolean())).thenReturn(true);
+        when(labService.hasAccessByLab(anyLong(), anyString(), anyBoolean())).thenReturn(true);
+    }
 
     @Test
     void manageLabsReturnsOkForAuthorizedTeacher() throws Exception {

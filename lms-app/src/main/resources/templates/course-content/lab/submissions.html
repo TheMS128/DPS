@@ -71,7 +71,6 @@
                 <div th:id="'gradeForm' + ${sub.id}" th:class="${sub.score != null ? 'collapse mt-2' : ''}">
                     <form th:action="@{/labs/grade}" th:object="${gradeDto}" method="post" class="border p-2 bg-white rounded shadow-sm">
                         <input type="hidden" name="submissionId" th:value="${sub.id}"/>
-                        <input type="hidden" name="labId" th:value="${labId}"/>
 
                         <div class="input-group input-group-sm mb-2">
                             <span class="input-group-text fw-bold">Балл</span>
