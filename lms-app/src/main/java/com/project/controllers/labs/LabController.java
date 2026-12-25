@@ -8,9 +8,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -94,6 +96,10 @@ public class LabController {
     public String viewSubmissions(@PathVariable("id") Long labId, Model model, Authentication auth) {
         log.info("User [{}] requested submissions list for lab ID: {}", auth.getName(), labId);
 
+        if (!hasAccess(labId, auth)) {
+            return "redirect:/access-denied";
+        }
+
         List<LabSubmissionDto> submissions = labService.getSubmissionsForLab(labId);
         model.addAttribute("submissions", submissions);
         model.addAttribute("labId", labId);
@@ -108,7 +114,7 @@ public class LabController {
      * @param submissionId идентификатор сданного решения.
      * @param fileId       идентификатор файла в решении.
      * @param auth         объект текущей сессии.
-     * @return файл или 404, если его нет.
+     * @return файл, 403 для чужого предмета или 404, если файла нет.
      */
     @GetMapping("/submission-file")
     @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
@@ -116,6 +122,9 @@ public class LabController {
                                                            @RequestParam Long fileId,
                                                            Authentication auth) {
         try {
+            if (!hasAccess(labService.getLabIdBySubmission(submissionId), auth)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
             return FileDownloads.attachment(labService.getSubmissionFile(submissionId, fileId));
         } catch (Exception e) {
             log.warn("Submission file download failed for user [{}]: {}", auth.getName(), e.getMessage());
@@ -127,19 +136,22 @@ public class LabController {
      * Обрабатывает выставление оценки и комментария преподавателем.
      * <p>
      *
-     * @param dto   объект с оценкой.
-     * @param labId идентификатор лабораторной работы для редиректа.
-     * @param ra    атрибуты для уведомлений.
-     * @param auth  объект текущей сессии.
+     * @param dto  объект с оценкой.
+     * @param ra   атрибуты для уведомлений.
+     * @param auth объект текущей сессии.
      * @return редирект на страницу со списком решений.
      */
     @PostMapping("/grade")
     @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
     public String gradeLab(@Valid @ModelAttribute("gradeDto") GradeLabDto dto,
-                           @RequestParam Long labId,
                            RedirectAttributes ra,
                            Authentication auth) {
         log.info("User [{}] initiated grading for submission ID: {}", auth.getName(), dto.getSubmissionId());
+
+        Long labId = labService.getLabIdBySubmission(dto.getSubmissionId());
+        if (!hasAccess(labId, auth)) {
+            return "redirect:/access-denied";
+        }
 
         try {
             labService.gradeLab(dto);
@@ -158,15 +170,30 @@ public class LabController {
      * <p>
      *
      * @param attachmentId идентификатор удаляемого файла.
-     * @param labId        идентификатор лабораторной работы для редиректа.
+     * @param auth         объект текущей сессии.
      * @return редирект на форму редактирования лабораторной работы.
      */
     @PostMapping("/lab/attachment/delete")
     @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
-    public String deleteLabAttachment(@RequestParam Long attachmentId, @RequestParam Long labId) {
-        log.info("Initiated deletion of lab attachment ID: {} for lab ID: {}", attachmentId, labId);
+    public String deleteLabAttachment(@RequestParam Long attachmentId, Authentication auth) {
+        log.info("User [{}] initiated deletion of lab attachment ID: {}", auth.getName(), attachmentId);
+
+        Long labId = labService.getLabIdByAttachment(attachmentId);
+        if (!hasAccess(labId, auth)) {
+            return "redirect:/access-denied";
+        }
+
         labService.deleteAttachment(attachmentId);
         log.info("Successfully deleted lab attachment ID: {}", attachmentId);
         return "redirect:/course-content/lab/edit?id=" + labId;
+    }
+
+    private boolean hasAccess(Long labId, Authentication auth) {
+        boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        boolean allowed = labService.hasAccessByLab(labId, auth.getName(), isAdmin);
+        if (!allowed) {
+            log.warn("Access denied for user [{}] to lab ID: {}", auth.getName(), labId);
+        }
+        return allowed;
     }
 }

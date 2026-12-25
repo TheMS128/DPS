@@ -112,7 +112,14 @@ public class CourseLabController {
                             BindingResult result,
                             Authentication auth) throws IOException {
         String email = auth.getName();
+        boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+
         log.info("User [{}] initiated lab creation for subject ID: {}", email, dto.getSubjectId());
+
+        if (!courseDashboardService.hasAccessBySubject(dto.getSubjectId(), email, isAdmin)) {
+            log.warn("Access denied for user [{}] attempting to create lab for subject ID: {}", email, dto.getSubjectId());
+            return "redirect:/access-denied";
+        }
 
         if (result.hasErrors()) {
             log.warn("Validation errors occurred during lab creation by user [{}]", email);
@@ -139,6 +146,9 @@ public class CourseLabController {
     @GetMapping("/lab/edit")
     public String editLabForm(@RequestParam Long id, Model model, Authentication auth) {
         log.info("User [{}] requested lab edit form for lab ID: {}", auth.getName(), id);
+        if (!hasAccess(id, auth)) {
+            return "redirect:/access-denied";
+        }
         model.addAttribute("labWorkDto", labService.getLabWorkEditDto(id));
         return "course-content/lab/edit";
     }
@@ -159,6 +169,10 @@ public class CourseLabController {
                           Authentication auth) throws IOException {
         String email = auth.getName();
         log.info("User [{}] initiated lab update for lab ID: {}", email, dto.getId());
+
+        if (!hasAccess(dto.getId(), auth)) {
+            return "redirect:/access-denied";
+        }
 
         if (result.hasErrors()) {
             log.warn("Validation errors occurred during lab update by user [{}]", email);
@@ -182,6 +196,9 @@ public class CourseLabController {
     @PostMapping("/lab/delete")
     public String deleteLab(@RequestParam Long id, Authentication auth) {
         log.info("User [{}] initiated deletion of lab ID: {}", auth.getName(), id);
+        if (!hasAccess(id, auth)) {
+            return "redirect:/access-denied";
+        }
         Long subjectId = labService.deleteLabWork(id);
         log.info("User [{}] successfully deleted lab ID: {}", auth.getName(), id);
         return "redirect:/course-content/labs?subjectId=" + subjectId;
@@ -199,6 +216,9 @@ public class CourseLabController {
     @PostMapping("/lab/change-mandatory")
     public String changeLabMandatory(@RequestParam Long labId, @RequestParam Boolean isMandatory, Authentication auth) {
         log.info("User [{}] initiated mandatory status change to {} for lab ID: {}", auth.getName(), isMandatory, labId);
+        if (!hasAccess(labId, auth)) {
+            return "redirect:/access-denied";
+        }
         Long subjectId = labService.changeLabMandatoryStatus(labId, isMandatory);
         log.info("User [{}] successfully changed mandatory status of lab ID: {} to {}", auth.getName(), labId, isMandatory);
         return "redirect:/course-content/labs?subjectId=" + subjectId;
@@ -216,6 +236,9 @@ public class CourseLabController {
     @PostMapping("/lab/change-max-score")
     public String changeLabMaxScore(@RequestParam Long labId, @RequestParam Integer maxScore, Authentication auth) {
         log.info("User [{}] initiated max score change to {} for lab ID: {}", auth.getName(), maxScore, labId);
+        if (!hasAccess(labId, auth)) {
+            return "redirect:/access-denied";
+        }
         Long subjectId = labService.changeLabMaxScore(labId, maxScore);
         log.info("User [{}] successfully changed max score of lab ID: {} to {}", auth.getName(), labId, maxScore);
         return "redirect:/course-content/labs?subjectId=" + subjectId;
@@ -235,17 +258,24 @@ public class CourseLabController {
                                   @RequestParam ContentStatus status,
                                   RedirectAttributes ra,
                                   Authentication auth) {
-        Long subjectId = labService.getLabWorkEditDto(id).getSubjectId();
-        boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
-        if (!courseDashboardService.hasAccessBySubject(subjectId, auth.getName(), isAdmin)) {
-            log.warn("Access denied for user [{}] attempting to change status of lab ID: {}", auth.getName(), id);
+        if (!hasAccess(id, auth)) {
             return "redirect:/access-denied";
         }
+        Long subjectId = labService.getLabWorkEditDto(id).getSubjectId();
         try {
             labService.changeLabStatus(id, status);
         } catch (IllegalArgumentException e) {
             ra.addFlashAttribute("errorMessage", e.getMessage());
         }
         return "redirect:/course-content/labs?subjectId=" + subjectId;
+    }
+
+    private boolean hasAccess(Long labId, Authentication auth) {
+        boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        boolean allowed = labService.hasAccessByLab(labId, auth.getName(), isAdmin);
+        if (!allowed) {
+            log.warn("Access denied for user [{}] to lab ID: {}", auth.getName(), labId);
+        }
+        return allowed;
     }
 }
