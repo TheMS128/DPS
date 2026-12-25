@@ -19,7 +19,7 @@
     </style>
 
     <div th:if="${subjectStatusError != null}" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-        <i class="ei ei-exclamation-octagon-fill me-2"></i> <span th:utext="${subjectStatusError}"></span>
+        <i class="ei ei-exclamation-octagon-fill me-2"></i> <span th:text="${subjectStatusError}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
     <div th:if="${errorMessage != null}" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
