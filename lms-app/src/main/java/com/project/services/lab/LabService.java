@@ -190,11 +190,11 @@ public class LabService {
     /**
      * Выставляет оценку и сохраняет комментарий преподавателя к решению студента.
      * <p>
-     * Выполняет валидацию выставленного балла (он не должен превышать максимальный
-     * балл, установленный для данной лабораторной работы при её создании).
+     * Выполняет валидацию выставленного балла (от нуля до максимального
+     * балла, установленного для данной лабораторной работы при её создании).
      *
      * @param dto объект передачи данных с оценкой и комментарием преподавателя.
-     * @throws IllegalArgumentException если выставленный балл превышает максимальный лимит.
+     * @throws IllegalArgumentException если балл отрицательный или превышает максимальный.
      * @throws NoSuchElementException   если запись о сдаче не найдена в базе данных.
      */
     @Transactional
@@ -203,10 +203,11 @@ public class LabService {
 
         LabSubmission submission = labSubmissionRepository.findById(dto.getSubmissionId()).orElseThrow();
 
-        if (dto.getScore() > submission.getLabWork().getMaxScore()) {
-            log.warn("Attempt to assign score {} exceeding max score {} for submission ID: {}",
+        // Условие записано от обратного, чтобы не пропустить NaN.
+        if (!(dto.getScore() >= 0 && dto.getScore() <= submission.getLabWork().getMaxScore())) {
+            log.warn("Attempt to assign score {} outside of 0..{} for submission ID: {}",
                     dto.getScore(), submission.getLabWork().getMaxScore(), dto.getSubmissionId());
-            throw new IllegalArgumentException("Оценка не может превышать максимальный балл за работу.");
+            throw new IllegalArgumentException("Оценка должна быть от 0 до максимального балла за работу.");
         }
 
         submission.setScore(dto.getScore());

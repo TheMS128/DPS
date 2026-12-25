@@ -40,6 +40,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class GradebookService {
 
+    private static final float MAX_FINAL_SCORE = 100;
+
     private final SubjectRepository subjectRepository;
     private final UserRepository userRepository;
     private final GroupRepository groupRepository;
@@ -113,12 +115,18 @@ public class GradebookService {
      * @param dto          объект передачи данных с параметрами корректировки (балл, комментарий).
      * @param teacherEmail email преподавателя, вносящего изменения.
      * @throws NoSuchElementException если преподаватель, предмет или студент не найдены в БД.
-     * @throws IllegalStateException если оценка студента уже была утверждена (подписана).
+     * @throws IllegalArgumentException если балл вне диапазона от 0 до 100.
+     * @throws IllegalStateException если оценка уже утверждена или студент не записан на предмет.
      */
     @Transactional
     public void adjustGrade(AdjustGradeDto dto, String teacherEmail) {
         log.debug("Teacher [{}] is preparing to adjust grade for student ID: {} in subject ID: {}",
                 teacherEmail, dto.getStudentId(), dto.getSubjectId());
+
+        // Условие записано от обратного, чтобы не пропустить NaN.
+        if (!(dto.getManualScore() >= 0 && dto.getManualScore() <= MAX_FINAL_SCORE)) {
+            throw new IllegalArgumentException("Итоговый балл должен быть от 0 до 100.");
+        }
 
         User teacher = userRepository.findByEmail(teacherEmail).orElseThrow(() -> {
             log.warn("Teacher with email {} not found during grade adjustment", teacherEmail);
@@ -134,6 +142,7 @@ public class GradebookService {
             log.warn("Student ID: {} not found during grade adjustment", dto.getStudentId());
             return new NoSuchElementException("Студент не найден.");
         });
+        checkEnrolled(student, subject);
 
         SubjectGrade grade = subjectGradeRepository
                 .findBySubjectIdAndStudentId(dto.getSubjectId(), dto.getStudentId())
@@ -189,6 +198,7 @@ public class GradebookService {
             log.warn("Student ID: {} not found during grade signing", studentId);
             return new NoSuchElementException("Студент не найден.");
         });
+        checkEnrolled(student, subject);
 
         SubjectGrade grade = subjectGradeRepository
                 .findBySubjectIdAndStudentId(subjectId, studentId)
@@ -224,6 +234,13 @@ public class GradebookService {
         subjectGradeRepository.save(grade);
         log.info("Grade successfully signed for student ID: {} in subject ID: {} by teacher [{}]",
                 studentId, subjectId, teacherEmail);
+    }
+
+    private void checkEnrolled(User student, Subject subject) {
+        if (!groupRepository.existsByStudentsContainingAndSubjectsContaining(student, subject)) {
+            log.warn("Student ID: {} is not enrolled in subject ID: {}", student.getId(), subject.getId());
+            throw new IllegalStateException("Студент не записан на этот предмет.");
+        }
     }
 
     /**
