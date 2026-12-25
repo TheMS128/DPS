@@ -114,13 +114,15 @@
                     const nameDiv = document.createElement('div');
                     nameDiv.className = 'text-truncate me-3';
 
-                    let innerHtml = `<i class="ei ei-paperclip text-primary me-2"></i> <span class="fw-medium text-dark">${file.name}</span>`;
+                    let innerHtml = `<i class="ei ei-paperclip text-primary me-2"></i> <span class="fw-medium text-dark"></span>`;
 
                     if (isOutdated) {
                         innerHtml += ` <small class="text-danger ms-2"><i class="ei ei-exclamation-triangle"></i> Устаревший формат</small>`;
                     }
 
                     nameDiv.innerHTML = innerHtml;
+                    // Имя файла выбирает пользователь, поэтому оно вставляется как текст, а не как разметка.
+                    nameDiv.querySelector('.fw-medium').textContent = file.name;
 
                     const actionsDiv = document.createElement('div');
                     actionsDiv.className = 'd-flex gap-2';
