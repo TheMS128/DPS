@@ -264,6 +264,30 @@ public class SubjectTestService {
     }
 
     /**
+     * Находит незавершённые попытки, время которых вышло.
+     */
+    @Transactional(readOnly = true)
+    public List<ExpiredAttempt> findExpiredAttempts() {
+        return testAttemptRepository.findByIsCompletedFalseAndTestTimeLimitMinutesGreaterThan(0).stream()
+                .filter(attempt -> isExpired(attempt, attempt.getStudent()))
+                .map(attempt -> new ExpiredAttempt(attempt.getId(), attempt.getStudent().getEmail()))
+                .toList();
+    }
+
+    /**
+     * Закрывает просроченную попытку по сохранённым ответам.
+     * <p>
+     * Попытка читается после блокировки студента: за это время он мог отправить тест сам.
+     */
+    @Transactional
+    public void closeExpiredAttempt(ExpiredAttempt expired) {
+        User user = userRepository.findByEmailForUpdate(expired.email()).orElseThrow();
+        testAttemptRepository.findByIdAndStudentId(expired.id(), user.getId())
+                .filter(attempt -> !attempt.getIsCompleted() && isExpired(attempt, user))
+                .ifPresent(this::closeExpired);
+    }
+
+    /**
      * Получает сущность завершенной попытки тестирования для отображения результатов.
      * <p>
      *
@@ -290,9 +314,13 @@ public class SubjectTestService {
         if (attempt == null || !isExpired(attempt, user)) {
             return attempt;
         }
+        closeExpired(attempt);
+        return null;
+    }
+
+    private void closeExpired(TestAttempt attempt) {
         finish(attempt, endOf(attempt));
         log.info("Attempt ID: {} closed: time is over. Score by saved answers: {}", attempt.getId(), attempt.getScore());
-        return null;
     }
 
     private static boolean isExpired(TestAttempt attempt, User user) {
@@ -338,5 +366,11 @@ public class SubjectTestService {
                     .build());
         }
         attempt.getStudentAnswers().addAll(studentAnswerRepository.saveAll(answers));
+    }
+
+    /**
+     * Просроченная попытка и email студента, который её начал.
+     */
+    public record ExpiredAttempt(Long id, String email) {
     }
 }
