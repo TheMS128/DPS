@@ -72,6 +72,13 @@ public class LoginAttemptService {
         return true;
     }
 
+    /**
+     * Обнуляет счётчик после верного пароля, введённого вне страницы входа.
+     */
+    public void reset(String login, String remoteAddress) {
+        byLogin.remove(Key.of(login, network(remoteAddress)));
+    }
+
     @EventListener
     public void onSuccess(AuthenticationSuccessEvent event) {
         String address = addressOf(event.getAuthentication());

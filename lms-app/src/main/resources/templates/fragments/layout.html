@@ -242,6 +242,9 @@
                            role="button" data-bs-toggle="dropdown" aria-expanded="false" sec:authentication="name"></a>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li>
+                                <a class="dropdown-item" th:href="@{/account/password}">Сменить пароль</a>
+                            </li>
+                            <li>
                                 <form th:action="@{/logout}" method="post" class="m-0 p-0">
                                     <button type="submit" class="dropdown-item text-danger">Выйти</button>
                                 </form>
