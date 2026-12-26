@@ -51,4 +51,9 @@ public class QuestionTakeDto {
      * Текст между пропусками (для GAP_FILL): после каждого фрагмента, кроме последнего, идёт пропуск.
      */
     private List<String> fragments = new ArrayList<>();
+
+    /**
+     * Ответ, сохранённый по ходу попытки, в том же виде, в котором его присылает форма.
+     */
+    private UserAnswerInputDto saved = new UserAnswerInputDto();
 }

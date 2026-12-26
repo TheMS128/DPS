@@ -25,7 +25,8 @@
         </div>
     </div>
 
-    <form th:action="@{/subjects/submit-test}" th:object="${takeTestDto}" method="post" id="testForm"
+    <form th:action="@{/subjects/submit-test}" th:object="${takeTestDto}" method="post" id="testForm" autocomplete="off"
+          th:data-save-url="@{/subjects/save-answers}"
           th:data-seconds-left="${takeTestDto.secondsLeft}">
         <input type="hidden" th:field="*{testAttemptId}"/>
 
@@ -53,6 +54,7 @@
                                    th:name="|answers[${stat.index}].selectedOptionIds|"
                                    th:value="${opt.id}"
                                    th:id="'opt_' + ${opt.id}"
+                                   th:checked="${q.saved.selectedOptionIds.contains(opt.id)}"
                                    style="transform: scale(1.2); margin-top: 0.3rem;">
 
                             <input th:if="${q.type.name() == 'MULTIPLE'}"
@@ -60,6 +62,7 @@
                                    th:name="|answers[${stat.index}].selectedOptionIds|"
                                    th:value="${opt.id}"
                                    th:id="'opt_' + ${opt.id}"
+                                   th:checked="${q.saved.selectedOptionIds.contains(opt.id)}"
                                    style="transform: scale(1.2); margin-top: 0.3rem;">
 
                             <label class="form-check-label fs-5 ms-2" th:for="'opt_' + ${opt.id}" style="cursor: pointer;" th:text="${opt.text}"></label>
@@ -70,6 +73,7 @@
                         <div th:each="value : ${ {'true', 'false'} }" class="form-check mb-3" th:with="id=|q${stat.index}_${value}|">
                             <input class="form-check-input" type="radio" th:id="${id}"
                                    th:name="|answers[${stat.index}].textAnswer|" th:value="${value}"
+                                   th:checked="${value == q.saved.textAnswer}"
                                    style="transform: scale(1.2); margin-top: 0.3rem;">
                             <label class="form-check-label fs-5 ms-2" th:for="${id}" style="cursor: pointer;"
                                    th:text="${value == 'true' ? 'Верно' : 'Неверно'}"></label>
@@ -78,7 +82,7 @@
 
                     <div th:if="${q.type.name() == 'SHORT_ANSWER' or q.type.name() == 'NUMERIC'}" class="ps-4 border-start border-3 border-light">
                         <input type="text" class="form-control form-control-lg" autocomplete="off" aria-label="Ваш ответ"
-                               th:name="|answers[${stat.index}].textAnswer|"
+                               th:name="|answers[${stat.index}].textAnswer|" th:value="${q.saved.textAnswer}"
                                th:attr="inputmode=${q.type.name() == 'NUMERIC' ? 'decimal' : 'text'}"
                                th:placeholder="${q.type.name() == 'NUMERIC' ? 'Введите число' : 'Введите ответ'}">
                     </div>
@@ -89,7 +93,8 @@
                             <div class="col-sm-6">
                                 <select class="form-select" th:id="${id}" th:name="|answers[${stat.index}].pairs[${item.id}]|">
                                     <option value="">Выберите…</option>
-                                    <option th:each="opt : ${q.options}" th:value="${opt.id}" th:text="${opt.text}"></option>
+                                    <option th:each="opt : ${q.options}" th:value="${opt.id}" th:text="${opt.text}"
+                                            th:selected="${opt.id == q.saved.pairs.get(item.id)}"></option>
                                 </select>
                             </div>
                         </div>
@@ -113,11 +118,12 @@
                     <div th:if="${q.type.name() == 'GAP_FILL'}" class="ps-4 border-start border-3 border-light fs-5 lh-lg">
                         <th:block th:each="fragment, gap : ${q.fragments}"><span style="white-space: pre-wrap" th:text="${fragment}"></span><input th:unless="${gap.last}" type="text" autocomplete="off"
                                    class="form-control d-inline-block w-auto mx-1" th:aria-label="|Пропуск ${gap.count}|"
-                                   th:name="|answers[${stat.index}].gaps[${gap.index}]|"></th:block>
+                                   th:name="|answers[${stat.index}].gaps[${gap.index}]|"
+                                   th:value="${gap.index < q.saved.gaps.size() ? q.saved.gaps[gap.index] : ''}"></th:block>
                     </div>
 
                     <div th:if="${q.type.name() == 'OPEN'}" class="ps-4 border-start border-3 border-primary">
-                        <textarea class="form-control" th:name="|answers[${stat.index}].textAnswer|" rows="5" placeholder="Напишите ваш развернутый ответ здесь..." required></textarea>
+                        <textarea class="form-control" th:name="|answers[${stat.index}].textAnswer|" th:text="${q.saved.textAnswer}" rows="5" placeholder="Напишите ваш развернутый ответ здесь..." required></textarea>
                         <small class="text-muted mt-2 d-block">Постарайтесь ответить своими словами, раскрывая суть.</small>
                     </div>
 
@@ -134,8 +140,13 @@
         </div>
     </form>
 
+    <div id="saveStatus" class="position-fixed bottom-0 end-0 m-3 px-3 py-2 rounded shadow-sm small bg-white border text-muted" role="status">
+        Ответы сохраняются автоматически
+    </div>
+
     <script th:src="@{/js/ordering.js}"></script>
     <script th:src="@{/js/take-test.js}"></script>
+    <script th:src="@{/js/test-autosave.js}"></script>
 </div>
 </body>
 </html>
