@@ -1,7 +1,6 @@
 package com.project.dto.course.tests;
 
 import lombok.Data;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,14 +32,9 @@ public class TakeTestDto {
     private String title;
 
     /**
-     * Лимит времени на выполнение в минутах.
+     * Сколько секунд осталось до конца попытки; null, если лимита времени нет.
      */
-    private int timeLimitMinutes;
-
-    /**
-     * Фактическое время начала попытки на сервере.
-     */
-    private LocalDateTime startTime;
+    private Long secondsLeft;
 
     /**
      * Набор вопросов, включенных в данную попытку.

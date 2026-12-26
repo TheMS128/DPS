@@ -17,7 +17,7 @@
             <small class="text-muted">Ответьте на все вопросы и нажмите "Завершить"</small>
         </div>
 
-        <div th:if="${takeTestDto.timeLimitMinutes > 0}" class="text-end">
+        <div th:if="${takeTestDto.secondsLeft != null}" class="text-end">
             <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.7rem;">Осталось времени</small>
             <div class="text-danger fw-bold fs-4 font-monospace">
                 <i class="ei ei-stopwatch me-1"></i><span id="timeRemaining">--:--</span>
@@ -27,8 +27,6 @@
 
     <form th:action="@{/subjects/submit-test}" th:object="${takeTestDto}" method="post" id="testForm">
         <input type="hidden" th:field="*{testAttemptId}"/>
-        <input type="hidden" th:field="*{timeLimitMinutes}"/>
-        <input type="hidden" th:field="*{startTime}"/>
 
         <div class="row justify-content-center">
             <div class="col-lg-8">
@@ -150,23 +148,21 @@
             });
         });
 
-        const limitMinutes = /*[[${takeTestDto.timeLimitMinutes}]]*/ 0;
-        if (limitMinutes > 0) {
-            const startTimeStr = /*[[${#temporals.format(takeTestDto.startTime, 'yyyy-MM-dd''T''HH:mm:ss')}]]*/ '';
-            const startTime = new Date(startTimeStr);
-            const endTime = new Date(startTime.getTime() + limitMinutes * 60000);
+        const secondsLeft = /*[[${takeTestDto.secondsLeft}]]*/ null;
+        if (secondsLeft !== null) {
+            // Отсчёт от остатка, который прислал сервер: часы студента могут идти неверно.
+            const endTime = Date.now() + secondsLeft * 1000;
 
             const timerElement = document.getElementById('timeRemaining');
             const form = document.getElementById('testForm');
 
             function updateTimer() {
-                const now = new Date();
-                const diff = endTime - now;
+                const diff = endTime - Date.now();
 
                 if (diff <= 0) {
                     timerElement.innerText = "00:00";
                     clearInterval(timerInterval);
-                    alert("Время вышло! Тест будет отправлен автоматически.");
+                    // Без alert: он задержал бы отправку, пока студент не нажмёт «ОК».
                     form.submit();
                     return;
                 }

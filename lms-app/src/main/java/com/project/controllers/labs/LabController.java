@@ -74,6 +74,8 @@ public class LabController {
             log.info("User [{}] successfully submitted lab work ID: {}", auth.getName(), labId);
         } catch (SecurityException e) {
             return "redirect:/access-denied";
+        } catch (IllegalStateException e) {
+            ra.addFlashAttribute("errorMessage", e.getMessage());
         } catch (IOException e) {
             log.error("Error saving lab files for user [{}] on lab ID: {}. Reason: {}", auth.getName(), labId, e.getMessage());
             ra.addFlashAttribute("errorMessage", "Ошибка при сохранении файлов: " + e.getMessage());

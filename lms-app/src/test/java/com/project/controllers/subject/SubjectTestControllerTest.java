@@ -96,11 +96,11 @@ class SubjectTestControllerTest {
     }
 
     @org.junit.jupiter.api.Test
-    void takeTestRedirectsToStartOnAttemptsReached() throws Exception {
+    void takeTestRedirectsToStartWithoutActiveAttempt() throws Exception {
         Long testId = 1L;
         String email = "student@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_STUDENT.name());
-        when(subjectTestService.prepareTakeTest(anyLong(), anyString())).thenThrow(new SecurityException("Попытки исчерпаны"));
+        when(subjectTestService.prepareTakeTest(anyLong(), anyString())).thenThrow(new IllegalStateException("Попытка не начата"));
 
         MvcResult result = mockMvc.perform(get("/subjects/take-test")
                         .with(user(email).authorities(auth))

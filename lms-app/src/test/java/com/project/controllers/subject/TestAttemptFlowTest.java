@@ -43,8 +43,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -122,6 +124,95 @@ class TestAttemptFlowTest {
     }
 
     @Test
+    void openingPagesDoesNotStartAttempt() throws Exception {
+        mockMvc.perform(get("/subjects/take-test").with(student()).param("testId", test.getId().toString()))
+                .andExpect(redirectedUrl(startPage()));
+        openStartPage().andExpect(model().attribute("hasActiveAttempt", false));
+        sync();
+
+        assertThat(attempts()).isEmpty();
+    }
+
+    @Test
+    void attemptLimitIsKept() throws Exception {
+        change(target -> target.setMaxAttempts(1));
+
+        submit(take(), "s1", "m1");
+
+        start(test).andExpect(redirectedUrl(startPage()));
+        openStartPage().andExpect(model().attribute("canTake", false));
+        assertThat(attempts()).hasSize(1);
+    }
+
+    @Test
+    void attemptStartedBeforeDeadlineIsAcceptedAfterIt() throws Exception {
+        TakeTestDto form = take();
+        change(target -> target.setDeadline(LocalDateTime.now().minusMinutes(1)));
+
+        openStartPage().andExpect(model().attribute("canTake", true));
+        assertThat(take().getTestAttemptId()).isEqualTo(form.getTestAttemptId());
+        submit(form, "s1", "m1");
+
+        assertThat(attempt(form).getScore()).isEqualTo(13f);
+        start(test).andExpect(redirectedUrl(startPage()));
+        assertThat(attempts()).hasSize(1);
+    }
+
+    @Test
+    void pageShowsTimeLeftByServerClock() throws Exception {
+        assertThat(take().getSecondsLeft()).as("без лимита").isNull();
+        change(target -> target.setTimeLimitMinutes(10));
+        startedMinutesAgo(4);
+
+        assertThat(take().getSecondsLeft()).isBetween(300L, 360L);
+    }
+
+    @Test
+    void answersSentByTimerAreAccepted() throws Exception {
+        change(target -> target.setTimeLimitMinutes(10));
+        TakeTestDto form = take();
+        startedMinutesAgo(11);
+
+        submit(form, "s1", "m1");
+
+        assertThat(attempt(form).getScore()).isEqualTo(13f);
+    }
+
+    @Test
+    void answersSentTooLateGiveNoPoints() throws Exception {
+        change(target -> target.setTimeLimitMinutes(10));
+        TakeTestDto form = take();
+        startedMinutesAgo(13);
+
+        submit(form, "s1", "m1");
+
+        assertThat(attempt(form).getScore()).isZero();
+    }
+
+    @Test
+    void abandonedAttemptIsClosedAndCounted() throws Exception {
+        change(target -> {
+            target.setTimeLimitMinutes(10);
+            target.setMaxAttempts(1);
+        });
+        TakeTestDto form = take();
+        startedMinutesAgo(60);
+
+        start(test).andExpect(redirectedUrl(startPage()));
+        openStartPage().andExpect(status().isOk())
+                .andExpect(model().attribute("canTake", false)).andExpect(model().attribute("attemptsUsed", 1));
+        sync();
+
+        TestAttempt closed = attempt(form);
+        assertThat(closed.getIsCompleted()).isTrue();
+        assertThat(closed.getScore()).isZero();
+        assertThat(closed.getEndTime()).isEqualTo(closed.getStartTime().plusMinutes(10));
+        assertThat(attempts()).hasSize(1);
+        mockMvc.perform(get("/subjects/test-result").with(student()).param("attemptId", closed.getId().toString()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void repeatedAndForeignAnswersGiveNoExtraPoints() throws Exception {
         com.project.models.Test other = createTest(ContentStatus.PUBLISHED);
         createQuestion(other, 50, new SingleChoiceContent(List.of(
@@ -185,6 +276,7 @@ class TestAttemptFlowTest {
             mockMvc.perform(get(page).with(student()).param("testId", hidden.getId().toString()))
                     .andExpect(redirectedUrl("/access-denied"));
         }
+        start(hidden).andExpect(redirectedUrl("/access-denied"));
         mockMvc.perform(get("/subjects/start-test").with(teacher()).param("testId", hidden.getId().toString()))
                 .andExpect(status().isOk());
     }
@@ -378,6 +470,7 @@ class TestAttemptFlowTest {
         mockMvc.perform(get("/course-content/test/question-edit").with(teacher())
                         .param("id", questions(target).getFirst().getId().toString()))
                 .andExpect(content().string(containsString("[[80]] у [[HTTP|http]]")));
+        start(target);
         mockMvc.perform(get("/subjects/take-test").with(student()).param("testId", target.getId().toString()))
                 .andExpect(content().string(containsString("&lt;b&gt;Порт&lt;/b&gt;")))
                 .andExpect(content().string(not(containsString("HTTP"))));
@@ -438,11 +531,19 @@ class TestAttemptFlowTest {
     }
 
     private TakeTestDto take(com.project.models.Test target) throws Exception {
+        start(target);
         var result = mockMvc.perform(get("/subjects/take-test").with(student()).param("testId", target.getId().toString()))
                 .andExpect(status().isOk())
                 .andReturn();
         sync();
         return (TakeTestDto) result.getModelAndView().getModel().get("takeTestDto");
+    }
+
+    private ResultActions start(com.project.models.Test target) throws Exception {
+        ResultActions result = mockMvc.perform(post("/subjects/start-test").with(csrf()).with(student())
+                .param("testId", target.getId().toString()));
+        sync();
+        return result;
     }
 
     private void submit(TakeTestDto form, String... optionIds) throws Exception {
@@ -456,6 +557,28 @@ class TestAttemptFlowTest {
         mockMvc.perform(request)
                 .andExpect(redirectedUrl("/subjects/test-result?attemptId=" + form.getTestAttemptId()));
         sync();
+    }
+
+    private String startPage() {
+        return "/subjects/start-test?testId=" + test.getId();
+    }
+
+    private ResultActions openStartPage() throws Exception {
+        return mockMvc.perform(get(startPage()).with(student()));
+    }
+
+    private void change(Consumer<com.project.models.Test> change) {
+        change.accept(em.find(com.project.models.Test.class, test.getId()));
+        sync();
+    }
+
+    private void startedMinutesAgo(int minutes) {
+        attempts().forEach(attempt -> attempt.setStartTime(LocalDateTime.now().minusMinutes(minutes)));
+        sync();
+    }
+
+    private List<TestAttempt> attempts() {
+        return em.createQuery("from TestAttempt", TestAttempt.class).getResultList();
     }
 
     private TestAttempt attempt(TakeTestDto form) {

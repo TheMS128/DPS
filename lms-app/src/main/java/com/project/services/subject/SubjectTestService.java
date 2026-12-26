@@ -24,8 +24,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +47,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SubjectTestService {
 
+    /**
+     * Запас сверх лимита времени: страница отправляет ответы сама, но запрос может задержаться.
+     */
+    private static final Duration SUBMIT_GRACE = Duration.ofMinutes(2);
+
     private final UserRepository userRepository;
     private final TestRepository testRepository;
     private final ContentVisibilityService visibilityService;
@@ -59,97 +64,107 @@ public class SubjectTestService {
     /**
      * Собирает информацию, необходимую для отображения стартовой страницы теста.
      * <p>
+     * Если время незавершённой попытки вышло, а ответы не пришли, завершает её.
      *
      * @param testId идентификатор теста.
      * @param email  email текущего пользователя.
      * @return DTO с данными для подготовки к тесту.
      * @throws SecurityException если тест недоступен для группы студента.
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public StartTestDto getStartTestInfo(Long testId, String email) {
         log.info("User [{}] requested start info for test ID: {}", email, testId);
 
-        User user = userRepository.findByEmail(email).orElseThrow();
+        User user = userRepository.findByEmailForUpdate(email).orElseThrow();
         com.project.models.Test test = testRepository.findById(testId).orElseThrow();
-
-        boolean isStaff = user.getRole() == Role.ROLE_ADMIN || user.getRole() == Role.ROLE_TEACHER;
 
         checkAccess(user, test);
 
+        boolean hasActiveAttempt = findActiveAttempt(user, test) != null;
         int attemptsUsed = testAttemptRepository.countByTestIdAndStudentIdAndIsCompletedTrue(testId, user.getId());
-        TestAttempt activeAttempt = testAttemptRepository.findFirstByTestIdAndStudentIdAndIsCompletedFalse(testId, user.getId());
 
         boolean attemptsNotExhausted = test.getMaxAttempts() == null || attemptsUsed < test.getMaxAttempts();
         boolean deadlineNotPassed = test.getDeadline() == null || LocalDateTime.now().isBefore(test.getDeadline());
 
-        boolean canTake = isStaff || (attemptsNotExhausted && deadlineNotPassed);
+        boolean canTake = hasActiveAttempt || isStaff(user) || (attemptsNotExhausted && deadlineNotPassed);
 
         List<TestAttempt> pastAttempts = testAttemptRepository
                 .findByTestIdAndStudentIdAndIsCompletedTrueOrderByEndTimeDesc(testId, user.getId());
 
         log.info("Successfully compiled start info for test ID: {} requested by user [{}]", testId, email);
-        return new StartTestDto(test, attemptsUsed, canTake, activeAttempt != null, pastAttempts);
+        return new StartTestDto(test, attemptsUsed, canTake, hasActiveAttempt, pastAttempts);
     }
 
     /**
-     * Инициализирует процесс прохождения теста, генерируя DTO с вопросами.
-     * <p>
+     * Начинает попытку прохождения теста. Если попытка уже идёт, новая не создаётся.
+     *
+     * @param testId идентификатор теста.
+     * @param email  email текущего пользователя.
+     * @throws SecurityException     если тест недоступен.
+     * @throws IllegalStateException если попытки исчерпаны или срок сдачи истёк.
+     */
+    @Transactional
+    public void startAttempt(Long testId, String email) {
+        User user = userRepository.findByEmailForUpdate(email).orElseThrow();
+        com.project.models.Test test = testRepository.findById(testId).orElseThrow();
+        checkAccess(user, test);
+
+        if (findActiveAttempt(user, test) != null) {
+            return;
+        }
+        if (!isStaff(user)) {
+            int used = testAttemptRepository.countByTestIdAndStudentIdAndIsCompletedTrue(testId, user.getId());
+            if (test.getMaxAttempts() != null && used >= test.getMaxAttempts()) {
+                log.warn("User [{}] has exhausted all attempts for test ID: {}", email, testId);
+                throw new IllegalStateException("Попытки исчерпаны");
+            }
+            if (test.getDeadline() != null && LocalDateTime.now().isAfter(test.getDeadline())) {
+                log.warn("Deadline passed for test ID: {} by user [{}]", testId, email);
+                throw new IllegalStateException("Срок сдачи теста истек");
+            }
+        }
+
+        TestAttempt attempt = testAttemptRepository.save(TestAttempt.builder()
+                .test(test)
+                .student(user)
+                .startTime(LocalDateTime.now())
+                .isCompleted(false)
+                .score(0f)
+                .build());
+        createSnapshot(attempt);
+        log.info("Created new test attempt ID: {} for user [{}]", attempt.getId(), email);
+    }
+
+    /**
+     * Собирает вопросы начатой попытки.
      *
      * @param testId идентификатор теста.
      * @param email  email текущего пользователя.
      * @return DTO с данными активного теста.
-     * @throws SecurityException если тест недоступен или исчерпаны попытки.
+     * @throws SecurityException     если тест недоступен.
+     * @throws IllegalStateException если начатой попытки нет.
      */
     @Transactional
     public TakeTestDto prepareTakeTest(Long testId, String email) {
-        log.info("User [{}] initiating test attempt for test ID: {}", email, testId);
-
-        User user = userRepository.findByEmail(email).orElseThrow();
+        User user = userRepository.findByEmailForUpdate(email).orElseThrow();
         com.project.models.Test test = testRepository.findById(testId).orElseThrow();
-
-        boolean isStaff = user.getRole() == Role.ROLE_ADMIN || user.getRole() == Role.ROLE_TEACHER;
-
         checkAccess(user, test);
 
-        TestAttempt attempt = testAttemptRepository.findFirstByTestIdAndStudentIdAndIsCompletedFalse(testId, user.getId());
-
+        TestAttempt attempt = findActiveAttempt(user, test);
         if (attempt == null) {
-            int used = testAttemptRepository.countByTestIdAndStudentIdAndIsCompletedTrue(testId, user.getId());
-
-            if (!isStaff) {
-                if (test.getMaxAttempts() != null && used >= test.getMaxAttempts()) {
-                    log.warn("Access denied: User [{}] has exhausted all attempts for test ID: {}", email, testId);
-                    throw new SecurityException("Попытки исчерпаны");
-                }
-                if (test.getDeadline() != null && LocalDateTime.now().isAfter(test.getDeadline())) {
-                    log.warn("Access denied: Deadline passed for test ID: {} by user [{}]", testId, email);
-                    throw new SecurityException("Срок сдачи теста истек");
-                }
-            }
-
-            attempt = testAttemptRepository.save(TestAttempt.builder()
-                    .test(test)
-                    .student(user)
-                    .startTime(LocalDateTime.now())
-                    .isCompleted(false)
-                    .score(0f)
-                    .build());
+            throw new IllegalStateException("Попытка не начата");
+        }
+        if (attempt.getStudentAnswers().isEmpty()) {
+            // Попытка начата до появления копий вопросов.
             createSnapshot(attempt);
-            log.info("Created new test attempt ID: {} for user [{}]", attempt.getId(), email);
-        } else {
-            if (attempt.getStudentAnswers().isEmpty()) {
-                // Попытка начата до появления копий вопросов.
-                createSnapshot(attempt);
-            }
-            log.info("Resumed existing active test attempt ID: {} for user [{}]", attempt.getId(), email);
         }
 
         TakeTestDto dto = new TakeTestDto();
         dto.setTestId(testId);
         dto.setTestAttemptId(attempt.getId());
         dto.setTitle(attempt.getTest().getTitle());
-        dto.setTimeLimitMinutes(attempt.getTest().getTimeLimitMinutes() != null ? attempt.getTest().getTimeLimitMinutes() : 0);
-        dto.setStartTime(attempt.getStartTime());
+        LocalDateTime end = endOf(attempt);
+        dto.setSecondsLeft(end == null ? null : Math.max(0, Duration.between(LocalDateTime.now(), end).toSeconds()));
 
         dto.setQuestions(attempt.getStudentAnswers().stream().map(answer -> {
             QuestionTakeDto questionDto = new QuestionTakeDto();
@@ -167,6 +182,7 @@ public class SubjectTestService {
     /**
      * Проверяет отправленные ответы, рассчитывает баллы и закрывает попытку.
      * <p>
+     * Срок сдачи здесь не проверяется: попытка, начатая до него, принимается и после.
      *
      * @param dto   объект с ответами пользователя.
      * @param email email текущего пользователя.
@@ -176,7 +192,7 @@ public class SubjectTestService {
     public Long submitAndCalculateTest(SubmitTestDto dto, String email) {
         log.info("User [{}] submitting test attempt ID: {}", email, dto.getTestAttemptId());
 
-        User user = userRepository.findByEmail(email).orElseThrow();
+        User user = userRepository.findByEmailForUpdate(email).orElseThrow();
         TestAttempt attempt = testAttemptRepository.findByIdAndStudentId(dto.getTestAttemptId(), user.getId()).orElseThrow();
 
         if (attempt.getIsCompleted()) {
@@ -187,17 +203,10 @@ public class SubjectTestService {
         attempt.setEndTime(LocalDateTime.now());
         attempt.setIsCompleted(true);
 
-        boolean isStaff = user.getRole() == Role.ROLE_ADMIN || user.getRole() == Role.ROLE_TEACHER;
-
-        if (!isStaff && attempt.getTest().getTimeLimitMinutes() != null && attempt.getTest().getTimeLimitMinutes() > 0) {
-            long minutes = ChronoUnit.MINUTES.between(attempt.getStartTime(), attempt.getEndTime());
-            if (minutes > (attempt.getTest().getTimeLimitMinutes() + 1)) {
-                log.warn("Time limit exceeded for user [{}] on attempt ID: {}. Exceeded by {} minutes. Score set to 0.",
-                        email, attempt.getId(), minutes - attempt.getTest().getTimeLimitMinutes());
-                attempt.setScore(0f);
-                testAttemptRepository.save(attempt);
-                return attempt.getId();
-            }
+        if (isExpired(attempt, user)) {
+            log.warn("Time limit exceeded for user [{}] on attempt ID: {}. Score set to 0.", email, attempt.getId());
+            attempt.setScore(0f);
+            return attempt.getId();
         }
 
         // Перебираем вопросы попытки, а не присланные ответы: повторы и чужие вопросы не дают баллов.
@@ -240,6 +249,38 @@ public class SubjectTestService {
 
         log.info("Successfully fetched test result for attempt ID: {} requested by user [{}]", attemptId, email);
         return attempt;
+    }
+
+    /**
+     * Находит незавершённую попытку. Просроченную завершает с нулём: ответы по ней уже не примут.
+     */
+    private TestAttempt findActiveAttempt(User user, com.project.models.Test test) {
+        TestAttempt attempt = testAttemptRepository.findFirstByTestIdAndStudentIdAndIsCompletedFalse(test.getId(), user.getId());
+        if (attempt == null || !isExpired(attempt, user)) {
+            return attempt;
+        }
+        attempt.setEndTime(endOf(attempt));
+        attempt.setIsCompleted(true);
+        attempt.setScore(0f);
+        log.info("Attempt ID: {} closed: time is over and no answers were sent", attempt.getId());
+        return null;
+    }
+
+    private static boolean isExpired(TestAttempt attempt, User user) {
+        LocalDateTime end = endOf(attempt);
+        return end != null && !isStaff(user) && LocalDateTime.now().isAfter(end.plus(SUBMIT_GRACE));
+    }
+
+    /**
+     * Время окончания попытки или null, если лимита времени нет.
+     */
+    private static LocalDateTime endOf(TestAttempt attempt) {
+        Integer limit = attempt.getTest().getTimeLimitMinutes();
+        return limit == null || limit <= 0 ? null : attempt.getStartTime().plusMinutes(limit);
+    }
+
+    private static boolean isStaff(User user) {
+        return user.getRole() == Role.ROLE_ADMIN || user.getRole() == Role.ROLE_TEACHER;
     }
 
     /**

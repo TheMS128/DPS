@@ -2,8 +2,10 @@ package com.project.repositories;
 
 import com.project.models.User;
 import com.project.models.enums.Role;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -32,6 +34,18 @@ public interface UserRepository extends JpaRepository<User, String> {
      */
     @EntityGraph(attributePaths = {"group"})
     Optional<User> findByEmail(String email);
+
+    /**
+     * Находит пользователя и блокирует его строку до конца транзакции.
+     * <p>
+     * Так действия одного пользователя, где важен порядок (старт и отправка теста, сдача работы), идут по очереди.
+     *
+     * @param email адрес электронной почты.
+     * @return Optional с сущностью пользователя.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.email = :email")
+    Optional<User> findByEmailForUpdate(@Param("email") String email);
 
     /**
      * Возвращает список пользователей с указанной ролью.

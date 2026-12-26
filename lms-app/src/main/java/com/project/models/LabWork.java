@@ -66,6 +66,12 @@ public class LabWork {
     private Boolean isMandatory = true;
 
     /**
+     * Можно ли студенту заменить файлы решения после оценки.
+     */
+    @Column(name = "allow_changes_after_grading", nullable = false)
+    private boolean allowChangesAfterGrading;
+
+    /**
      * Статус видимости работы для студентов.
      */
     @Enumerated(EnumType.STRING)

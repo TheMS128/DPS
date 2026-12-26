@@ -2,6 +2,7 @@ package com.project.models;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -19,6 +20,7 @@ import java.util.List;
 @Getter
 @Setter
 @Entity
+@DynamicUpdate
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -54,6 +56,12 @@ public class LabSubmission {
      */
     @Column(name = "teacher_comment", columnDefinition = "TEXT")
     private String teacherComment;
+
+    /**
+     * Файлы заменены после оценки, и преподаватель с тех пор её не пересмотрел.
+     */
+    @Column(name = "changed_after_grading", nullable = false)
+    private boolean changedAfterGrading;
 
     /**
      * Сдаваемая лабораторная работа.

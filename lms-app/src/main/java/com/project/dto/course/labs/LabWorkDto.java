@@ -73,4 +73,9 @@ public class LabWorkDto {
      * Является ли работа обязательной для получения зачета/допуска.
      */
     private Boolean isMandatory = true;
+
+    /**
+     * Можно ли студенту заменить файлы решения после оценки.
+     */
+    private boolean allowChangesAfterGrading;
 }
