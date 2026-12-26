@@ -21,6 +21,8 @@ import com.project.repositories.UserRepository;
 import com.project.services.coursecontent.ContentVisibilityService;
 import com.project.services.coursecontent.CourseDashboardService;
 import com.project.services.coursecontent.CourseSectionService;
+import com.project.services.UnsupportedFileTypeException;
+import com.project.services.UploadPolicy;
 import com.project.storage.FileNames;
 import com.project.storage.FileStorage;
 import lombok.RequiredArgsConstructor;
@@ -58,6 +60,7 @@ public class LabService {
     private final CourseSectionService sectionService;
     private final ContentVisibilityService visibilityService;
     private final CourseDashboardService courseDashboardService;
+    private final UploadPolicy uploadPolicy;
 
     /**
      * Проверяет, что лабораторная работа относится к предмету преподавателя.
@@ -135,6 +138,7 @@ public class LabService {
      * @throws NoSuchElementException если студент или лабораторная работа не найдены в БД.
      * @throws SecurityException      если работа студенту недоступна.
      * @throws IllegalStateException  если работа оценена и преподаватель не разрешил менять файлы.
+     * @throws UnsupportedFileTypeException если файл такого типа не принимается.
      */
     @Transactional
     public void submitLab(Long labId, List<MultipartFile> files, String email) throws IOException {
@@ -146,6 +150,7 @@ public class LabService {
             log.warn("Access denied: User [{}] attempted to submit lab ID: {}", email, labId);
             throw new SecurityException("Лабораторная работа недоступна");
         }
+        uploadPolicy.check(files);
         LocalDateTime now = LocalDateTime.now();
 
         boolean isLate = false;
@@ -488,6 +493,7 @@ public class LabService {
         if (files == null || files.isEmpty()) {
             return;
         }
+        uploadPolicy.check(files);
 
         for (MultipartFile file : files) {
             if (file.isEmpty()) {

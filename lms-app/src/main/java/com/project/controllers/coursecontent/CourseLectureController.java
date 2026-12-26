@@ -2,6 +2,7 @@ package com.project.controllers.coursecontent;
 
 import com.project.dto.course.lectures.LectureDto;
 import com.project.models.enums.ContentStatus;
+import com.project.services.UnsupportedFileTypeException;
 import com.project.services.coursecontent.CourseDashboardService;
 import com.project.services.coursecontent.CourseLectureService;
 import jakarta.validation.Valid;
@@ -128,7 +129,12 @@ public class CourseLectureController {
             return "course-content/lecture/create";
         }
 
-        lectureService.createLecture(dto);
+        try {
+            lectureService.createLecture(dto);
+        } catch (UnsupportedFileTypeException e) {
+            result.rejectValue("newFiles", "type", e.getMessage());
+            return "course-content/lecture/create";
+        }
         log.info("User [{}] successfully created lecture for subject ID: {}", email, dto.getSubjectId());
 
         return dto.getSectionId() == null
@@ -188,7 +194,14 @@ public class CourseLectureController {
             return "course-content/lecture/edit";
         }
 
-        Long subjectId = lectureService.updateLecture(dto);
+        Long subjectId;
+        try {
+            subjectId = lectureService.updateLecture(dto);
+        } catch (UnsupportedFileTypeException e) {
+            result.rejectValue("newFiles", "type", e.getMessage());
+            dto.setAttachments(lectureService.getLectureEditDto(dto.getId()).getAttachments());
+            return "course-content/lecture/edit";
+        }
         log.info("User [{}] successfully updated lecture ID: {}", email, dto.getId());
 
         return "redirect:/course-content/lectures?subjectId=" + subjectId;

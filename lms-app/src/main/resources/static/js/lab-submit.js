@@ -36,7 +36,7 @@
 
     document.getElementById('labAddFiles').addEventListener('click', () => input.click());
     input.addEventListener('change', () => {
-        files.push(...input.files);
+        files.push(...UploadTypes.accepted(input));
         refresh();
     });
     form.addEventListener('submit', event => {

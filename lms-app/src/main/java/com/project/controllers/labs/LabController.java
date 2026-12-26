@@ -3,6 +3,7 @@ package com.project.controllers.labs;
 import com.project.controllers.FileDownloads;
 import com.project.dto.course.labs.GradeLabDto;
 import com.project.dto.course.labs.LabSubmissionDto;
+import com.project.services.UnsupportedFileTypeException;
 import com.project.services.lab.LabService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -75,7 +76,7 @@ public class LabController {
             log.info("User [{}] successfully submitted lab work ID: {}", auth.getName(), labId);
         } catch (SecurityException e) {
             throw new AccessDeniedException("Нет прав на этот раздел");
-        } catch (IllegalStateException e) {
+        } catch (IllegalStateException | UnsupportedFileTypeException e) {
             ra.addFlashAttribute("errorMessage", e.getMessage());
         } catch (IOException e) {
             log.error("Error saving lab files for user [{}] on lab ID: {}. Reason: {}", auth.getName(), labId, e.getMessage());

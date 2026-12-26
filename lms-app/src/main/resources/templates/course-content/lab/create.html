@@ -34,6 +34,7 @@
                         Нет прикрепленных файлов
                     </li>
                 </ul>
+                <div th:replace="~{fragments/upload :: hint}"></div>
 
                 <div id="outdatedWarning" class="alert alert-warning mt-3 mb-0 py-2 small" style="display:none;">
                     <i class="ei ei-exclamation-triangle-fill text-warning me-2"></i>
@@ -47,7 +48,8 @@
                 <input type="hidden" th:field="*{subjectId}"/>
                 <input type="hidden" th:field="*{sectionId}"/>
 
-                <input type="file" th:field="*{newAttachments}" id="hiddenFileInput" multiple style="display: none;"/>
+                <input type="file" th:field="*{newAttachments}" id="hiddenFileInput" multiple style="display: none;"
+                       th:accept="${@uploadPolicy.accept}"/>
 
                 <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger">
                     <ul class="mb-0">
@@ -121,6 +123,7 @@
         </div>
     </div>
 
+    <script th:src="@{/js/upload-types.js}"></script>
     <script th:src="@{/js/lab-files.js}"></script>
 </div>
 </body>
