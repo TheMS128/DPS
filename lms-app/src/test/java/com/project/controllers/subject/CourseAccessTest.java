@@ -97,7 +97,7 @@ class CourseAccessTest {
 
     @Test
     void strangerSeesNothing() throws Exception {
-        perform("/subjects", STRANGER).andExpect(status().isOk())
+        perform("/api/subjects", STRANGER).andExpect(status().isOk())
                 .andExpect(content().string(not(containsString(published.subject().getTitle()))))
                 .andExpect(content().string(not(containsString(hidden.subject().getTitle()))));
 
@@ -122,7 +122,7 @@ class CourseAccessTest {
     void ownerAndAdminSeeEverything(String email) throws Exception {
         for (Course course : List.of(published, hidden)) {
             startTest(course, email).andExpect(redirectedUrl("/subjects/take-test?testId=" + course.test().getId()));
-            perform("/subjects", email).andExpect(content().string(containsString(course.subject().getTitle())));
+            perform("/api/subjects", email).andExpect(content().string(containsString(course.subject().getTitle())));
             for (String page : course.pages()) {
                 perform(page, email).andExpect(status().isOk());
             }

@@ -15,6 +15,7 @@
 ## Технологии
 
 - Java 25, Spring Boot 4 (MVC, Data JPA, Security), Thymeleaf, Bootstrap 5
+- React и TypeScript: на них постепенно переносятся страницы Thymeleaf
 - PostgreSQL, схемой управляет Flyway
 - langchain4j и модель эмбеддингов all-MiniLM-L6-v2 (ONNX) для проверки открытых ответов
 - Файлы на диске или в S3-совместимом хранилище
@@ -22,7 +23,7 @@
 
 ## Запуск
 
-Нужны JDK 25 и PostgreSQL на `localhost:5432` с пользователем `postgres` и паролем `1`.
+Нужны JDK 25, Node.js 24 (подойдёт и 22.13 или новее) и PostgreSQL на `localhost:5432` с пользователем `postgres` и паролем `1`.
 Другие параметры можно задать переменными `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`
 и `SPRING_DATASOURCE_PASSWORD`. На сервере задайте свои логин и пароль базы:
 значения по умолчанию опубликованы в репозитории.
@@ -51,6 +52,23 @@ createdb -U postgres course_project_db
 
 > Не включайте профиль `dev` на сервере и не переносите туда базу с учётными записями для разработки.
 
+### Интерфейс на React
+
+Код лежит в `frontend/`, Gradle собирает его вместе с приложением. Чтобы правки сразу появлялись в браузере, запустите
+рядом с `bootRun` сервер разработки и откройте <http://localhost:5173/subjects>:
+
+```bash
+cd frontend
+npm run dev
+```
+
+Типы TypeScript создаются из `frontend/openapi.json`. Если контроллеры `/api` изменились, обновите этот файл,
+иначе упадёт `OpenApiContractTest`:
+
+```bash
+./gradlew :lms-app:test --tests "*OpenApiContractTest" -PupdateOpenApi
+```
+
 ### Хранилище файлов
 
 По умолчанию файлы лежат в каталоге `uploads/`, в git он не попадает. Для S3 задайте переменные:
@@ -75,6 +93,7 @@ createdb -U postgres lms_test
 |---|---|
 | `./gradlew build` | сборка, тесты и проверка стиля |
 | `./gradlew test` | только тесты |
+| `./gradlew :frontend:check` | проверки и тесты интерфейса, база не нужна |
 | `./gradlew checkstyleMain checkstyleTest` | только стиль, база не нужна |
 
 Правила стиля описаны в [config/checkstyle/checkstyle.xml](config/checkstyle/checkstyle.xml),
@@ -85,6 +104,7 @@ createdb -U postgres lms_test
 | Модуль | Назначение |
 |---|---|
 | `lms-app` | веб-приложение: контроллеры, сервисы, сущности, шаблоны, миграции |
+| `frontend` | интерфейс на React |
 | `grading-contract` | интерфейс проверки открытых ответов |
 | `grading` | реализация проверки на langchain4j |
 | `file-storage` | хранение файлов: диск или S3 |

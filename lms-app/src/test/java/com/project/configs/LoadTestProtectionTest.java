@@ -15,7 +15,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -36,7 +35,7 @@ class LoadTestProtectionTest {
     @Test
     void setupPathIsClosedOutsideOfLoadTest() throws Exception {
         mockMvc.perform(post("/api/loadtest/setup")).andExpect(status().isForbidden());
-        mockMvc.perform(post("/api/loadtest/setup").with(csrf())).andExpect(redirectedUrl("/login"));
+        mockMvc.perform(post("/api/loadtest/setup").with(csrf())).andExpect(status().isUnauthorized());
     }
 
     @ParameterizedTest

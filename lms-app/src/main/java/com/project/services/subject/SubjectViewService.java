@@ -1,5 +1,7 @@
 package com.project.services.subject;
 
+import com.project.dto.api.SubjectCardDto;
+import com.project.dto.subjects.CourseItemDto;
 import com.project.dto.subjects.FileDownloadDto;
 import com.project.dto.subjects.StudentGradeDto;
 import com.project.dto.subjects.SubjectDetailsDto;
@@ -30,6 +32,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,27 +63,46 @@ public class SubjectViewService {
     private final ContentVisibilityService visibilityService;
 
     /**
-     * Возвращает список предметов, доступных пользователю в зависимости от его роли.
-     * <p>
+     * Возвращает карточки предметов: администратору — всех, преподавателю — своих,
+     * остальным — опубликованных предметов своей группы.
      *
-     * @param email     email текущего пользователя.
-     * @param isAdmin   флаг прав администратора (полный доступ).
-     * @param isTeacher флаг прав преподавателя (доступ к привязанным предметам).
-     * @return список доступных предметов.
+     * @param email email текущего пользователя.
      */
     @Transactional(readOnly = true)
-    public List<Subject> getSubjectsForUser(String email, boolean isAdmin, boolean isTeacher) {
-        log.info("Fetching subjects list for user [{}]. Flags - isAdmin: {}, isTeacher: {}", email, isAdmin, isTeacher);
-
+    public List<SubjectCardDto> getSubjectCards(String email) {
         User user = userRepository.findByEmail(email).orElseThrow();
+        return switch (user.getRole()) {
+            case ROLE_ADMIN -> toStaffCards(subjectRepository.findAllByOrderByTitleAsc());
+            case ROLE_TEACHER -> toStaffCards(subjectRepository.findByTeachersContainingOrderByTitleAsc(user));
+            default -> subjectRepository.findStudentSubjects(user.getGroup(), ContentStatus.PUBLISHED).stream()
+                    .map(this::toStudentCard)
+                    .toList();
+        };
+    }
 
-        if (isAdmin) {
-            return subjectRepository.findAllByOrderByTitleAsc();
-        } else if (isTeacher) {
-            return subjectRepository.findByTeachersContainingOrderByTitleAsc(user);
-        } else {
-            return subjectRepository.findStudentSubjects(user.getGroup(), ContentStatus.PUBLISHED);
-        }
+    private static List<SubjectCardDto> toStaffCards(List<Subject> subjects) {
+        return subjects.stream()
+                .map(subject -> toCard(subject, subject.getLectures().size(), subject.getTests().size(),
+                        subject.getEnrolledGroups().size()))
+                .toList();
+    }
+
+    /**
+     * Считает только видимое студенту: иначе число выдало бы, что в курсе есть скрытые материалы.
+     */
+    private SubjectCardDto toStudentCard(Subject subject) {
+        List<CourseItemType> visible = sectionService.getSections(subject, true).stream()
+                .flatMap(section -> section.items().stream())
+                .map(CourseItemDto::type)
+                .toList();
+        return toCard(subject, Collections.frequency(visible, CourseItemType.LECTURE),
+                Collections.frequency(visible, CourseItemType.TEST), null);
+    }
+
+    private static SubjectCardDto toCard(Subject subject, int lectureCount, int testCount, Integer groupCount) {
+        return new SubjectCardDto(subject.getId(), subject.getTitle(), subject.getDescription(),
+                subject.getStatus() == ContentStatus.PUBLISHED, subject.getSubjectType(), subject.getAssessmentType(),
+                lectureCount, testCount, groupCount);
     }
 
     /**
