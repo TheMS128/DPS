@@ -7,23 +7,26 @@ import com.project.models.enums.CourseItemType;
 import com.project.models.enums.Role;
 import com.project.repositories.CourseItemRepository;
 import com.project.repositories.GroupRepository;
+import com.project.repositories.SubjectRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
  * Единое правило, что видит студент: опубликованы предмет, раздел и сам элемент, а группа записана на предмет.
  * <p>
- * Администратору и преподавателю видно всё. Элемент, не лежащий ни в одном разделе, студенту не виден.
+ * Администратору видно всё, преподавателю — всё в своих предметах, чужие ему закрыты.
+ * Элемент, не лежащий ни в одном разделе, студенту не виден.
  */
 @Service
 @RequiredArgsConstructor
 public class ContentVisibilityService {
 
+    private final SubjectRepository subjectRepository;
     private final GroupRepository groupRepository;
     private final CourseItemRepository itemRepository;
 
     public boolean canViewSubject(User user, Subject subject) {
-        return isStaff(user)
+        return managesSubject(user, subject)
                 || subject.getStatus() == ContentStatus.PUBLISHED
                 && groupRepository.existsByStudentsContainingAndSubjectsContaining(user, subject);
     }
@@ -34,13 +37,15 @@ public class ContentVisibilityService {
      * @param status собственный статус элемента
      */
     public boolean canViewItem(User user, Subject subject, CourseItemType type, Long itemId, ContentStatus status) {
-        return isStaff(user)
+        return managesSubject(user, subject)
                 || status == ContentStatus.PUBLISHED
                 && itemRepository.existsByTypeAndItemIdAndSectionStatus(type, itemId, ContentStatus.PUBLISHED)
                 && canViewSubject(user, subject);
     }
 
-    private static boolean isStaff(User user) {
-        return user.getRole() == Role.ROLE_ADMIN || user.getRole() == Role.ROLE_TEACHER;
+    private boolean managesSubject(User user, Subject subject) {
+        return user.getRole() == Role.ROLE_ADMIN
+                || user.getRole() == Role.ROLE_TEACHER
+                && subjectRepository.existsByIdAndTeachersContaining(subject.getId(), user);
     }
 }
