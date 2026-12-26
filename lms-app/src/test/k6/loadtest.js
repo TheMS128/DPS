@@ -48,7 +48,7 @@ export const options = {
     },
 };
 
-const BASE_URL = 'http://localhost:8080';
+const BASE_URL = 'http://127.0.0.1:8080';
 
 function login(username, password) {
     const res = http.post(`${BASE_URL}/login`, { username: username, password: password });

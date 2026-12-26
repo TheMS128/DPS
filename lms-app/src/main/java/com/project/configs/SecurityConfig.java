@@ -36,13 +36,11 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         boolean isLoadTestProfile = Arrays.asList(environment.getActiveProfiles()).contains("loadtest");
 
-        http.csrf(csrf -> {
-            if (isLoadTestProfile) {
-                csrf.disable();
-            } else {
-                csrf.ignoringRequestMatchers("/api/loadtest/**");
-            }
-        });
+        // Сценарии k6 не передают CSRF-токен, а данные готовят без входа. Профиль работает только со своей базой.
+        if (isLoadTestProfile) {
+            http.csrf(csrf -> csrf.disable());
+            http.authorizeHttpRequests(auth -> auth.requestMatchers("/api/loadtest/**").permitAll());
+        }
 
         http.authorizeHttpRequests(auth -> auth
                         .requestMatchers(
@@ -50,8 +48,7 @@ public class SecurityConfig {
                                 "/js/**",
                                 "/images/**",
                                 "/webjars/**",
-                                "/favicon.ico",
-                                "/api/loadtest/**"
+                                "/favicon.ico"
                         ).permitAll()
 
                         .requestMatchers("/login", "/error", "/access-denied").permitAll()
