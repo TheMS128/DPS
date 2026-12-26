@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
  * Веб-контроллер для управления студентами.
@@ -163,17 +164,20 @@ public class AdminStudentController {
      * Удаляет учетную запись студента из системы.
      *
      * @param id   уникальный идентификатор студента (UUID).
+     * @param ra   атрибуты для сообщения об ошибке.
      * @param auth объект текущей аутентификации.
      * @return редирект на список студентов.
      */
     @PostMapping("/student/delete")
-    public String deleteStudent(@RequestParam("id") String id, Authentication auth) {
+    public String deleteStudent(@RequestParam("id") String id, RedirectAttributes ra, Authentication auth) {
         log.info("Admin [{}] initiated deletion of student ID: {}", auth.getName(), id);
         try {
             userService.deleteUser(id);
             log.info("Admin [{}] successfully deleted student ID: {}", auth.getName(), id);
         } catch (Exception e) {
             log.error("Admin [{}] encountered an error deleting student ID: {}. Error: {}", auth.getName(), id, e.getMessage(), e);
+            ra.addFlashAttribute("errorMessage", "Не удалось удалить студента: обычно мешают сданные работы или оценки. "
+                    + "Чтобы закрыть вход в систему, смените пароль учётной записи.");
         }
         return "redirect:/admin/students";
     }

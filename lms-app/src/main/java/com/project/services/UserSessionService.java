@@ -1,0 +1,49 @@
+package com.project.services;
+
+import com.project.models.User;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.session.SessionInformation;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+/**
+ * Завершает открытые сеансы пользователя, когда прежний вход больше не должен действовать.
+ * <p>
+ * Сеанс хранит email и роль на момент входа, поэтому без этого удалённый пользователь продолжал бы работать.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class UserSessionService {
+
+    private final SessionRegistry sessionRegistry;
+
+    /**
+     * Завершает сеансы пользователя после успешной фиксации текущей транзакции.
+     * Если изменение откатится, сеансы останутся.
+     *
+     * @param user пользователь с тем email, под которым он входил
+     */
+    public void closeAfterCommit(User user) {
+        String email = user.getEmail();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+
+            @Override
+            public void afterCommit() {
+                close(email);
+            }
+        });
+    }
+
+    private void close(String email) {
+        sessionRegistry.getAllPrincipals().stream()
+                .filter(principal -> principal instanceof UserDetails details && details.getUsername().equals(email))
+                .flatMap(principal -> sessionRegistry.getAllSessions(principal, false).stream())
+                .forEach(SessionInformation::expireNow);
+        log.info("Sessions of user [{}] closed", email);
+    }
+}

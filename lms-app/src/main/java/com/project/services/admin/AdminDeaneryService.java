@@ -5,6 +5,7 @@ import com.project.dto.admin.deanery.EditDeaneryDto;
 import com.project.models.User;
 import com.project.models.enums.Role;
 import com.project.repositories.UserRepository;
+import com.project.services.UserSessionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,6 +28,7 @@ public class AdminDeaneryService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final UserSessionService sessionService;
 
     /**
      * Создает новую учетную запись сотрудника деканата.
@@ -88,11 +90,16 @@ public class AdminDeaneryService {
         log.info("Updating deanery staff profile for UUID: {}", dto.getId());
         User user = userRepository.findById(dto.getId()).orElseThrow();
 
+        boolean passwordChanged = dto.getPassword() != null && !dto.getPassword().trim().isEmpty();
+        if (passwordChanged || !user.getEmail().equals(dto.getEmail())) {
+            sessionService.closeAfterCommit(user);
+        }
+
         user.setFullName(dto.getFullName());
         user.setEmail(dto.getEmail());
         user.setDescription(dto.getDescription());
 
-        if (dto.getPassword() != null && !dto.getPassword().trim().isEmpty()) {
+        if (passwordChanged) {
             user.setPassword(passwordEncoder.encode(dto.getPassword()));
             log.debug("Password updated for deanery staff UUID: {}", dto.getId());
         }

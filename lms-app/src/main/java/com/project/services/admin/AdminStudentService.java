@@ -6,6 +6,7 @@ import com.project.models.User;
 import com.project.models.enums.Role;
 import com.project.repositories.GroupRepository;
 import com.project.repositories.UserRepository;
+import com.project.services.UserSessionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,6 +32,7 @@ public class AdminStudentService {
     private final UserRepository userRepository;
     private final GroupRepository groupRepository;
     private final PasswordEncoder passwordEncoder;
+    private final UserSessionService sessionService;
 
     /**
      * Выполняет поиск пользователей по роли и вхождению строки в имя или email.
@@ -119,12 +121,17 @@ public class AdminStudentService {
         log.info("Updating student profile for UUID: {}", dto.getId());
         User student = userRepository.findById(dto.getId()).orElseThrow();
 
+        boolean passwordChanged = dto.getPassword() != null && !dto.getPassword().trim().isEmpty();
+        if (passwordChanged || !student.getEmail().equals(dto.getEmail())) {
+            sessionService.closeAfterCommit(student);
+        }
+
         student.setFullName(dto.getFullName());
         student.setEmail(dto.getEmail());
         student.setDescription(dto.getDescription());
         student.setGroup(dto.getGroupId() != null ? groupRepository.findById(dto.getGroupId()).orElse(null) : null);
 
-        if (dto.getPassword() != null && !dto.getPassword().trim().isEmpty()) {
+        if (passwordChanged) {
             student.setPassword(passwordEncoder.encode(dto.getPassword()));
             log.debug("Password updated for student UUID: {}", dto.getId());
         }
@@ -150,27 +157,6 @@ public class AdminStudentService {
         student.setGroup(selectedGroupId != null ? groupRepository.findById(selectedGroupId).orElseThrow() : null);
         userRepository.save(student);
         log.info("Membership updated for student UUID: {}", studentId);
-    }
-
-    /**
-     * Удаляет учетную запись пользователя из системы.
-     * <p>
-     * Инициирует процесс полного удаления профиля студента из базы данных.
-     * В случае нарушения ограничений внешних ключей пробрасывает исключение наверх.
-     *
-     * @param id уникальный идентификатор пользователя (UUID).
-     * @throws RuntimeException если в процессе удаления возникает ошибка нарушения целостности БД.
-     */
-    @Transactional
-    public void deleteUser(String id) {
-        log.info("Initiating manual deletion of user UUID: {}", id);
-        try {
-            userRepository.deleteById(id);
-            log.info("User UUID: {} successfully removed from database", id);
-        } catch (Exception e) {
-            log.error("Critical error during user UUID: {} deletion. Reason: {}", id, e.getMessage());
-            throw new RuntimeException("Failed to delete user", e);
-        }
     }
 
     /**

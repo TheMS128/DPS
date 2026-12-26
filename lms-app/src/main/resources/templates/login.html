@@ -24,6 +24,9 @@
                         <div th:if="${param.error}" class="alert alert-danger small">
                             Неверный логин или пароль.
                         </div>
+                        <div th:if="${param.expired}" class="alert alert-warning small">
+                            Сеанс завершён: данные для входа изменились. Войдите снова.
+                        </div>
                         <div th:if="${param.logout}" class="alert alert-success small">
                             Вы успешно вышли из системы.
                         </div>
