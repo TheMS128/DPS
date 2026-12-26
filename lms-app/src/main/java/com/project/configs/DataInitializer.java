@@ -3,6 +3,7 @@ package com.project.configs;
 import com.project.models.User;
 import com.project.repositories.UserRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,9 +15,9 @@ import static com.project.models.enums.Role.*;
 /**
  * Класс для инициализации начальных данных в базе данных.
  * <p>
- * Создает учетные записи администратора, преподавателя, студента
- * и сотрудника деканата при первом запуске приложения.
- * Активен только если не запущен профиль 'test'.
+ * В профиле dev создает учетные записи администратора, преподавателя, студента
+ * и сотрудника деканата с известными паролями. В остальных случаях создает только
+ * администратора, логин и пароль которого заданы в настройках.
  *
  * @author Anonymous
  * @version 1.0
@@ -26,14 +27,14 @@ import static com.project.models.enums.Role.*;
 public class DataInitializer {
 
     /**
-     * Выполняет наполнение базы данных базовыми пользователями.
+     * Наполняет пустую базу пользователями для разработки. Их пароли общеизвестны.
      *
      * @param userRepository  репозиторий для работы с пользователями.
      * @param passwordEncoder сервис для хеширования паролей.
      * @return объект CommandLineRunner.
      */
     @Bean
-    @Profile("!test")
+    @Profile("dev")
     public CommandLineRunner initData(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         return _ -> {
             if (userRepository.count() == 0) {
@@ -77,6 +78,41 @@ public class DataInitializer {
 
                 log.info("Default users successfully created: admin, teacher, deanery, student");
             }
+        };
+    }
+
+    /**
+     * Создаёт в пустой базе первого администратора с заданными логином и паролем.
+     *
+     * @param userRepository  репозиторий для работы с пользователями.
+     * @param passwordEncoder сервис для хеширования паролей.
+     * @param email           логин администратора, переменная LMS_ADMIN_EMAIL.
+     * @param password        пароль администратора, переменная LMS_ADMIN_PASSWORD.
+     * @return объект CommandLineRunner.
+     */
+    @Bean
+    @Profile("!dev & !test & !loadtest")
+    public CommandLineRunner initFirstAdmin(UserRepository userRepository,
+                                            PasswordEncoder passwordEncoder,
+                                            @Value("${lms.admin.email:}") String email,
+                                            @Value("${lms.admin.password:}") String password) {
+        return _ -> {
+            if (userRepository.count() > 0) {
+                return;
+            }
+            if (email.isBlank() || password.isBlank()) {
+                log.warn("В базе нет пользователей, войти нельзя. Задайте LMS_ADMIN_EMAIL и LMS_ADMIN_PASSWORD "
+                        + "и перезапустите приложение либо включите профиль dev.");
+                return;
+            }
+            userRepository.save(User.builder()
+                    .email(email.trim())
+                    .password(passwordEncoder.encode(password))
+                    .role(ROLE_ADMIN)
+                    .fullName("Администратор")
+                    .description("Создан автоматически при старте")
+                    .build());
+            log.info("First administrator [{}] created", email.trim());
         };
     }
 }

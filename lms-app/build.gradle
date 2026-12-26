@@ -32,6 +32,10 @@ dependencies {
 
 // Относительный upload.path=uploads должен указывать в корень репозитория, как до разбиения на модули.
 tasks.named('bootRun') {
+    // Запуск из Gradle — это разработка. Другой профиль: переменная SPRING_PROFILES_ACTIVE или --args.
+    if (!System.getenv('SPRING_PROFILES_ACTIVE')) {
+        environment 'SPRING_PROFILES_ACTIVE', 'dev'
+    }
     workingDir = rootDir
     jvmArgs '--enable-native-access=ALL-UNNAMED'
 }
