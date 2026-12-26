@@ -3,6 +3,7 @@ package com.project.dto.admin.student;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
+import lombok.ToString;
 
 /**
  * DTO для внесения нового студента в базу данных системы.
@@ -38,6 +39,7 @@ public class CreateStudentDto {
      * Первичный пароль для доступа в систему.
      */
     @NotBlank(message = "Пароль обязателен")
+    @ToString.Exclude
     private String password;
 
     /**

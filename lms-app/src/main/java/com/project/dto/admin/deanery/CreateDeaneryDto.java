@@ -3,6 +3,7 @@ package com.project.dto.admin.deanery;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
+import lombok.ToString;
 
 /**
  * DTO для создания учетной записи сотрудника деканата.
@@ -33,6 +34,7 @@ public class CreateDeaneryDto {
      * Системный пароль для входа в панель деканата.
      */
     @NotBlank(message = "Пароль обязателен")
+    @ToString.Exclude
     private String password;
 
     /**
