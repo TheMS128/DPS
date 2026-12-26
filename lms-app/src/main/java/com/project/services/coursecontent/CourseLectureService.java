@@ -8,19 +8,18 @@ import com.project.models.enums.ContentStatus;
 import com.project.models.enums.CourseItemType;
 import com.project.repositories.LectureRepository;
 import com.project.repositories.SubjectRepository;
+import com.project.storage.FileNames;
 import com.project.storage.FileStorage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.NoSuchElementException;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -66,7 +65,7 @@ public class CourseLectureService {
      * Кладёт файл в хранилище и привязывает его к лекции.
      */
     private void attachFile(Lecture lecture, MultipartFile file) throws IOException {
-        String originalName = StringUtils.cleanPath(Objects.requireNonNull(file.getOriginalFilename()));
+        String originalName = FileNames.clean(file.getOriginalFilename());
         String key = fileStorage.store("lectures", originalName, file.getInputStream(), file.getSize());
         lecture.getAttachments().add(LectureAttachment.builder()
                 .filePath(key)

@@ -21,19 +21,18 @@ import com.project.repositories.UserRepository;
 import com.project.services.coursecontent.ContentVisibilityService;
 import com.project.services.coursecontent.CourseDashboardService;
 import com.project.services.coursecontent.CourseSectionService;
+import com.project.storage.FileNames;
 import com.project.storage.FileStorage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -181,7 +180,7 @@ public class LabService {
                 continue;
             }
 
-            String originalName = StringUtils.cleanPath(Objects.requireNonNull(file.getOriginalFilename()));
+            String originalName = FileNames.clean(file.getOriginalFilename());
             String key = fileStorage.store("labs/submissions", originalName, file.getInputStream(), file.getSize());
 
             submission.getFiles().add(LabSubmissionFile.builder()
@@ -495,7 +494,7 @@ public class LabService {
                 continue;
             }
 
-            String originalName = StringUtils.cleanPath(Objects.requireNonNull(file.getOriginalFilename()));
+            String originalName = FileNames.clean(file.getOriginalFilename());
             String key = fileStorage.store("labs/attachments", originalName, file.getInputStream(), file.getSize());
 
             labWork.getAttachments().add(LabAttachment.builder()

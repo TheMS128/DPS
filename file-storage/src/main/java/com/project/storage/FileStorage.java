@@ -16,9 +16,9 @@ public interface FileStorage {
      * Сохраняет файл и возвращает его ключ.
      *
      * @param directory        логический раздел: строчные латинские буквы, цифры, {@code -} и {@code /}
-     * @param originalFileName имя файла от клиента; путь в нём, если есть, отбрасывается
+     * @param originalFileName имя файла от клиента, очищается по правилам {@link FileNames}
      * @param size             размер содержимого в байтах
-     * @throws IllegalArgumentException если имя файла пустое или раздел некорректен
+     * @throws IllegalArgumentException если раздел некорректен
      * @throws FileStorageException     если хранилище недоступно
      */
     String store(String directory, String originalFileName, InputStream content, long size);

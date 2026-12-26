@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.nio.charset.StandardCharsets;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
@@ -18,14 +20,11 @@ class StorageKeysTest {
     }
 
     @Test
-    void fileNameWithDotsInsideIsAllowed() {
-        assertThat(StorageKeys.fileName("report..v2.pdf")).isEqualTo("report..v2.pdf");
-    }
+    void keyWithLongNameFitsColumnAndFileSystem() {
+        String key = StorageKeys.newKey("labs/submissions", "я".repeat(250) + ".docx");
 
-    @ParameterizedTest
-    @ValueSource(strings = {"", "  ", "..", "dir/", "dir/.."})
-    void emptyOrDotFileNamesAreRejected(String name) {
-        assertThatIllegalArgumentException().isThrownBy(() -> StorageKeys.fileName(name));
+        assertThat(key).endsWith("я.docx").hasSizeLessThanOrEqualTo(255);
+        assertThat(key.substring(key.lastIndexOf('/') + 1).getBytes(StandardCharsets.UTF_8)).hasSizeLessThanOrEqualTo(255);
     }
 
     @ParameterizedTest
