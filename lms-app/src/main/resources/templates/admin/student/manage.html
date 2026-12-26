@@ -42,6 +42,7 @@
 
             <td class="text-start">
                 <strong th:text="${student.fullName}"></strong>
+                <span th:replace="~{fragments/account :: badge(${student})}"></span>
                 <div class="text-muted small mt-1" th:text="${student.description}"></div>
             </td>
 
@@ -98,6 +99,7 @@
                    title="Редактировать">
                     <i class="ei ei-pencil"></i>
                 </a>
+                <form th:replace="~{fragments/account :: block(${student})}"></form>
                 <form th:action="@{/admin/student/delete}" method="post" class="d-inline"
                       data-confirm="Удалить студента?">
                     <input type="hidden" name="id" th:value="${student.id}"/>

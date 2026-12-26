@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Пометка о закрытом входе рядом с именем. */-->
+<span th:fragment="badge(user)" th:if="${user.blocked}" class="badge bg-secondary ms-1">Заблокирован</span>
+
+<!--/* Кнопка, которая закрывает или открывает вход. */-->
+<form th:fragment="block(user)" th:action="@{/admin/user/block}" method="post" class="d-inline"
+      th:data-confirm="${user.blocked ? 'Разблокировать учётную запись? Пользователь снова сможет войти.'
+      : 'Заблокировать учётную запись? Пользователь не сможет войти, его работы и оценки сохранятся.'}">
+    <input type="hidden" name="id" th:value="${user.id}"/>
+    <input type="hidden" name="blocked" th:value="${!user.blocked}"/>
+    <button type="submit" class="btn btn-sm btn-secondary me-1" th:title="${user.blocked ? 'Разблокировать' : 'Заблокировать'}"
+            th:aria-label="|${user.blocked ? 'Разблокировать' : 'Заблокировать'}: ${user.fullName}|">
+        <i class="ei" th:classappend="${user.blocked ? 'ei-unlock-fill' : 'ei-lock-fill'}"></i>
+    </button>
+</form>
+</body>
+</html>

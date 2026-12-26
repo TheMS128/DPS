@@ -45,6 +45,12 @@ public class User {
     private String password;
 
     /**
+     * Вход закрыт администратором.
+     */
+    @Column(nullable = false)
+    private boolean blocked;
+
+    /**
      * Роль, определяющая набор системных привилегий.
      */
     @Enumerated(EnumType.STRING)

@@ -41,6 +41,7 @@
     <tr th:each="staff : ${deaneryStaff}">
       <td class="text-start">
         <strong th:text="${staff.fullName}"></strong>
+        <span th:replace="~{fragments/account :: badge(${staff})}"></span>
         <div class="text-muted small mt-1" th:text="${staff.description}">Описание / Кафедра</div>
       </td>
 
@@ -53,6 +54,7 @@
            title="Редактировать профиль">
           <i class="ei ei-pencil"></i>
         </a>
+        <form th:replace="~{fragments/account :: block(${staff})}"></form>
         <form th:action="@{/admin/deanery/delete}" method="post" class="d-inline"
               data-confirm="Удалить сотрудника деканата? Доступ к системе будет закрыт.">
           <input type="hidden" name="id" th:value="${staff.id}"/>
