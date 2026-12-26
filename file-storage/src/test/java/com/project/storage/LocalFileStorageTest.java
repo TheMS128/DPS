@@ -2,6 +2,8 @@ package com.project.storage;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.Resource;
 
 import java.io.ByteArrayInputStream;
@@ -31,6 +33,18 @@ class LocalFileStorageTest {
 
         storage.delete(key);
         assertThatExceptionOfType(StoredFileNotFoundException.class).isThrownBy(() -> storage.load(key));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Лаба 1: <итог>?.docx", "a\u0000b.txt", "..", "CON"})
+    void anyClientNameCanBeStored(String name) throws IOException {
+        LocalFileStorage storage = new LocalFileStorage(root);
+
+        String key = storage.store("lectures", name, new ByteArrayInputStream(new byte[]{1}), 1);
+        String longKey = storage.store("lectures", name + "я".repeat(300) + ".pdf", new ByteArrayInputStream(new byte[]{1}), 1);
+
+        assertThat(storage.load(key).getContentAsByteArray()).containsExactly(1);
+        assertThat(storage.load(longKey).getContentAsByteArray()).containsExactly(1);
     }
 
     @Test

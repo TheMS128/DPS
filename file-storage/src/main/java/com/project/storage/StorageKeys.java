@@ -11,6 +11,9 @@ final class StorageKeys {
 
     private static final Pattern DIRECTORY = Pattern.compile("[a-z0-9-]+(/[a-z0-9-]+)*");
 
+    /** Вместе с UUID имя должно уложиться в 255 байт (предел Linux), а ключ — в 255 символов колонки БД. */
+    private static final int MAX_NAME_BYTES = 180;
+
     private StorageKeys() {
     }
 
@@ -18,23 +21,7 @@ final class StorageKeys {
         if (directory == null || !DIRECTORY.matcher(directory).matches()) {
             throw new IllegalArgumentException("Некорректный раздел хранилища: " + directory);
         }
-        return directory + "/" + UUID.randomUUID() + "_" + fileName(originalFileName);
-    }
-
-    /**
-     * Оставляет от имени только последний сегмент: браузеры и ОС могут прислать
-     * {@code C:\docs\a.pdf} или {@code ../a.pdf}.
-     */
-    static String fileName(String originalFileName) {
-        if (originalFileName == null) {
-            throw new IllegalArgumentException("Имя файла не указано");
-        }
-        int lastSeparator = Math.max(originalFileName.lastIndexOf('/'), originalFileName.lastIndexOf('\\'));
-        String name = originalFileName.substring(lastSeparator + 1).strip();
-        if (name.isEmpty() || name.equals(".") || name.equals("..")) {
-            throw new IllegalArgumentException("Недопустимое имя файла: " + originalFileName);
-        }
-        return name;
+        return directory + "/" + UUID.randomUUID() + "_" + FileNames.clean(originalFileName, MAX_NAME_BYTES);
     }
 
     /**
