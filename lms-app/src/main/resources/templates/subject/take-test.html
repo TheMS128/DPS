@@ -25,7 +25,8 @@
         </div>
     </div>
 
-    <form th:action="@{/subjects/submit-test}" th:object="${takeTestDto}" method="post" id="testForm">
+    <form th:action="@{/subjects/submit-test}" th:object="${takeTestDto}" method="post" id="testForm"
+          th:data-seconds-left="${takeTestDto.secondsLeft}">
         <input type="hidden" th:field="*{testAttemptId}"/>
 
         <div class="row justify-content-center">
@@ -124,7 +125,7 @@
                 </div>
 
                 <div class="d-grid mt-5 pt-4 border-top">
-                    <button type="submit" class="btn btn-primary btn-lg py-3" onclick="return confirm('Вы уверены, что хотите завершить тест? Изменить ответы будет нельзя.');">
+                    <button type="submit" class="btn btn-primary btn-lg py-3" data-confirm="Вы уверены, что хотите завершить тест? Изменить ответы будет нельзя.">
                         Завершить и отправить <i class="ei ei-send-fill ms-2"></i>
                     </button>
                 </div>
@@ -134,54 +135,7 @@
     </form>
 
     <script th:src="@{/js/ordering.js}"></script>
-    <script th:inline="javascript">
-        document.querySelectorAll('.single-radio').forEach(radio => {
-            radio.addEventListener('change', function() {
-                const parentContainer = this.closest('.question-container');
-                if(parentContainer) {
-                    parentContainer.querySelectorAll('.single-radio').forEach(otherRadio => {
-                        if(otherRadio !== this) {
-                            otherRadio.checked = false;
-                        }
-                    });
-                }
-            });
-        });
-
-        const secondsLeft = /*[[${takeTestDto.secondsLeft}]]*/ null;
-        if (secondsLeft !== null) {
-            // Отсчёт от остатка, который прислал сервер: часы студента могут идти неверно.
-            const endTime = Date.now() + secondsLeft * 1000;
-
-            const timerElement = document.getElementById('timeRemaining');
-            const form = document.getElementById('testForm');
-
-            function updateTimer() {
-                const diff = endTime - Date.now();
-
-                if (diff <= 0) {
-                    timerElement.innerText = "00:00";
-                    clearInterval(timerInterval);
-                    // Без alert: он задержал бы отправку, пока студент не нажмёт «ОК».
-                    form.submit();
-                    return;
-                }
-
-                const hours = Math.floor(diff / (1000 * 60 * 60));
-                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
-                let timeString = "";
-                if (hours > 0) timeString += (hours < 10 ? "0" : "") + hours + ":";
-                timeString += (minutes < 10 ? "0" : "") + minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
-
-                timerElement.innerText = timeString;
-                if (diff < 60000) timerElement.parentElement.classList.add("text-danger", "blink");
-            }
-            const timerInterval = setInterval(updateTimer, 1000);
-            updateTimer();
-        }
-    </script>
+    <script th:src="@{/js/take-test.js}"></script>
 </div>
 </body>
 </html>

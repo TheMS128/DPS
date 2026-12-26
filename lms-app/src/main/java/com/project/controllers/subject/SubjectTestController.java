@@ -7,6 +7,7 @@ import com.project.models.TestAttempt;
 import com.project.services.subject.SubjectTestService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -41,7 +42,7 @@ public class SubjectTestController {
      * @param testId уникальный идентификатор теста.
      * @param model  объект для передачи данных в представление.
      * @param auth   объект аутентификации текущего пользователя.
-     * @return имя представления начала теста "subject/start-test" или редирект при ошибке доступа.
+     * @return имя представления начала теста "subject/start-test".
      */
     @GetMapping("/start-test")
     public String startTest(@RequestParam Long testId, Model model, Authentication auth) {
@@ -59,7 +60,7 @@ public class SubjectTestController {
             return "subject/start-test";
         } catch (SecurityException ex) {
             log.warn("User [{}] is not allowed to start test ID: {}. Reason: {}", auth.getName(), testId, ex.getMessage());
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
     }
 
@@ -79,7 +80,7 @@ public class SubjectTestController {
         } catch (IllegalStateException ex) {
             return "redirect:/subjects/start-test?testId=" + testId;
         } catch (SecurityException ex) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
     }
 
@@ -108,7 +109,7 @@ public class SubjectTestController {
             return "redirect:/subjects/start-test?testId=" + testId;
         } catch (SecurityException ex) {
             log.warn("Access violation for user [{}] on test ID: {}. Reason: {}", auth.getName(), testId, ex.getMessage());
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
     }
 

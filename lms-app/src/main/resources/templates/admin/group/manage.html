@@ -48,7 +48,7 @@
                     </button>
 
                     <div class="dropdown-menu p-3 shadow text-start" style="width: 350px;"
-                         onclick="event.stopPropagation()">
+                         data-keep-open>
                         <div th:if="${#lists.isEmpty(studentsList)}" class="alert alert-warning mb-0 small">
                             <i class="ei ei-exclamation-circle"></i> В системе нет студентов.
                         </div>
@@ -65,7 +65,7 @@
                                     <input type="hidden" name="groupId" th:value="${group.id}"/>
                                     <h6 class="dropdown-header px-0">Выберите студентов:</h6>
                                     <input type="text" class="form-control form-control-sm mb-2 student-search-input"
-                                           placeholder="Поиск студента..." onkeyup="filterStudents(this)">
+                                           placeholder="Поиск студента..." data-on-keyup="filterStudents">
 
                                     <div class="student-list-container"
                                          style="max-height: 200px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px; padding: 5px;">
@@ -88,7 +88,7 @@
                                         <div class="form-check mb-0">
                                             <input class="form-check-input" type="checkbox"
                                                    th:id="'selectAll_' + ${group.id}"
-                                                   onchange="toggleVisibleStudents(this)">
+                                                   data-on-change="toggleVisibleStudents">
                                             <label class="form-check-label small text-muted"
                                                    th:for="'selectAll_' + ${group.id}">Все (видимые)</label>
                                         </div>
@@ -107,7 +107,7 @@
                     <i class="ei ei-pencil"></i>
                 </a>
                 <form th:action="@{/admin/group/delete}" method="post" class="d-inline"
-                      onsubmit="return confirm('Удалить группу? Студенты станут свободными.');">
+                      data-confirm="Удалить группу? Студенты станут свободными.">
                     <input type="hidden" name="id" th:value="${group.id}"/>
                     <button type="submit" class="btn btn-sm btn-danger" title="Удалить">
                         <i class="ei ei-trash"></i>
@@ -121,35 +121,7 @@
         </tbody>
     </table>
 
-    <script>
-        function filterStudents(inputElement) {
-            const searchTerms = inputElement.value.toLowerCase().split(" ").filter(t => t.length > 0);
-            const container = inputElement.closest('form').querySelector('.student-list-container');
-            const items = container.querySelectorAll('.student-item');
-            let hasVisibleItems = false;
-            items.forEach(item => {
-                const label = item.querySelector('label').innerText.toLowerCase();
-                const isMatch = searchTerms.every(term => label.includes(term));
-                if (isMatch) { item.style.display = ""; hasVisibleItems = true; } else { item.style.display = "none"; }
-            });
-            const noResultsMsg = container.querySelector('.no-results');
-            if (noResultsMsg) { noResultsMsg.style.display = hasVisibleItems ? "none" : "block"; }
-            const selectAllCb = inputElement.closest('form').querySelector('input[id^="selectAll_"]');
-            if(selectAllCb) selectAllCb.checked = false;
-        }
-
-        function toggleVisibleStudents(selectAllCheckbox) {
-            const form = selectAllCheckbox.closest('form');
-            const container = form.querySelector('.student-list-container');
-            const items = container.querySelectorAll('.student-item');
-            items.forEach(item => {
-                if (item.style.display !== "none") {
-                    const checkbox = item.querySelector('.student-checkbox');
-                    if (checkbox) { checkbox.checked = selectAllCheckbox.checked; }
-                }
-            });
-        }
-    </script>
+    <script th:src="@{/js/group-list.js}"></script>
 </div>
 </body>
 </html>

@@ -7,6 +7,7 @@ import com.project.services.coursecontent.CourseLectureService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -57,7 +58,7 @@ public class CourseLectureController {
 
         if (!dashboardService.hasAccessBySubject(subjectId, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to view lectures of subject ID: {}", email, subjectId);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         model.addAttribute("subject", dashboardService.getSubjectById(subjectId));
@@ -85,7 +86,7 @@ public class CourseLectureController {
 
         if (!dashboardService.hasAccessBySubject(subjectId, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to access lecture creation form for subject ID: {}", email, subjectId);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         LectureDto dto = new LectureDto();
@@ -115,7 +116,7 @@ public class CourseLectureController {
 
         if (!dashboardService.hasAccessBySubject(dto.getSubjectId(), email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to create lecture for subject ID: {}", email, dto.getSubjectId());
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         if (dto.getNewFiles() == null || dto.getNewFiles().isEmpty() || dto.getNewFiles().get(0).isEmpty()) {
@@ -152,7 +153,7 @@ public class CourseLectureController {
 
         if (!lectureService.hasAccessByLecture(id, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to edit lecture ID: {}", email, id);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         model.addAttribute("lectureDto", lectureService.getLectureEditDto(id));
@@ -179,7 +180,7 @@ public class CourseLectureController {
 
         if (!lectureService.hasAccessByLecture(dto.getId(), email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to update lecture ID: {}", email, dto.getId());
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         if (result.hasErrors()) {
@@ -209,7 +210,7 @@ public class CourseLectureController {
 
         if (!lectureService.hasAccessByLecture(id, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to delete lecture ID: {}", email, id);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         Long subjectId = lectureService.deleteLecture(id);
@@ -235,7 +236,7 @@ public class CourseLectureController {
 
         if (!lectureService.hasAccessByLecture(id, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to change status of lecture ID: {}", email, id);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         Long subjectId = lectureService.changeLectureStatus(id, status);

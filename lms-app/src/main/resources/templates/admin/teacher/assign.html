@@ -54,7 +54,7 @@
                     <div th:if="${not #lists.isEmpty(assignedTeachers)}">
                         <p class="text-muted">Выберите преподавателя для снятия с курса:</p>
                         <form th:action="@{/admin/teacher/unassign}" th:object="${assignTeacherDto}" method="post"
-                              onsubmit="return confirm('Вы уверены?');">
+                              data-confirm="Вы уверены?">
                             <input type="hidden" th:field="*{subjectId}" />
                             <div class="mb-3">
                                 <select th:field="*{selectedTeacherToRemoveId}" class="form-select" required>

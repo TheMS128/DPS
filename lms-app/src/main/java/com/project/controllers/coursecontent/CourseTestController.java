@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -61,7 +62,7 @@ public class CourseTestController {
 
         if (!dashboardService.hasAccessBySubject(subjectId, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to view tests for subject ID: {}", email, subjectId);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         model.addAttribute("subject", dashboardService.getSubjectById(subjectId));
@@ -91,7 +92,7 @@ public class CourseTestController {
 
         if (!dashboardService.hasAccessBySubject(subjectId, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to access test creation form for subject ID: {}", email, subjectId);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         TestDto dto = new TestDto();
@@ -118,7 +119,7 @@ public class CourseTestController {
 
         if (!dashboardService.hasAccessBySubject(dto.getSubjectId(), email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to create test for subject ID: {}", email, dto.getSubjectId());
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         if (result.hasErrors()) {
@@ -151,7 +152,7 @@ public class CourseTestController {
 
         if (!testService.hasAccessByTest(id, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to edit test ID: {}", email, id);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         model.addAttribute("testDto", testService.getTestEditDto(id));
@@ -175,7 +176,7 @@ public class CourseTestController {
 
         if (!testService.hasAccessByTest(dto.getId(), email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to update test ID: {}", email, dto.getId());
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         if (dto.getStatus() == ContentStatus.PUBLISHED) {
@@ -213,7 +214,7 @@ public class CourseTestController {
 
         if (!testService.hasAccessByTest(id, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to delete test ID: {}", email, id);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         Long subjectId = testService.deleteTest(id);
@@ -243,7 +244,7 @@ public class CourseTestController {
 
         if (!testService.hasAccessByTest(testId, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to change status of test ID: {}", email, testId);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         if (newStatus == ContentStatus.PUBLISHED) {
@@ -279,7 +280,7 @@ public class CourseTestController {
 
         if (!testService.hasAccessByTest(testId, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to change mandatory status of test ID: {}", email, testId);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         Long subjectId = testService.changeTestMandatoryStatus(testId, isMandatory);
@@ -305,7 +306,7 @@ public class CourseTestController {
 
         if (!testService.hasAccessByTest(testId, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to view stats for test ID: {}", email, testId);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         model.addAttribute("statsModel", testService.getTestStats(testId));

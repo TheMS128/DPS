@@ -274,9 +274,9 @@ class TestAttemptFlowTest {
 
         for (String page : List.of("/subjects/start-test", "/subjects/take-test")) {
             mockMvc.perform(get(page).with(student()).param("testId", hidden.getId().toString()))
-                    .andExpect(redirectedUrl("/access-denied"));
+                    .andExpect(status().isForbidden());
         }
-        start(hidden).andExpect(redirectedUrl("/access-denied"));
+        start(hidden).andExpect(status().isForbidden());
         mockMvc.perform(get("/subjects/start-test").with(teacher()).param("testId", hidden.getId().toString()))
                 .andExpect(status().isOk());
     }
@@ -294,7 +294,7 @@ class TestAttemptFlowTest {
                             .param("testId", foreignTest.getId().toString())
                             .param("subjectId", subject.getId().toString())
                             .param("text", "Взлом").param("type", "OPEN").param("referenceAnswer", "-"))
-                    .andExpect(redirectedUrl("/access-denied"));
+                    .andExpect(status().isForbidden());
         }
     }
 
@@ -452,9 +452,9 @@ class TestAttemptFlowTest {
         byte[] example = getClass().getResourceAsStream("/static/examples/questions.json").readAllBytes();
         var foreign = user("foreign@test.com").authorities(new SimpleGrantedAuthority(Role.ROLE_TEACHER.name()));
 
-        importQuestions(target, example, foreign).andExpect(redirectedUrl("/access-denied"));
+        importQuestions(target, example, foreign).andExpect(status().isForbidden());
         mockMvc.perform(get("/course-content/test/question-import").with(foreign).param("testId", target.getId().toString()))
-                .andExpect(redirectedUrl("/access-denied"));
+                .andExpect(status().isForbidden());
         importQuestions(target, example, student());
         sync();
 

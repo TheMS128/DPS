@@ -63,15 +63,15 @@
                     <div class="modal-body">
                         <label class="form-label fw-bold small">Кого включить в отчет?</label>
                         <div class="form-check mb-2">
-                            <input class="form-check-input" type="radio" name="exportType" value="ALL" id="s_all" checked onchange="toggleStudentInputs('ALL')">
+                            <input class="form-check-input" type="radio" name="exportType" value="ALL" id="s_all" checked data-on-change="toggleStudentInputs" data-args='["ALL"]'>
                             <label class="form-check-label" for="s_all">Все студенты университета</label>
                         </div>
                         <div class="form-check mb-2">
-                            <input class="form-check-input" type="radio" name="exportType" value="GROUP" id="s_group" onchange="toggleStudentInputs('GROUP')">
+                            <input class="form-check-input" type="radio" name="exportType" value="GROUP" id="s_group" data-on-change="toggleStudentInputs" data-args='["GROUP"]'>
                             <label class="form-check-label" for="s_group">Конкретная учебная группа</label>
                         </div>
                         <div class="form-check mb-3">
-                            <input class="form-check-input" type="radio" name="exportType" value="SELECTED" id="s_selected" onchange="toggleStudentInputs('SELECTED')">
+                            <input class="form-check-input" type="radio" name="exportType" value="SELECTED" id="s_selected" data-on-change="toggleStudentInputs" data-args='["SELECTED"]'>
                             <label class="form-check-label" for="s_selected">Выбранные студенты (один или несколько)</label>
                         </div>
 
@@ -84,7 +84,7 @@
 
                         <div id="studentSelectBlock" style="display: none;" class="bg-white p-2 border rounded">
                             <label class="form-label small fw-bold text-muted">Выберите студентов</label>
-                            <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск студента..." onkeyup="filterList(this, '#studentListContainer')">
+                            <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск студента..." data-on-keyup="filterList" data-args='["#studentListContainer"]'>
 
                             <div id="studentListContainer" style="max-height: 200px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px;">
                                 <div th:each="s : ${students}" class="list-item">
@@ -96,14 +96,14 @@
                                 <div class="text-muted small text-center p-3 no-results" style="display:none;">Нет совпадений</div>
                             </div>
                             <div class="form-check mt-2">
-                                <input class="form-check-input" type="checkbox" id="selectAllStudents" onchange="toggleAllVisible(this, '#studentListContainer')">
+                                <input class="form-check-input" type="checkbox" id="selectAllStudents" data-on-change="toggleAllVisible" data-args='["#studentListContainer"]'>
                                 <label class="form-check-label small text-muted" for="selectAllStudents">Выбрать всех (видимых)</label>
                             </div>
                         </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
-                        <button type="submit" class="btn btn-primary" onclick="setTimeout(() => bootstrap.Modal.getInstance(document.getElementById('studentReportModal')).hide(), 500)">
+                        <button type="submit" class="btn btn-primary" data-on-click="hideModal" data-args='["studentReportModal"]'>
                             <i class="ei ei-download me-1"></i> Сформировать XLSX
                         </button>
                     </div>
@@ -123,17 +123,17 @@
                     <div class="modal-body">
                         <label class="form-label fw-bold small">Кого включить в отчет?</label>
                         <div class="form-check mb-2">
-                            <input class="form-check-input" type="radio" name="exportType" value="ALL" id="t_all" checked onchange="toggleTeacherInputs('ALL')">
+                            <input class="form-check-input" type="radio" name="exportType" value="ALL" id="t_all" checked data-on-change="toggleTeacherInputs" data-args='["ALL"]'>
                             <label class="form-check-label" for="t_all">Все преподаватели</label>
                         </div>
                         <div class="form-check mb-3">
-                            <input class="form-check-input" type="radio" name="exportType" value="SELECTED" id="t_selected" onchange="toggleTeacherInputs('SELECTED')">
+                            <input class="form-check-input" type="radio" name="exportType" value="SELECTED" id="t_selected" data-on-change="toggleTeacherInputs" data-args='["SELECTED"]'>
                             <label class="form-check-label" for="t_selected">Выбранные (один или несколько)</label>
                         </div>
 
                         <div id="teacherSelectBlock" style="display: none;" class="bg-white p-2 border rounded">
                             <label class="form-label small fw-bold text-muted">Выберите преподавателей</label>
-                            <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск преподавателя..." onkeyup="filterList(this, '#teacherListContainer')">
+                            <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск преподавателя..." data-on-keyup="filterList" data-args='["#teacherListContainer"]'>
 
                             <div id="teacherListContainer" style="max-height: 200px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px;">
                                 <div th:each="t : ${teachers}" class="list-item">
@@ -145,14 +145,14 @@
                                 <div class="text-muted small text-center p-3 no-results" style="display:none;">Нет совпадений</div>
                             </div>
                             <div class="form-check mt-2">
-                                <input class="form-check-input" type="checkbox" id="selectAllTeachers" onchange="toggleAllVisible(this, '#teacherListContainer')">
+                                <input class="form-check-input" type="checkbox" id="selectAllTeachers" data-on-change="toggleAllVisible" data-args='["#teacherListContainer"]'>
                                 <label class="form-check-label small text-muted" for="selectAllTeachers">Выбрать всех (видимых)</label>
                             </div>
                         </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
-                        <button type="submit" class="btn btn-success" onclick="setTimeout(() => bootstrap.Modal.getInstance(document.getElementById('teacherReportModal')).hide(), 500)">
+                        <button type="submit" class="btn btn-success" data-on-click="hideModal" data-args='["teacherReportModal"]'>
                             <i class="ei ei-download me-1"></i> Сформировать XLSX
                         </button>
                     </div>
@@ -161,61 +161,7 @@
         </div>
     </div>
 
-    <script>
-        function toggleStudentInputs(type) {
-            document.getElementById('groupSelectBlock').style.display = type === 'GROUP' ? 'block' : 'none';
-            document.getElementById('studentSelectBlock').style.display = type === 'SELECTED' ? 'block' : 'none';
-        }
-        function toggleTeacherInputs(type) {
-            document.getElementById('teacherSelectBlock').style.display = type === 'SELECTED' ? 'block' : 'none';
-        }
-
-        function filterList(inputElement, containerSelector) {
-            const filter = inputElement.value.toLowerCase();
-            const container = document.querySelector(containerSelector);
-            const items = container.querySelectorAll('.list-item');
-            let hasVisibleItems = false;
-
-            items.forEach(item => {
-                const text = item.querySelector('.item-name').innerText.toLowerCase();
-                if (text.includes(filter)) {
-                    item.style.display = "";
-                    hasVisibleItems = true;
-                } else {
-                    item.style.display = "none";
-                }
-            });
-
-            const noRes = container.querySelector('.no-results');
-            if (noRes) noRes.style.display = hasVisibleItems ? "none" : "block";
-
-            const parentBlock = container.parentElement;
-            const selectAllCb = parentBlock.querySelector('input[id^="selectAll"]');
-            if (selectAllCb) selectAllCb.checked = false;
-        }
-
-        function toggleAllVisible(selectAllCheckbox, containerSelector) {
-            const container = document.querySelector(containerSelector);
-            const items = container.querySelectorAll('.list-item');
-
-            items.forEach(item => {
-                if (item.style.display !== "none") {
-                    const checkbox = item.querySelector('.item-checkbox');
-                    if (checkbox) { checkbox.checked = selectAllCheckbox.checked; }
-                }
-            });
-        }
-
-        // Команды меню «Отчёты» открывают страницу сразу с окном параметров нужного отчёта.
-        function openReportFromHash() {
-            const modalId = {'#students': 'studentReportModal', '#teachers': 'teacherReportModal'}[location.hash];
-            if (modalId) bootstrap.Modal.getOrCreateInstance(document.getElementById(modalId)).show();
-        }
-        window.addEventListener('load', openReportFromHash);
-        window.addEventListener('hashchange', openReportFromHash);
-        document.querySelectorAll('.modal').forEach(modal => modal.addEventListener('hidden.bs.modal',
-            () => history.replaceState(null, '', location.pathname)));
-    </script>
+    <script th:src="@{/js/reports.js}"></script>
 </div>
 </body>
 </html>

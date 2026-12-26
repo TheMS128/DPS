@@ -24,7 +24,8 @@
 
 Нужны JDK 25 и PostgreSQL на `localhost:5432` с пользователем `postgres` и паролем `1`.
 Другие параметры можно задать переменными `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`
-и `SPRING_DATASOURCE_PASSWORD`.
+и `SPRING_DATASOURCE_PASSWORD`. На сервере задайте свои логин и пароль базы:
+значения по умолчанию опубликованы в репозитории.
 
 ```bash
 createdb -U postgres course_project_db
@@ -43,6 +44,10 @@ createdb -U postgres course_project_db
 
 Без профиля `dev` эти записи не создаются. Чтобы войти в приложение с пустой базой, перед первым запуском
 задайте логин и пароль администратора в переменных `LMS_ADMIN_EMAIL` и `LMS_ADMIN_PASSWORD` (от 8 символов).
+
+Если перед приложением стоит nginx, пусть он передаёт заголовки `X-Forwarded-For` и `X-Forwarded-Proto`, а приложению
+задайте `SERVER_FORWARD_HEADERS_STRATEGY=native`. Тогда cookie сеанса получит признак `Secure`, а предел попыток входа
+будет считаться по адресу посетителя. Без прокси эту переменную не задавайте.
 
 > Не включайте профиль `dev` на сервере и не переносите туда базу с учётными записями для разработки.
 

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::#main-content})}">
+<head>
+    <title>Ошибка</title>
+</head>
+<body>
+<div id="main-content" class="container text-center py-5" th:switch="${status}">
+    <h1 class="display-5 fw-bold" th:case="404">Страница не найдена (404)</h1>
+    <h1 class="display-5 fw-bold" th:case="413">Слишком большой запрос (413)</h1>
+    <h1 class="display-5 fw-bold" th:case="*" th:text="|Не удалось выполнить запрос (${status})|"></h1>
+    <p class="lead text-muted mb-4" th:case="404">Возможно, запись удалена или в адресе ошибка.</p>
+    <p class="lead text-muted mb-4" th:case="413">Общий размер файлов не должен превышать 100 МБ.</p>
+    <p class="lead text-muted mb-4" th:case="*">Попробуйте ещё раз. Если ошибка повторится, сообщите администратору.</p>
+    <a th:href="@{/}" class="btn btn-primary btn-lg px-4"><i class="ei ei-house-door"></i> На главную</a>
+</div>
+</body>
+</html>

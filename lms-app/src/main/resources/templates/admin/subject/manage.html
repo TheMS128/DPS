@@ -154,11 +154,11 @@
             <td class="text-center">
                 <div class="dropdown d-inline-block w-100">
                     <button class="btn btn-outline-secondary dropdown-toggle btn-sm w-100" type="button" data-bs-toggle="dropdown" aria-expanded="false" th:text="'Преподаватели: ' + (${subject.teachers != null ? subject.teachers.size() : 0})"></button>
-                    <div class="dropdown-menu p-3 shadow text-start" style="width: 320px;" onclick="event.stopPropagation()">
+                    <div class="dropdown-menu p-3 shadow text-start" style="width: 320px;" data-keep-open>
                         <form th:action="@{/admin/subject/update-teachers}" method="post">
                             <input type="hidden" name="subjectId" th:value="${subject.id}"/>
                             <h6 class="dropdown-header px-0">Выберите преподавателей:</h6>
-                            <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск..." th:data-target="'.teacher-list-' + ${subject.id}" onkeyup="filterList(this, this.getAttribute('data-target'))">
+                            <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск..." th:data-target="'.teacher-list-' + ${subject.id}" data-on-keyup="filterList">
                             <div th:class="'list-container teacher-list-' + ${subject.id}" style="max-height: 200px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px; padding: 5px;">
                                 <div th:each="teacher : ${teachersList}" class="form-check list-item">
                                     <input class="form-check-input item-checkbox" type="checkbox" name="teacherIds" th:value="${teacher.id}" th:id="'t_' + ${subject.id} + '_' + ${teacher.id}" th:checked="${#lists.contains(subject.teachers, teacher)}">
@@ -168,7 +168,7 @@
                             </div>
                             <div class="d-flex justify-content-between align-items-center mt-2 border-top pt-2">
                                 <div class="form-check mb-0">
-                                    <input class="form-check-input" type="checkbox" th:id="'selectAllT_' + ${subject.id}" th:data-target="'.teacher-list-' + ${subject.id}" onchange="toggleAllVisible(this, this.getAttribute('data-target'))">
+                                    <input class="form-check-input" type="checkbox" th:id="'selectAllT_' + ${subject.id}" th:data-target="'.teacher-list-' + ${subject.id}" data-on-change="toggleAllVisible">
                                     <label class="form-check-label small text-muted" th:for="'selectAllT_' + ${subject.id}">Все (видимые)</label>
                                 </div>
                                 <button type="submit" class="btn btn-primary btn-sm">Сохранить</button>
@@ -181,11 +181,11 @@
             <td class="text-center">
                 <div class="dropdown d-inline-block w-100">
                     <button class="btn btn-outline-info dropdown-toggle btn-sm w-100" type="button" data-bs-toggle="dropdown" aria-expanded="false" th:text="'Группы: ' + (${subject.enrolledGroups != null ? subject.enrolledGroups.size() : 0})"></button>
-                    <div class="dropdown-menu p-3 shadow text-start" style="width: 320px;" onclick="event.stopPropagation()">
+                    <div class="dropdown-menu p-3 shadow text-start" style="width: 320px;" data-keep-open>
                         <form th:action="@{/admin/subject/update-groups}" method="post">
                             <input type="hidden" name="subjectId" th:value="${subject.id}"/>
                             <h6 class="dropdown-header px-0">Выберите группы:</h6>
-                            <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск..." th:data-target="'.group-list-' + ${subject.id}" onkeyup="filterList(this, this.getAttribute('data-target'))">
+                            <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск..." th:data-target="'.group-list-' + ${subject.id}" data-on-keyup="filterList">
                             <div th:class="'list-container group-list-' + ${subject.id}" style="max-height: 200px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px; padding: 5px;">
                                 <div th:each="group : ${groupsList}" class="form-check list-item">
                                     <input class="form-check-input item-checkbox" type="checkbox" name="groupIds" th:value="${group.id}" th:id="'g_' + ${subject.id} + '_' + ${group.id}" th:checked="${#lists.contains(subject.enrolledGroups, group)}">
@@ -195,7 +195,7 @@
                             </div>
                             <div class="d-flex justify-content-between align-items-center mt-2 border-top pt-2">
                                 <div class="form-check mb-0">
-                                    <input class="form-check-input" type="checkbox" th:id="'selectAllG_' + ${subject.id}" th:data-target="'.group-list-' + ${subject.id}" onchange="toggleAllVisible(this, this.getAttribute('data-target'))">
+                                    <input class="form-check-input" type="checkbox" th:id="'selectAllG_' + ${subject.id}" th:data-target="'.group-list-' + ${subject.id}" data-on-change="toggleAllVisible">
                                     <label class="form-check-label small text-muted" th:for="'selectAllG_' + ${subject.id}">Все (видимые)</label>
                                 </div>
                                 <button type="submit" class="btn btn-primary btn-sm">Сохранить</button>
@@ -212,7 +212,7 @@
                 <a th:href="@{/admin/subject/edit(id=${subject.id})}" class="btn btn-sm btn-warning me-1" title="Редактировать">
                     <i class="ei ei-pencil"></i>
                 </a>
-                <form th:action="@{/admin/subject/delete}" method="post" class="d-inline" onsubmit="return confirm('Удалить предмет?');">
+                <form th:action="@{/admin/subject/delete}" method="post" class="d-inline" data-confirm="Удалить предмет?">
                     <input type="hidden" name="id" th:value="${subject.id}"/>
                     <button type="submit" class="btn btn-sm btn-danger" title="Удалить"><i class="ei ei-trash"></i></button>
                 </form>
@@ -224,56 +224,7 @@
         </tbody>
     </table>
 
-    <script>
-        function filterList(inputElement, containerSelector) {
-            const searchTerms = inputElement.value.toLowerCase().split(" ").filter(t => t.length > 0);
-            const dropdownMenu = inputElement.closest('.dropdown-menu');
-            const container = dropdownMenu.querySelector(containerSelector);
-
-            if (!container) return;
-
-            const items = container.querySelectorAll('.list-item');
-            let hasVisibleItems = false;
-
-            items.forEach(item => {
-                const label = item.querySelector('label').innerText.toLowerCase();
-                const isMatch = searchTerms.every(term => label.includes(term));
-
-                if (isMatch) {
-                    item.style.display = "";
-                    hasVisibleItems = true;
-                } else {
-                    item.style.display = "none";
-                }
-            });
-
-            const noResultsMsg = container.querySelector('.no-results');
-            if (noResultsMsg) {
-                noResultsMsg.style.display = hasVisibleItems ? "none" : "block";
-            }
-
-            const selectAllCb = dropdownMenu.querySelector('input[type="checkbox"][id^="selectAll"]');
-            if (selectAllCb) selectAllCb.checked = false;
-        }
-
-        function toggleAllVisible(selectAllCheckbox, containerSelector) {
-            const dropdownMenu = selectAllCheckbox.closest('.dropdown-menu');
-            const container = dropdownMenu.querySelector(containerSelector);
-
-            if (!container) return;
-
-            const items = container.querySelectorAll('.list-item');
-
-            items.forEach(item => {
-                if (item.style.display !== "none") {
-                    const checkbox = item.querySelector('.item-checkbox');
-                    if (checkbox) {
-                        checkbox.checked = selectAllCheckbox.checked;
-                    }
-                }
-            });
-        }
-    </script>
+    <script th:src="@{/js/subject-list.js}"></script>
 </div>
 </body>
 </html>

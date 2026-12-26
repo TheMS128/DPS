@@ -8,6 +8,7 @@ import com.project.services.question.QuestionImportReader;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -62,7 +63,7 @@ public class CourseQuestionController {
 
         if (!testService.hasAccessByTest(testId, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to view questions for test ID: {}", email, testId);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         model.addAttribute("test", testService.getTestById(testId));
@@ -86,7 +87,7 @@ public class CourseQuestionController {
 
         if (!testService.hasAccessByTest(testId, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to access question creation form for test ID: {}", email, testId);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         model.addAttribute("questionDto", questionService.getNewQuestionDto(testId));
@@ -110,7 +111,7 @@ public class CourseQuestionController {
 
         if (!testService.hasAccessByTest(dto.getTestId(), email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to create question for test ID: {}", email, dto.getTestId());
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         List<String> logicErrors = questionService.validateQuestionDto(dto);
@@ -140,7 +141,7 @@ public class CourseQuestionController {
     @GetMapping("/test/question-import")
     public String importQuestions(@RequestParam Long testId, Model model, Authentication auth) {
         if (!hasAccessByTest(testId, auth)) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         model.addAttribute("importTestId", testId);
@@ -164,7 +165,7 @@ public class CourseQuestionController {
                                   RedirectAttributes ra,
                                   Authentication auth) throws IOException {
         if (!hasAccessByTest(testId, auth)) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         try (InputStream content = file.getInputStream()) {
@@ -197,7 +198,7 @@ public class CourseQuestionController {
 
         if (!questionService.hasAccessByQuestion(id, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to edit question ID: {}", email, id);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         model.addAttribute("questionDto", questionService.getQuestionEditDto(id));
@@ -221,7 +222,7 @@ public class CourseQuestionController {
 
         if (!questionService.hasAccessByQuestion(dto.getId(), email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to update question ID: {}", email, dto.getId());
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         List<String> logicErrors = questionService.validateQuestionDto(dto);
@@ -256,7 +257,7 @@ public class CourseQuestionController {
 
         if (!questionService.hasAccessByQuestion(id, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to delete question ID: {}", email, id);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         Long testId = questionService.deleteQuestion(id);

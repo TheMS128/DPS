@@ -62,7 +62,7 @@ class SubjectTestControllerTest {
     }
 
     @org.junit.jupiter.api.Test
-    void startTestRedirectsToAccessDeniedOnSecurityException() throws Exception {
+    void startTestIsForbidden() throws Exception {
         Long testId = 1L;
         String email = "hacker@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_STUDENT.name());
@@ -71,11 +71,10 @@ class SubjectTestControllerTest {
         MvcResult result = mockMvc.perform(get("/subjects/start-test")
                         .with(user(email).authorities(auth))
                         .param("testId", testId.toString()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/access-denied"))
+                .andExpect(status().isForbidden())
                 .andReturn();
 
-        assertThat(result.getResponse().getStatus()).isEqualTo(302);
+        assertThat(result.getResponse().getStatus()).isEqualTo(403);
     }
 
     @org.junit.jupiter.api.Test

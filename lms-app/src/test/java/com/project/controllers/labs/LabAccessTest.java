@@ -116,10 +116,10 @@ class LabAccessTest {
                 post("/course-content/lab/change-status").param("id", id(lab.getId())).param("status", "HIDDEN"),
                 deleteAttachmentRequest().param("labId", id(strangerLab.getId())),
                 post("/course-content/lab/delete").param("id", id(lab.getId())))) {
-            perform(request, STRANGER).andExpect(redirectedUrl("/access-denied"));
+            perform(request, STRANGER).andExpect(status().isForbidden());
         }
         perform(get("/course-content/lab/edit").param("id", id(lab.getId())), STRANGER)
-                .andExpect(redirectedUrl("/access-denied"));
+                .andExpect(status().isForbidden());
 
         LabWork saved = em.find(LabWork.class, lab.getId());
         assertThat(saved.getTitle()).isEqualTo("Сокеты");
@@ -133,10 +133,10 @@ class LabAccessTest {
 
     @Test
     void strangerCannotSeeOrGradeSubmissions() throws Exception {
-        perform(get("/labs/{id}/submissions", lab.getId()), STRANGER).andExpect(redirectedUrl("/access-denied"));
+        perform(get("/labs/{id}/submissions", lab.getId()), STRANGER).andExpect(status().isForbidden());
         perform(downloadRequest(), STRANGER).andExpect(status().isForbidden()).andExpect(content().string(""));
         // Подставленная в запрос своя работа доступа не даёт.
-        perform(gradeRequest().param("labId", id(strangerLab.getId())), STRANGER).andExpect(redirectedUrl("/access-denied"));
+        perform(gradeRequest().param("labId", id(strangerLab.getId())), STRANGER).andExpect(status().isForbidden());
 
         assertThat(em.find(LabSubmission.class, submission.getId()).getScore()).isNull();
     }

@@ -7,6 +7,7 @@ import com.project.services.lab.LabService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -58,7 +59,7 @@ public class CourseLabController {
 
         if (!courseDashboardService.hasAccessBySubject(subjectId, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to view labs for subject ID: {}", email, subjectId);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         model.addAttribute("subject", courseDashboardService.getSubjectById(subjectId));
@@ -87,7 +88,7 @@ public class CourseLabController {
 
         if (!courseDashboardService.hasAccessBySubject(subjectId, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to view lab creation form for subject ID: {}", email, subjectId);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         LabWorkDto dto = new LabWorkDto();
@@ -118,7 +119,7 @@ public class CourseLabController {
 
         if (!courseDashboardService.hasAccessBySubject(dto.getSubjectId(), email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to create lab for subject ID: {}", email, dto.getSubjectId());
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         if (result.hasErrors()) {
@@ -147,7 +148,7 @@ public class CourseLabController {
     public String editLabForm(@RequestParam Long id, Model model, Authentication auth) {
         log.info("User [{}] requested lab edit form for lab ID: {}", auth.getName(), id);
         if (!hasAccess(id, auth)) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
         model.addAttribute("labWorkDto", labService.getLabWorkEditDto(id));
         return "course-content/lab/edit";
@@ -171,7 +172,7 @@ public class CourseLabController {
         log.info("User [{}] initiated lab update for lab ID: {}", email, dto.getId());
 
         if (!hasAccess(dto.getId(), auth)) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         if (result.hasErrors()) {
@@ -197,7 +198,7 @@ public class CourseLabController {
     public String deleteLab(@RequestParam Long id, Authentication auth) {
         log.info("User [{}] initiated deletion of lab ID: {}", auth.getName(), id);
         if (!hasAccess(id, auth)) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
         Long subjectId = labService.deleteLabWork(id);
         log.info("User [{}] successfully deleted lab ID: {}", auth.getName(), id);
@@ -217,7 +218,7 @@ public class CourseLabController {
     public String changeLabMandatory(@RequestParam Long labId, @RequestParam Boolean isMandatory, Authentication auth) {
         log.info("User [{}] initiated mandatory status change to {} for lab ID: {}", auth.getName(), isMandatory, labId);
         if (!hasAccess(labId, auth)) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
         Long subjectId = labService.changeLabMandatoryStatus(labId, isMandatory);
         log.info("User [{}] successfully changed mandatory status of lab ID: {} to {}", auth.getName(), labId, isMandatory);
@@ -237,7 +238,7 @@ public class CourseLabController {
     public String changeLabMaxScore(@RequestParam Long labId, @RequestParam Integer maxScore, Authentication auth) {
         log.info("User [{}] initiated max score change to {} for lab ID: {}", auth.getName(), maxScore, labId);
         if (!hasAccess(labId, auth)) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
         Long subjectId = labService.changeLabMaxScore(labId, maxScore);
         log.info("User [{}] successfully changed max score of lab ID: {} to {}", auth.getName(), labId, maxScore);
@@ -259,7 +260,7 @@ public class CourseLabController {
                                   RedirectAttributes ra,
                                   Authentication auth) {
         if (!hasAccess(id, auth)) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
         Long subjectId = labService.getLabWorkEditDto(id).getSubjectId();
         try {

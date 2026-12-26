@@ -164,7 +164,7 @@
 
                                     <h6 class="dropdown-header px-0 text-dark fw-bold mb-2">Выберите группы:</h6>
                                     <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск..."
-                                           onkeyup="filterGroupsList(this)">
+                                           data-on-keyup="filterGroupsList">
 
                                     <div class="group-list-container mb-2"
                                          style="max-height: 250px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px;">
@@ -194,7 +194,7 @@
                                         <div class="form-check mb-0">
                                             <input class="form-check-input" type="checkbox"
                                                    th:id="'selectAllGroups_' + ${contentModel.id}"
-                                                   onchange="toggleAllVisible(this)">
+                                                   data-on-change="toggleAllVisible">
                                             <label class="form-check-label small text-muted"
                                                    th:for="'selectAllGroups_' + ${contentModel.id}"
                                                    style="cursor: pointer;">Все</label>
@@ -239,40 +239,7 @@
 
     </div>
 
-    <script>
-        function filterGroupsList(input) {
-            const filter = input.value.toLowerCase();
-            const container = input.closest('.dropdown-menu').querySelector('.group-list-container');
-            const items = container.querySelectorAll('.list-item');
-            let hasVisibleItems = false;
-            items.forEach(item => {
-                const text = item.querySelector('.group-name').innerText.toLowerCase();
-                if (text.includes(filter)) { item.style.display = ""; hasVisibleItems = true; } else { item.style.display = "none"; }
-            });
-            const noRes = container.querySelector('.no-results');
-            if (noRes) noRes.style.display = hasVisibleItems ? "none" : "block";
-            const selectAllCb = input.closest('.dropdown-menu').querySelector('input[id^="selectAllGroups"]');
-            if (selectAllCb) selectAllCb.checked = false;
-        }
-
-        function toggleAllVisible(selectAllCheckbox) {
-            const container = selectAllCheckbox.closest('.dropdown-menu').querySelector('.group-list-container');
-            const items = container.querySelectorAll('.list-item');
-            items.forEach(item => {
-                if (item.style.display !== "none") {
-                    const checkbox = item.querySelector('.item-checkbox');
-                    if (checkbox) { checkbox.checked = selectAllCheckbox.checked; }
-                }
-            });
-        }
-
-        // Команда меню «Доступ групп…» открывает панель курса с раскрытым списком групп.
-        window.addEventListener('load', function () {
-            if (location.hash === '#groups') {
-                bootstrap.Dropdown.getOrCreateInstance(document.getElementById('groupsDropdownBtn')).show();
-            }
-        });
-    </script>
+    <script th:src="@{/js/course-list.js}"></script>
 </div>
 </body>
 </html>

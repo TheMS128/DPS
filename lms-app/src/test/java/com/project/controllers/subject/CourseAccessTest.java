@@ -103,13 +103,13 @@ class CourseAccessTest {
 
         for (Course course : List.of(published, hidden)) {
             for (String page : course.pages()) {
-                perform(page, STRANGER).andExpect(redirectedUrl("/access-denied"));
+                perform(page, STRANGER).andExpect(status().isForbidden());
             }
             for (String file : course.files()) {
                 perform(file, STRANGER).andExpect(status().isNotFound());
             }
-            startTest(course, STRANGER).andExpect(redirectedUrl("/access-denied"));
-            submitLab(course, STRANGER).andExpect(redirectedUrl("/access-denied"));
+            startTest(course, STRANGER).andExpect(status().isForbidden());
+            submitLab(course, STRANGER).andExpect(status().isForbidden());
         }
 
         assertThat(attempts()).isEmpty();
@@ -134,6 +134,13 @@ class CourseAccessTest {
 
         assertThat(attempts()).hasSize(2);
         assertThat(submissions()).hasSize(2);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/subjects/details/0", "/subjects/lab?id=0", "/subjects/start-test?testId=0",
+            "/subjects/test-result?attemptId=0"})
+    void missingRecordIsNotFound(String page) throws Exception {
+        perform(page, OWNER).andExpect(status().isNotFound());
     }
 
     private Course createCourse(String title, ContentStatus status) {

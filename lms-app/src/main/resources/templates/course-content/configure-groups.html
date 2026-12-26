@@ -22,7 +22,7 @@
                 <input type="hidden" th:field="*{subjectId}"/>
 
                 <input type="text" class="form-control mb-3" placeholder="Быстрый поиск группы..."
-                       onkeyup="filterGroups(this)">
+                       data-on-keyup="filterGroups">
 
                 <div class="list-group mb-4" id="groupsList"
                      style="max-height: 400px; overflow-y: auto; border: 1px solid #dee2e6;">
@@ -58,27 +58,7 @@
         </div>
     </div>
 
-    <script>
-        function filterGroups(input) {
-            const filter = input.value.toLowerCase();
-            const list = document.getElementById('groupsList');
-            const items = list.querySelectorAll('.group-item');
-            let hasVisible = false;
-
-            items.forEach(item => {
-                const text = item.querySelector('.group-name').innerText.toLowerCase();
-                if (text.includes(filter)) {
-                    item.style.display = "";
-                    hasVisible = true;
-                } else {
-                    item.style.display = "none";
-                }
-            });
-
-            const noRes = list.querySelector('.no-results');
-            if (noRes) noRes.style.display = hasVisible ? "none" : "block";
-        }
-    </script>
+    <script th:src="@{/js/course-groups.js}"></script>
 </div>
 </body>
 </html>

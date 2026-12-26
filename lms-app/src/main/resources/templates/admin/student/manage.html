@@ -55,13 +55,13 @@
                     </button>
 
                     <div class="dropdown-menu p-3 shadow text-start" style="width: 300px;"
-                         onclick="event.stopPropagation()">
+                         data-keep-open>
                         <form th:action="@{/admin/student/update-group}" method="post">
                             <input type="hidden" name="studentId" th:value="${student.id}"/>
 
                             <h6 class="dropdown-header px-0">Выберите группу:</h6>
                             <input type="text" class="form-control form-control-sm mb-2 group-search-input"
-                                   placeholder="Поиск группы..." onkeyup="filterGroups(this)">
+                                   placeholder="Поиск группы..." data-on-keyup="filterGroups">
 
                             <div class="group-list-container"
                                  style="max-height: 200px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px; padding: 5px;">
@@ -99,7 +99,7 @@
                     <i class="ei ei-pencil"></i>
                 </a>
                 <form th:action="@{/admin/student/delete}" method="post" class="d-inline"
-                      onsubmit="return confirm('Удалить студента?');">
+                      data-confirm="Удалить студента?">
                     <input type="hidden" name="id" th:value="${student.id}"/>
                     <button type="submit" class="btn btn-sm btn-danger" title="Удалить">
                         <i class="ei ei-trash"></i>
@@ -116,31 +116,7 @@
         </tbody>
     </table>
 
-    <script>
-        function filterGroups(inputElement) {
-            const searchTerms = inputElement.value.toLowerCase().split(" ").filter(t => t.length > 0);
-            const container = inputElement.closest('form').querySelector('.group-list-container');
-            const items = container.querySelectorAll('.group-item');
-            let hasVisibleItems = false;
-
-            items.forEach(item => {
-                const label = item.querySelector('label').innerText.toLowerCase();
-                const isMatch = searchTerms.every(term => label.includes(term));
-
-                if (isMatch || item.querySelector('input').value === "") {
-                    item.style.display = "";
-                    hasVisibleItems = true;
-                } else {
-                    item.style.display = "none";
-                }
-            });
-
-            const noResultsMsg = container.querySelector('.no-results');
-            if (noResultsMsg) {
-                noResultsMsg.style.display = hasVisibleItems ? "none" : "block";
-            }
-        }
-    </script>
+    <script th:src="@{/js/student-list.js}"></script>
 </div>
 </body>
 </html>
