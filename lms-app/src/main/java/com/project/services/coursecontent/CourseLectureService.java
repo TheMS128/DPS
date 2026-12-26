@@ -8,6 +8,7 @@ import com.project.models.enums.ContentStatus;
 import com.project.models.enums.CourseItemType;
 import com.project.repositories.LectureRepository;
 import com.project.repositories.SubjectRepository;
+import com.project.services.UploadPolicy;
 import com.project.storage.FileNames;
 import com.project.storage.FileStorage;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,7 @@ public class CourseLectureService {
     private final CourseDashboardService courseDashboardService;
     private final CourseSectionService sectionService;
     private final FileStorage fileStorage;
+    private final UploadPolicy uploadPolicy;
 
     /**
      * Проверяет права доступа к лекции через связанный предмет.
@@ -86,6 +88,7 @@ public class CourseLectureService {
      */
     @Transactional
     public void createLecture(LectureDto dto) throws IOException {
+        uploadPolicy.check(dto.getNewFiles());
         log.debug("Initializing lecture creation for subject ID: {}", dto.getSubjectId());
         Subject subject = subjectRepository.findById(dto.getSubjectId()).orElseThrow();
 
@@ -155,6 +158,7 @@ public class CourseLectureService {
      */
     @Transactional
     public Long updateLecture(LectureDto dto) throws IOException {
+        uploadPolicy.check(dto.getNewFiles());
         log.debug("Updating lecture metadata for lecture ID: {}", dto.getId());
         Lecture lecture = lectureRepository.findById(dto.getId()).orElseThrow();
 

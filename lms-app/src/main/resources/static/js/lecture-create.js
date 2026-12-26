@@ -9,9 +9,7 @@ document.addEventListener('DOMContentLoaded', function() {
     addBtn.addEventListener('click', () => hiddenInput.click());
 
     hiddenInput.addEventListener('change', function() {
-        for (let i = 0; i < this.files.length; i++) {
-            dt.items.add(this.files[i]);
-        }
+        UploadTypes.accepted(this).forEach(file => dt.items.add(file));
         updateUI();
     });
 

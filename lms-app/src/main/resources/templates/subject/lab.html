@@ -58,21 +58,24 @@
     <form th:if="${submission == null or submission.score == null or lab.allowChangesAfterGrading}" th:action="@{/labs/submit}" method="post"
           enctype="multipart/form-data" id="labSubmitForm">
         <input type="hidden" name="labId" th:value="${lab.id}"/>
-        <input type="file" name="files" id="labFiles" multiple hidden/>
+        <input type="file" name="files" id="labFiles" multiple hidden th:accept="${@uploadPolicy.accept}"/>
 
         <ul class="list-group mb-3" id="labFileList"></ul>
         <p class="text-danger" id="labFilesError" role="alert" hidden>Добавьте хотя бы один файл.</p>
 
-        <button type="button" class="btn btn-outline-primary" id="labAddFiles">
+        <div th:replace="~{fragments/upload :: hint}"></div>
+
+        <button type="button" class="btn btn-outline-primary mt-2" id="labAddFiles">
             <i class="ei ei-plus-lg"></i> Добавить файлы
         </button>
-        <button type="submit" class="btn btn-primary"
+        <button type="submit" class="btn btn-primary mt-2"
                 th:text="${submission == null} ? 'Отправить решение' : 'Пересдать работу'"></button>
         <div th:if="${submission != null}" class="form-text">Новые файлы заменят отправленные ранее.
             <span th:if="${submission.score != null}">Оценка сохранится, преподаватель увидит, что работа изменена.</span>
         </div>
     </form>
 
+    <script th:src="@{/js/upload-types.js}"></script>
     <script th:src="@{/js/lab-submit.js}"></script>
 </div>
 </body>

@@ -2,6 +2,7 @@ package com.project.controllers.coursecontent;
 
 import com.project.dto.course.labs.LabWorkDto;
 import com.project.models.enums.ContentStatus;
+import com.project.services.UnsupportedFileTypeException;
 import com.project.services.coursecontent.CourseDashboardService;
 import com.project.services.lab.LabService;
 import jakarta.validation.Valid;
@@ -127,7 +128,12 @@ public class CourseLabController {
             return "course-content/lab/create";
         }
 
-        labService.createLabWork(dto);
+        try {
+            labService.createLabWork(dto);
+        } catch (UnsupportedFileTypeException e) {
+            result.rejectValue("newAttachments", "type", e.getMessage());
+            return "course-content/lab/create";
+        }
         log.info("User [{}] successfully created lab for subject ID: {}", email, dto.getSubjectId());
 
         return dto.getSectionId() == null
@@ -180,7 +186,14 @@ public class CourseLabController {
             return "course-content/lab/edit";
         }
 
-        Long subjectId = labService.updateLabWork(dto);
+        Long subjectId;
+        try {
+            subjectId = labService.updateLabWork(dto);
+        } catch (UnsupportedFileTypeException e) {
+            result.rejectValue("newAttachments", "type", e.getMessage());
+            dto.setExistingAttachments(labService.getLabWorkEditDto(dto.getId()).getExistingAttachments());
+            return "course-content/lab/edit";
+        }
         log.info("User [{}] successfully updated lab ID: {}", email, dto.getId());
 
         return "redirect:/course-content/labs?subjectId=" + subjectId;
