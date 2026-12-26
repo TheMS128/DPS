@@ -253,17 +253,19 @@ public class AdminSubjectController {
      * Удаляет учебный предмет из системы.
      *
      * @param id   идентификатор предмета.
+     * @param ra   атрибуты для сообщения об ошибке.
      * @param auth объект аутентификации.
      * @return редирект на список предметов.
      */
     @PostMapping("/subject/delete")
-    public String deleteSubject(@RequestParam("id") Long id, Authentication auth) {
+    public String deleteSubject(@RequestParam("id") Long id, RedirectAttributes ra, Authentication auth) {
         log.info("Admin [{}] initiated deletion of subject ID: {}", auth.getName(), id);
         try {
             subjectService.deleteSubject(id);
             log.info("Admin [{}] successfully deleted subject ID: {}", auth.getName(), id);
         } catch (Exception e) {
             log.error("Admin [{}] encountered an error deleting subject ID: {}. Error: {}", auth.getName(), id, e.getMessage(), e);
+            ra.addFlashAttribute("subjectStatusError", "Ошибка: не удалось удалить предмет. Обычно мешают оценки студентов в ведомости.");
         }
         return "redirect:/admin/subjects";
     }

@@ -14,6 +14,7 @@
     <h2 class="fw-bold mt-2">Сотрудники деканата</h2>
     <p class="text-muted small">Данные пользователи имеют доступ к отчетам и ведомостям всех курсов.</p>
   </div>
+  <div th:replace="~{fragments/alerts :: error}"></div>
 
   <div class="d-flex justify-content-between align-items-center mb-3 mt-3">
     <a th:href="@{/admin/deanery/create}" class="btn btn-success">

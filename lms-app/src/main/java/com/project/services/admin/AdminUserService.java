@@ -3,6 +3,7 @@ package com.project.services.admin;
 import com.project.models.User;
 import com.project.models.enums.Role;
 import com.project.repositories.UserRepository;
+import com.project.services.UserSessionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ import java.util.List;
 public class AdminUserService {
 
     private final UserRepository userRepository;
+    private final UserSessionService sessionService;
 
     /**
      * Получает список всех пользователей с указанной ролью.
@@ -70,14 +72,17 @@ public class AdminUserService {
     }
 
     /**
-     * Универсальный метод удаления пользователя по ID.
+     * Универсальный метод удаления пользователя по ID. Открытые сеансы пользователя завершаются.
      *
      * @param id идентификатор пользователя.
      */
     @Transactional
     public void deleteUser(String id) {
         log.info("Initiating deletion of user ID: {}", id);
-        userRepository.deleteById(id);
+        userRepository.findById(id).ifPresent(user -> {
+            userRepository.delete(user);
+            sessionService.closeAfterCommit(user);
+        });
         log.info("User ID: {} successfully deleted", id);
     }
 }

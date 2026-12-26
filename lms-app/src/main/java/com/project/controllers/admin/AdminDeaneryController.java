@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
  * Веб-контроллер управления сотрудниками деканата.
@@ -136,17 +137,20 @@ public class AdminDeaneryController {
      * Удаляет учетную запись сотрудника деканата из системы.
      *
      * @param id   идентификатор пользователя (UUID).
+     * @param ra   атрибуты для сообщения об ошибке.
      * @param auth объект аутентификации.
      * @return редирект на список сотрудников деканата.
      */
     @PostMapping("/deanery/delete")
-    public String deleteDeanery(@RequestParam("id") String id, Authentication auth) {
+    public String deleteDeanery(@RequestParam("id") String id, RedirectAttributes ra, Authentication auth) {
         log.info("Admin [{}] initiated deletion of deanery staff ID: {}", auth.getName(), id);
         try {
             userService.deleteUser(id);
             log.info("Admin [{}] successfully deleted deanery staff ID: {}", auth.getName(), id);
         } catch (Exception e) {
             log.error("Admin [{}] encountered an error deleting deanery staff ID: {}. Error: {}", auth.getName(), id, e.getMessage(), e);
+            ra.addFlashAttribute("errorMessage", "Не удалось удалить сотрудника деканата. "
+                    + "Чтобы закрыть вход в систему, смените пароль учётной записи.");
         }
         return "redirect:/admin/deanery/manage";
     }

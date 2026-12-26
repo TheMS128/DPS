@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
@@ -167,17 +168,20 @@ public class AdminTeacherController {
      * Удаляет учетную запись преподавателя из системы.
      *
      * @param id   идентификатор преподавателя (UUID).
+     * @param ra   атрибуты для сообщения об ошибке.
      * @param auth объект аутентификации.
      * @return редирект на список преподавателей.
      */
     @PostMapping("/teacher/delete")
-    public String deleteTeacher(@RequestParam("id") String id, Authentication auth) {
+    public String deleteTeacher(@RequestParam("id") String id, RedirectAttributes ra, Authentication auth) {
         log.info("Admin [{}] initiated deletion of teacher ID: {}", auth.getName(), id);
         try {
             teacherService.deleteTeacher(id);
             log.info("Admin [{}] successfully deleted teacher ID: {}", auth.getName(), id);
         } catch (Exception e) {
             log.error("Admin [{}] encountered an error deleting teacher ID: {}. Error: {}", auth.getName(), id, e.getMessage(), e);
+            ra.addFlashAttribute("errorMessage", "Не удалось удалить преподавателя: обычно мешают утверждённые им оценки или свои работы. "
+                    + "Чтобы закрыть вход в систему, смените пароль учётной записи.");
         }
         return "redirect:/admin/teacher/manage";
     }

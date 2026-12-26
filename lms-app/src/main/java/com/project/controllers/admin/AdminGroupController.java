@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
@@ -166,17 +167,19 @@ public class AdminGroupController {
      * Удаляет учебную группу из системы.
      *
      * @param id   идентификатор группы.
+     * @param ra   атрибуты для сообщения об ошибке.
      * @param auth объект аутентификации администратора.
      * @return редирект на список групп.
      */
     @PostMapping("/group/delete")
-    public String deleteGroup(@RequestParam("id") Long id, Authentication auth) {
+    public String deleteGroup(@RequestParam("id") Long id, RedirectAttributes ra, Authentication auth) {
         log.info("Admin [{}] initiated deletion of group ID: {}", auth.getName(), id);
         try {
             groupService.deleteGroup(id);
             log.info("Admin [{}] successfully deleted group ID: {}", auth.getName(), id);
         } catch (Exception e) {
             log.error("Admin [{}] encountered an error deleting group ID: {}. Error: {}", auth.getName(), id, e.getMessage(), e);
+            ra.addFlashAttribute("errorMessage", "Не удалось удалить группу.");
         }
         return "redirect:/admin/groups";
     }

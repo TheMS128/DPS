@@ -7,6 +7,7 @@ import com.project.models.User;
 import com.project.models.enums.Role;
 import com.project.repositories.SubjectRepository;
 import com.project.repositories.UserRepository;
+import com.project.services.UserSessionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -37,6 +38,7 @@ public class AdminTeacherService {
     private final UserRepository userRepository;
     private final SubjectRepository subjectRepository;
     private final PasswordEncoder passwordEncoder;
+    private final UserSessionService sessionService;
 
     /**
      * Собирает данные преподавателя в DTO для отображения формы редактирования.
@@ -99,11 +101,16 @@ public class AdminTeacherService {
         log.info("Updating teacher profile for UUID: {}", dto.getId());
         User teacher = userRepository.findById(dto.getId()).orElseThrow();
 
+        boolean passwordChanged = dto.getPassword() != null && !dto.getPassword().trim().isEmpty();
+        if (passwordChanged || !teacher.getEmail().equals(dto.getEmail())) {
+            sessionService.closeAfterCommit(teacher);
+        }
+
         teacher.setFullName(dto.getFullName());
         teacher.setEmail(dto.getEmail());
         teacher.setDescription(dto.getDescription());
 
-        if (dto.getPassword() != null && !dto.getPassword().trim().isEmpty()) {
+        if (passwordChanged) {
             teacher.setPassword(passwordEncoder.encode(dto.getPassword()));
             log.debug("Password updated for teacher UUID: {}", dto.getId());
         }
@@ -134,6 +141,7 @@ public class AdminTeacherService {
             log.debug("Unlinked teacher UUID: {} from {} subjects", id, subjects.size());
 
             userRepository.delete(teacher);
+            sessionService.closeAfterCommit(teacher);
             log.info("Teacher UUID: {} successfully deleted", id);
         } catch (Exception e) {
             log.error("Critical error during teacher UUID: {} deletion. Reason: {}", id, e.getMessage());
