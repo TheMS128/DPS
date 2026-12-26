@@ -64,7 +64,7 @@ public class SubjectTestService {
     /**
      * Собирает информацию, необходимую для отображения стартовой страницы теста.
      * <p>
-     * Если время незавершённой попытки вышло, а ответы не пришли, завершает её.
+     * Если время незавершённой попытки вышло, завершает её по сохранённым ответам.
      *
      * @param testId идентификатор теста.
      * @param email  email текущего пользователя.
@@ -172,6 +172,7 @@ public class SubjectTestService {
             questionDto.setText(answer.getQuestionText());
             questionDto.setPoints(answer.getMaxPoints());
             formMapper.fillTakeForm(questionDto, answer.getContent());
+            formMapper.fillSavedAnswer(questionDto, answer.getAnswer());
             return questionDto;
         }).toList());
 
@@ -180,9 +181,29 @@ public class SubjectTestService {
     }
 
     /**
+     * Сохраняет ответы незавершённой попытки, не проверяя их.
+     *
+     * @param dto   изменённые ответы; остальные вопросы остаются как были.
+     * @param email email текущего пользователя.
+     * @return false, если попытка завершена или её время вышло.
+     */
+    @Transactional
+    public boolean saveAnswers(SubmitTestDto dto, String email) {
+        User user = userRepository.findByEmailForUpdate(email).orElseThrow();
+        TestAttempt attempt = testAttemptRepository.findByIdAndStudentId(dto.getTestAttemptId(), user.getId()).orElseThrow();
+        if (attempt.getIsCompleted() || isExpired(attempt, user)) {
+            log.info("Answers of user [{}] were not saved: attempt ID: {} is over", email, attempt.getId());
+            return false;
+        }
+        storeAnswers(attempt, dto);
+        return true;
+    }
+
+    /**
      * Проверяет отправленные ответы, рассчитывает баллы и закрывает попытку.
      * <p>
      * Срок сдачи здесь не проверяется: попытка, начатая до него, принимается и после.
+     * Если вышло время попытки, присланные ответы не принимаются, оцениваются только сохранённые раньше.
      *
      * @param dto   объект с ответами пользователя.
      * @param email email текущего пользователя.
@@ -200,36 +221,46 @@ public class SubjectTestService {
             return attempt.getId();
         }
 
-        attempt.setEndTime(LocalDateTime.now());
-        attempt.setIsCompleted(true);
-
         if (isExpired(attempt, user)) {
-            log.warn("Time limit exceeded for user [{}] on attempt ID: {}. Score set to 0.", email, attempt.getId());
-            attempt.setScore(0f);
-            return attempt.getId();
+            log.warn("Time limit exceeded for user [{}] on attempt ID: {}. Only saved answers are graded", email, attempt.getId());
+        } else {
+            storeAnswers(attempt, dto);
         }
+        finish(attempt, LocalDateTime.now());
 
+        log.info("Test attempt ID: {} submitted successfully by user [{}]. Final score: {}", attempt.getId(), email, attempt.getScore());
+        return attempt.getId();
+    }
+
+    /**
+     * Переносит присланные ответы в попытку. Вопросы, которых нет в запросе, не меняются.
+     */
+    private void storeAnswers(TestAttempt attempt, SubmitTestDto dto) {
         // Перебираем вопросы попытки, а не присланные ответы: повторы и чужие вопросы не дают баллов.
         Map<Long, UserAnswerInputDto> inputs = dto.getAnswers().stream()
                 .filter(input -> input.getAnswerId() != null)
                 .collect(Collectors.toMap(UserAnswerInputDto::getAnswerId, Function.identity(), (first, _) -> first));
 
-        double sum = 0;
         for (StudentAnswer answer : attempt.getStudentAnswers()) {
             UserAnswerInputDto input = inputs.get(answer.getId());
             if (input != null) {
                 answer.setAnswer(formMapper.toAnswer(answer.getContent(), input));
             }
+        }
+    }
+
+    /**
+     * Проверяет сохранённые ответы и закрывает попытку.
+     */
+    private void finish(TestAttempt attempt, LocalDateTime endTime) {
+        double sum = 0;
+        for (StudentAnswer answer : attempt.getStudentAnswers()) {
             answer.setPointsScored(questionTypes.grade(answer.getContent(), answer.getAnswer(), answer.getMaxPoints()));
             sum += answer.getPointsScored();
         }
-        float totalScore = Math.round(sum * 100) / 100f;
-
-        attempt.setScore(totalScore);
-        testAttemptRepository.save(attempt);
-
-        log.info("Test attempt ID: {} submitted successfully by user [{}]. Final score: {}", attempt.getId(), email, totalScore);
-        return attempt.getId();
+        attempt.setScore(Math.round(sum * 100) / 100f);
+        attempt.setEndTime(endTime);
+        attempt.setIsCompleted(true);
     }
 
     /**
@@ -252,17 +283,15 @@ public class SubjectTestService {
     }
 
     /**
-     * Находит незавершённую попытку. Просроченную завершает с нулём: ответы по ней уже не примут.
+     * Находит незавершённую попытку. Просроченную завершает по сохранённым ответам: новые уже не примут.
      */
     private TestAttempt findActiveAttempt(User user, com.project.models.Test test) {
         TestAttempt attempt = testAttemptRepository.findFirstByTestIdAndStudentIdAndIsCompletedFalse(test.getId(), user.getId());
         if (attempt == null || !isExpired(attempt, user)) {
             return attempt;
         }
-        attempt.setEndTime(endOf(attempt));
-        attempt.setIsCompleted(true);
-        attempt.setScore(0f);
-        log.info("Attempt ID: {} closed: time is over and no answers were sent", attempt.getId());
+        finish(attempt, endOf(attempt));
+        log.info("Attempt ID: {} closed: time is over. Score by saved answers: {}", attempt.getId(), attempt.getScore());
         return null;
     }
 

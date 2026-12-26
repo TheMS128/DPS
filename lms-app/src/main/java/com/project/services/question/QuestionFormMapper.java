@@ -6,6 +6,7 @@ import com.project.dto.course.tests.MatchingPairDto;
 import com.project.dto.course.tests.QuestionDto;
 import com.project.dto.course.tests.QuestionTakeDto;
 import com.project.dto.course.tests.UserAnswerInputDto;
+import com.project.models.enums.QuestionType;
 import com.project.models.question.AnswerContent;
 import com.project.models.question.ChoiceAnswer;
 import com.project.models.question.ChoiceOption;
@@ -28,6 +29,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -122,6 +124,26 @@ public class QuestionFormMapper {
             }
             case GapFillContent gapFill -> form.setFragments(gapFill.fragments());
             case TrueFalseContent _, ShortAnswerContent _, NumericContent _, OpenContent _ -> form.setOptions(List.of());
+        }
+    }
+
+    /**
+     * Возвращает на форму студента сохранённый ответ.
+     *
+     * @param form   форма, уже заполненная вопросом
+     * @param answer ответ или {@code null}, если его ещё нет
+     */
+    public void fillSavedAnswer(QuestionTakeDto form, AnswerContent answer) {
+        UserAnswerInputDto saved = form.getSaved();
+        switch (answer) {
+            case ChoiceAnswer choice when form.getType() == QuestionType.ORDERING ->
+                    form.setOptions(inOrder(form.getOptions(), choice.optionIds()));
+            case ChoiceAnswer choice -> saved.setSelectedOptionIds(choice.optionIds());
+            case TrueFalseAnswer trueFalse -> saved.setTextAnswer(String.valueOf(trueFalse.value()));
+            case MatchingAnswer matching -> saved.setPairs(matching.pairs());
+            case GapFillAnswer gapFill -> saved.setGaps(gapFill.values());
+            case TextAnswer text -> saved.setTextAnswer(text.text());
+            case null -> { }
         }
     }
 
@@ -244,6 +266,15 @@ public class QuestionFormMapper {
 
     private List<AnswerOptionTakeDto> toTakeItems(List<TextItem> items) {
         return items.stream().map(item -> toTakeOption(item.id(), item.text())).toList();
+    }
+
+    /**
+     * Расставляет элементы в заданном порядке. Не упомянутые в нём остаются в конце: ответ пришёл из запроса и может быть неполным.
+     */
+    private List<AnswerOptionTakeDto> inOrder(List<AnswerOptionTakeDto> options, List<String> ids) {
+        return options.stream()
+                .sorted(Comparator.comparingInt(option -> ids.contains(option.getId()) ? ids.indexOf(option.getId()) : ids.size()))
+                .toList();
     }
 
     private AnswerOptionTakeDto toTakeOption(String id, String text) {

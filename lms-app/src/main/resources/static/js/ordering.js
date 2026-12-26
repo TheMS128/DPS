@@ -21,6 +21,8 @@ document.querySelectorAll('[data-ordering]').forEach(list => {
             item.nextElementSibling.after(item);
         }
         refresh();
+        // Кнопки не поля ввода: о новом порядке сообщаем сами, чтобы он сохранился.
+        list.dispatchEvent(new Event('input', {bubbles: true}));
         // После перемещения фокус теряется, а у крайнего элемента кнопка отключена.
         (button.disabled ? item.querySelector('[data-move]:not(:disabled)') : button).focus();
     });

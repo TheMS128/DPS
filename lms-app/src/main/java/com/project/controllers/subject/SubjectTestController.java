@@ -7,6 +7,8 @@ import com.project.models.TestAttempt;
 import com.project.services.subject.SubjectTestService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -111,6 +113,19 @@ public class SubjectTestController {
             log.warn("Access violation for user [{}] on test ID: {}. Reason: {}", auth.getName(), testId, ex.getMessage());
             throw new AccessDeniedException("Нет прав на этот раздел");
         }
+    }
+
+    /**
+     * Сохраняет ответы по ходу попытки. Запрос отправляет скрипт страницы, поэтому в ответе только код.
+     *
+     * @param dto  изменённые ответы.
+     * @param auth объект аутентификации текущего пользователя.
+     * @return 204, если ответы сохранены, или 409, если попытка уже закончилась.
+     */
+    @PostMapping("/save-answers")
+    public ResponseEntity<Void> saveAnswers(@ModelAttribute SubmitTestDto dto, Authentication auth) {
+        boolean saved = subjectTestService.saveAnswers(dto, auth.getName());
+        return ResponseEntity.status(saved ? HttpStatus.NO_CONTENT : HttpStatus.CONFLICT).build();
     }
 
     /**
