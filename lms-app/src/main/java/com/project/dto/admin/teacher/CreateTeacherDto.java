@@ -1,5 +1,6 @@
 package com.project.dto.admin.teacher;
 
+import com.project.dto.validation.StrongPassword;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
@@ -36,6 +37,7 @@ public class CreateTeacherDto {
      * Временный или постоянный пароль для доступа к аккаунту.
      */
     @NotBlank(message = "Пароль обязателен")
+    @StrongPassword
     @ToString.Exclude
     private String password;
 

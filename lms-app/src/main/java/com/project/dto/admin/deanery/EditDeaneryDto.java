@@ -1,5 +1,6 @@
 package com.project.dto.admin.deanery;
 
+import com.project.dto.validation.StrongPassword;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
@@ -37,6 +38,7 @@ public class EditDeaneryDto {
     /**
      * Новый пароль (заполняется только при необходимости сброса).
      */
+    @StrongPassword
     @ToString.Exclude
     private String password;
 

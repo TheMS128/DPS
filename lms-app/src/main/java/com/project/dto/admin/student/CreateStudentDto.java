@@ -1,5 +1,6 @@
 package com.project.dto.admin.student;
 
+import com.project.dto.validation.StrongPassword;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
@@ -39,6 +40,7 @@ public class CreateStudentDto {
      * Первичный пароль для доступа в систему.
      */
     @NotBlank(message = "Пароль обязателен")
+    @StrongPassword
     @ToString.Exclude
     private String password;
 

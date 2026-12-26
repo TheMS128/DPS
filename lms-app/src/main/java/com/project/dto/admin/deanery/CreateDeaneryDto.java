@@ -1,5 +1,6 @@
 package com.project.dto.admin.deanery;
 
+import com.project.dto.validation.StrongPassword;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
@@ -34,6 +35,7 @@ public class CreateDeaneryDto {
      * Системный пароль для входа в панель деканата.
      */
     @NotBlank(message = "Пароль обязателен")
+    @StrongPassword
     @ToString.Exclude
     private String password;
 
