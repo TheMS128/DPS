@@ -41,6 +41,7 @@
         <tr th:each="teacher : ${teachers}">
             <td class="text-start">
                 <strong th:text="${teacher.fullName}"></strong>
+                <span th:replace="~{fragments/account :: badge(${teacher})}"></span>
                 <div class="text-muted small mt-1" th:text="${teacher.description}"></div>
             </td>
 
@@ -101,6 +102,7 @@
                    title="Редактировать профиль">
                     <i class="ei ei-pencil"></i>
                 </a>
+                <form th:replace="~{fragments/account :: block(${teacher})}"></form>
                 <form th:action="@{/admin/teacher/delete}" method="post" class="d-inline"
                       data-confirm="Удалить преподавателя?">
                     <input type="hidden" name="id" th:value="${teacher.id}"/>

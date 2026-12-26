@@ -3,6 +3,7 @@ package com.project.controllers.admin;
 import com.project.models.LabSubmission;
 import com.project.models.LabWork;
 import com.project.models.Subject;
+import com.project.models.TestAttempt;
 import com.project.models.User;
 import com.project.models.enums.AssessmentType;
 import com.project.models.enums.ContentStatus;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -29,6 +31,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -133,6 +136,60 @@ class AccountSessionTest {
         expectOpen(session);
     }
 
+    @ParameterizedTest
+    @CsvSource({"/admin/students,ROLE_STUDENT", "/admin/teacher/manage,ROLE_TEACHER", "/admin/deanery/manage,ROLE_DEANERY"})
+    void blockingClosesLoginUntilUnblocked(String list, Role role) throws Exception {
+        User user = createUser("session-user@test.com", role);
+        MockHttpSession session = login(user.getEmail(), PASSWORD);
+
+        block(admin, user, true).andExpect(redirectedUrl(list));
+
+        expectClosed(session);
+        mockMvc.perform(formLogin("/login").user(user.getEmail()).password(PASSWORD)).andExpect(redirectedUrl("/login?error"));
+        mockMvc.perform(get(list).session(admin)).andExpect(content().string(containsString("Заблокирован</span>")));
+        expectOpen(admin);
+
+        block(admin, user, false).andExpect(redirectedUrl(list));
+
+        expectOpen(login(user.getEmail(), PASSWORD));
+        mockMvc.perform(get(list).session(admin)).andExpect(content().string(not(containsString("Заблокирован</span>"))));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = "ROLE_ADMIN", mode = EnumSource.Mode.EXCLUDE)
+    void onlyAdminCanBlock(Role role) throws Exception {
+        User user = createUser("session-user@test.com", role);
+        User victim = createUser("session-victim@test.com", Role.ROLE_STUDENT);
+
+        block(login(user.getEmail(), PASSWORD), victim, true).andExpect(status().isForbidden());
+
+        expectOpen(login(victim.getEmail(), PASSWORD));
+    }
+
+    @Test
+    void adminCannotBeBlocked() throws Exception {
+        User other = createUser("session-user@test.com", Role.ROLE_ADMIN);
+
+        block(admin, other, true).andExpect(status().isForbidden());
+
+        expectOpen(login(other.getEmail(), PASSWORD));
+    }
+
+    @Test
+    void studentWithTestResultsIsNotDeleted() throws Exception {
+        User student = createUser("session-user@test.com", Role.ROLE_STUDENT);
+        Subject subject = persist(Subject.builder().title("Сети").status(ContentStatus.HIDDEN)
+                .assessmentType(AssessmentType.EXAM).build());
+        var test = persist(com.project.models.Test.builder().title("Протоколы").subject(subject).status(ContentStatus.HIDDEN).build());
+        TestAttempt attempt = persist(TestAttempt.builder().test(test).student(student).startTime(LocalDateTime.now())
+                .isCompleted(true).score(5f).build());
+
+        delete("student", student).andExpect(flash().attributeExists("errorMessage"));
+
+        assertThat(exists(student)).isTrue();
+        assertThat(em.find(TestAttempt.class, attempt.getId())).isNotNull();
+    }
+
     @Test
     void failedDeletionIsReported() throws Exception {
         User student = createUser("session-user@test.com", Role.ROLE_STUDENT);
@@ -160,6 +217,11 @@ class AccountSessionTest {
         return mockMvc.perform(post("/admin/" + kind + "/edit").session(admin).with(csrf())
                 .param("id", user.getId()).param("fullName", "Новое Имя").param("email", email).param("password", password))
                 .andExpect(status().is3xxRedirection());
+    }
+
+    private ResultActions block(MockHttpSession session, User user, boolean blocked) throws Exception {
+        return mockMvc.perform(post("/admin/user/block").session(session).with(csrf())
+                .param("id", user.getId()).param("blocked", String.valueOf(blocked)));
     }
 
     private ResultActions delete(String kind, User user) throws Exception {

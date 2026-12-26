@@ -176,8 +176,8 @@ public class AdminStudentController {
             log.info("Admin [{}] successfully deleted student ID: {}", auth.getName(), id);
         } catch (Exception e) {
             log.error("Admin [{}] encountered an error deleting student ID: {}. Error: {}", auth.getName(), id, e.getMessage(), e);
-            ra.addFlashAttribute("errorMessage", "Не удалось удалить студента: обычно мешают сданные работы или оценки. "
-                    + "Чтобы закрыть вход в систему, смените пароль учётной записи.");
+            ra.addFlashAttribute("errorMessage", "Не удалось удалить студента: мешают сданные работы, пройденные тесты или оценки. "
+                    + "Чтобы закрыть вход в систему, заблокируйте учётную запись.");
         }
         return "redirect:/admin/students";
     }

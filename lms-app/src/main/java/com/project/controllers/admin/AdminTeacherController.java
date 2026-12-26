@@ -181,7 +181,7 @@ public class AdminTeacherController {
         } catch (Exception e) {
             log.error("Admin [{}] encountered an error deleting teacher ID: {}. Error: {}", auth.getName(), id, e.getMessage(), e);
             ra.addFlashAttribute("errorMessage", "Не удалось удалить преподавателя: обычно мешают утверждённые им оценки или свои работы. "
-                    + "Чтобы закрыть вход в систему, смените пароль учётной записи.");
+                    + "Чтобы закрыть вход в систему, заблокируйте учётную запись.");
         }
         return "redirect:/admin/teacher/manage";
     }

@@ -150,7 +150,7 @@ public class AdminDeaneryController {
         } catch (Exception e) {
             log.error("Admin [{}] encountered an error deleting deanery staff ID: {}. Error: {}", auth.getName(), id, e.getMessage(), e);
             ra.addFlashAttribute("errorMessage", "Не удалось удалить сотрудника деканата. "
-                    + "Чтобы закрыть вход в систему, смените пароль учётной записи.");
+                    + "Чтобы закрыть вход в систему, заблокируйте учётную запись.");
         }
         return "redirect:/admin/deanery/manage";
     }

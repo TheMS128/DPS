@@ -6,6 +6,7 @@ import com.project.repositories.UserRepository;
 import com.project.services.UserSessionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,7 +15,7 @@ import java.util.List;
 /**
  * Общий сервис административной панели для работы с пользователями.
  * <p>
- * Предоставляет общие методы поиска, проверки уникальности email
+ * Предоставляет общие методы поиска, проверки уникальности email, блокировки
  * и удаления любых пользователей, избегая дублирования кода в других сервисах.
  *
  * @author Anonymous
@@ -72,14 +73,40 @@ public class AdminUserService {
     }
 
     /**
+     * Закрывает или снова открывает пользователю вход. При блокировке его сеансы завершаются.
+     *
+     * @param id      идентификатор пользователя.
+     * @param blocked закрыть вход или открыть.
+     * @return изменённый пользователь.
+     * @throws AccessDeniedException если это администратор: иначе можно было бы остаться без доступа к системе.
+     */
+    @Transactional
+    public User setBlocked(String id, boolean blocked) {
+        User user = userRepository.findById(id).orElseThrow();
+        if (user.getRole() == Role.ROLE_ADMIN) {
+            throw new AccessDeniedException("Администратора заблокировать нельзя");
+        }
+        user.setBlocked(blocked);
+        if (blocked) {
+            sessionService.closeAfterCommit(user);
+        }
+        log.info("User ID: {} {}", id, blocked ? "blocked" : "unblocked");
+        return user;
+    }
+
+    /**
      * Универсальный метод удаления пользователя по ID. Открытые сеансы пользователя завершаются.
      *
      * @param id идентификатор пользователя.
+     * @throws IllegalStateException если пользователь проходил тесты: результаты удалились бы вместе с ним.
      */
     @Transactional
     public void deleteUser(String id) {
         log.info("Initiating deletion of user ID: {}", id);
         userRepository.findById(id).ifPresent(user -> {
+            if (!user.getTestAttempts().isEmpty()) {
+                throw new IllegalStateException("User has test attempts");
+            }
             userRepository.delete(user);
             sessionService.closeAfterCommit(user);
         });
