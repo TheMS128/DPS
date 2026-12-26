@@ -36,9 +36,9 @@
 
         <div class="mb-3">
             <label th:for="password" class="form-label fw-bold">Новый пароль</label>
-            <input type="password" th:field="*{password}" class="form-control"
+            <input type="password" minlength="8" autocomplete="new-password" th:field="*{password}" class="form-control"
                    placeholder="Оставьте пустым, если не меняете"/>
-            <div class="form-text small">Минимум 6 символов, если заполняете.</div>
+            <div class="form-text small">Минимум 8 символов, если заполняете.</div>
         </div>
 
         <div class="mb-3">

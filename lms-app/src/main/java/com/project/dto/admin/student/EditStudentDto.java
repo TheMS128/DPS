@@ -1,5 +1,6 @@
 package com.project.dto.admin.student;
 
+import com.project.dto.validation.StrongPassword;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
@@ -44,6 +45,7 @@ public class EditStudentDto {
     /**
      * Новый пароль (заполняется только при смене пароля администратором).
      */
+    @StrongPassword
     @ToString.Exclude
     private String password;
 

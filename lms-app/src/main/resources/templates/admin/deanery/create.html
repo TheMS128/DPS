@@ -38,7 +38,8 @@
 
             <div class="mb-3">
               <label th:for="password" class="form-label fw-bold">Пароль</label>
-              <input type="password" th:field="*{password}" class="form-control" required/>
+              <input type="password" minlength="8" autocomplete="new-password" th:field="*{password}" class="form-control" required/>
+              <div class="form-text small">Минимум 8 символов.</div>
             </div>
 
             <div class="mb-4">

@@ -65,6 +65,13 @@ class DataInitializerTest {
         assertThat(encoder.matches("long-secret", admin.getPassword())).isTrue();
     }
 
+    @Test
+    void firstAdminNeedsStrongPassword() {
+        start("default", "lms.admin.email=boss@test.com", "lms.admin.password=admin");
+
+        verify(users, never()).save(any());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"default", "dev"})
     void filledDatabaseIsNotChanged(String profile) {

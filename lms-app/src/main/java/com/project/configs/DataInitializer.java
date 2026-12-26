@@ -1,5 +1,6 @@
 package com.project.configs;
 
+import com.project.dto.validation.StrongPassword;
 import com.project.models.User;
 import com.project.repositories.UserRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -103,6 +104,10 @@ public class DataInitializer {
             if (email.isBlank() || password.isBlank()) {
                 log.warn("В базе нет пользователей, войти нельзя. Задайте LMS_ADMIN_EMAIL и LMS_ADMIN_PASSWORD "
                         + "и перезапустите приложение либо включите профиль dev.");
+                return;
+            }
+            if (!StrongPassword.Validator.isStrong(password)) {
+                log.warn("Администратор не создан. LMS_ADMIN_PASSWORD: {}.", StrongPassword.MESSAGE);
                 return;
             }
             userRepository.save(User.builder()

@@ -24,6 +24,9 @@
                         <div th:if="${param.error}" class="alert alert-danger small">
                             Неверный логин или пароль.
                         </div>
+                        <div th:if="${param.blocked}" class="alert alert-danger small">
+                            Слишком много попыток входа. Подождите 15 минут и попробуйте снова.
+                        </div>
                         <div th:if="${param.expired}" class="alert alert-warning small">
                             Сеанс завершён: данные для входа изменились. Войдите снова.
                         </div>
