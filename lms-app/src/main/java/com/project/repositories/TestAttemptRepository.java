@@ -62,6 +62,14 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> 
     Optional<TestAttempt> findByIdAndStudentId(Long id, String studentId);
 
     /**
+     * Находит незавершённые попытки тестов с лимитом времени.
+     *
+     * @return попытки с предзагруженными тестом и студентом.
+     */
+    @EntityGraph(attributePaths = {"test", "student"})
+    List<TestAttempt> findByIsCompletedFalseAndTestTimeLimitMinutesGreaterThan(int minutes);
+
+    /**
      * Извлекает все завершенные попытки теста для формирования статистики.
      * <p>
      *

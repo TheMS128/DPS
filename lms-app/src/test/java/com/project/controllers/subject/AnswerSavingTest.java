@@ -29,6 +29,8 @@ import com.project.models.question.TextItem;
 import com.project.models.question.TrueFalseAnswer;
 import com.project.models.question.TrueFalseContent;
 import com.project.services.coursecontent.CourseSectionService;
+import com.project.services.subject.ExpiredAttemptJob;
+import com.project.services.subject.SubjectTestService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -76,6 +78,12 @@ class AnswerSavingTest {
 
     @Autowired
     private CourseSectionService sectionService;
+
+    @Autowired
+    private ExpiredAttemptJob job;
+
+    @Autowired
+    private SubjectTestService testService;
 
     private com.project.models.Test test;
 
@@ -164,6 +172,55 @@ class AnswerSavingTest {
     }
 
     @Test
+    void jobClosesExpiredAttemptWithoutStudent() throws Exception {
+        question(choice());
+        question(choice());
+        TakeTestDto form = take();
+        save(form, STUDENT, "[0].selectedOptionIds", "s1");
+        startedMinutesAgo(form, LIMIT + 3);
+
+        runJob();
+
+        TestAttempt closed = attempt(form);
+        assertThat(closed.getIsCompleted()).isTrue();
+        assertThat(closed.getScore()).isEqualTo(5f);
+        assertThat(closed.getEndTime()).isEqualTo(closed.getStartTime().plusMinutes(LIMIT));
+    }
+
+    @Test
+    void jobKeepsAttemptsThatCanStillBeSent() throws Exception {
+        question(choice());
+        TakeTestDto form = take();
+        startedMinutesAgo(form, LIMIT + 1);
+        runJob();
+        assertThat(attempt(form).getIsCompleted()).as("страница ещё может отправить ответы").isFalse();
+
+        startedMinutesAgo(form, 60);
+        attempt(form).getStudent().setRole(Role.ROLE_TEACHER);
+        runJob();
+        assertThat(attempt(form).getIsCompleted()).as("преподаватель не ограничен временем").isFalse();
+
+        attempt(form).getStudent().setRole(Role.ROLE_STUDENT);
+        attempt(form).getTest().setTimeLimitMinutes(null);
+        runJob();
+        assertThat(attempt(form).getIsCompleted()).as("лимита нет").isFalse();
+    }
+
+    @Test
+    void jobDoesNotChangeAttemptSentMeanwhile() throws Exception {
+        question(choice());
+        TakeTestDto form = take();
+        send("/subjects/submit-test", form, STUDENT, "[0].selectedOptionIds", "s1");
+        startedMinutesAgo(form, 60);
+        LocalDateTime sent = attempt(form).getEndTime();
+
+        testService.closeExpiredAttempt(new SubjectTestService.ExpiredAttempt(form.getTestAttemptId(), STUDENT));
+        sync();
+
+        assertThat(attempt(form).getEndTime()).isEqualTo(sent);
+    }
+
+    @Test
     void lateAnswersAreIgnoredButSavedOnesAreGraded() throws Exception {
         question(choice());
         question(choice());
@@ -200,6 +257,12 @@ class AnswerSavingTest {
         save(form, STRANGER, "[0].selectedOptionIds", "s2").andExpect(status().isNotFound());
 
         assertThat(answers(form)).extracting(StudentAnswer::getAnswer).containsExactly(new ChoiceAnswer(List.of("s1")));
+    }
+
+    private void runJob() {
+        sync();
+        job.closeExpiredAttempts();
+        sync();
     }
 
     private ResultActions save(TakeTestDto form, String email, String... fields) throws Exception {
