@@ -12,6 +12,8 @@ dependencies {
     annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
 
     implementation platform(libs.langchain4j.bom)
+    // langchain4j приносит Jackson 2 с известными уязвимостями; убрать, когда его BOM дойдёт до этой версии.
+    implementation platform(libs.jackson2.bom)
     implementation libs.langchain4j.core
     implementation libs.langchain4j.minilm
 
