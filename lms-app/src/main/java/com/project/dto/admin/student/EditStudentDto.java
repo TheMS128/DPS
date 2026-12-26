@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 /**
  * DTO для корректировки данных в профиле студента.
@@ -43,6 +44,7 @@ public class EditStudentDto {
     /**
      * Новый пароль (заполняется только при смене пароля администратором).
      */
+    @ToString.Exclude
     private String password;
 
     /**

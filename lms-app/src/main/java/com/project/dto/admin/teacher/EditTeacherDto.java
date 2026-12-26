@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,6 +46,7 @@ public class EditTeacherDto {
     /**
      * Новый пароль (заполняется только при необходимости смены).
      */
+    @ToString.Exclude
     private String password;
 
     /**

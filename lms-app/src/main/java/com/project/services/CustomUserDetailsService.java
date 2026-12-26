@@ -27,6 +27,8 @@ import java.util.Collections;
 @RequiredArgsConstructor
 public class CustomUserDetailsService implements UserDetailsService {
 
+    private static final int MAX_LOGGED_LOGIN = 100;
+
     private final UserRepository userRepository;
 
     /**
@@ -42,20 +44,29 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        log.info("Attempting to load user by email for authentication: [{}]", email);
+        String login = forLog(email);
+        log.info("Attempting to load user by email for authentication: [{}]", login);
 
         User user = userRepository.findByEmail(email)
                 .orElseGet(() -> {
-                    log.warn("Authentication failed: User with email [{}] not found", email);
-                    throw new UsernameNotFoundException("Пользователь с email " + email + " не найден");
+                    log.warn("Authentication failed: User with email [{}] not found", login);
+                    throw new UsernameNotFoundException("Пользователь с email " + login + " не найден");
                 });
 
-        log.info("User [{}] successfully retrieved from database. Role: {}", email, user.getRole().name());
+        log.info("User [{}] successfully retrieved from database. Role: {}", login, user.getRole().name());
 
         return new org.springframework.security.core.userdetails.User(
                 user.getEmail(),
                 user.getPassword(),
                 Collections.singletonList(new SimpleGrantedAuthority(user.getRole().name()))
         );
+    }
+
+    /**
+     * Готовит присланный логин к записи в лог: перевод строки в нём позволил бы подделать чужую запись.
+     */
+    private static String forLog(String login) {
+        String line = login.replaceAll("[\\p{Cc}\\u2028\\u2029]", "_");
+        return line.length() > MAX_LOGGED_LOGIN ? line.substring(0, MAX_LOGGED_LOGIN) + "…" : line;
     }
 }

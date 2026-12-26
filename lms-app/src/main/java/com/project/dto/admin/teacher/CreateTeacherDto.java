@@ -3,6 +3,7 @@ package com.project.dto.admin.teacher;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
+import lombok.ToString;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,6 +36,7 @@ public class CreateTeacherDto {
      * Временный или постоянный пароль для доступа к аккаунту.
      */
     @NotBlank(message = "Пароль обязателен")
+    @ToString.Exclude
     private String password;
 
     /**
