@@ -33,9 +33,9 @@
 
         <div class="d-flex">
             <input type="text" id="lectureSearchInput" class="form-control me-2" placeholder="Поиск лекции..."
-                   style="width: 250px;" onkeyup="filterLectures()"/>
-            <button type="button" class="btn btn-outline-primary me-2" onclick="filterLectures()">Поиск</button>
-            <button type="button" class="btn btn-outline-secondary" onclick="resetFilter()">Сброс</button>
+                   style="width: 250px;" data-on-keyup="filterLectures"/>
+            <button type="button" class="btn btn-outline-primary me-2" data-on-click="filterLectures">Поиск</button>
+            <button type="button" class="btn btn-outline-secondary" data-on-click="resetFilter">Сброс</button>
         </div>
     </div>
 
@@ -116,7 +116,7 @@
                         <i class="ei ei-pencil"></i>
                     </a>
                     <form th:action="@{/course-content/lecture/delete(id=${lecture.id})}" method="post" class="d-inline"
-                          onsubmit="return confirm('Удалить лекцию и все её файлы?');">
+                          data-confirm="Удалить лекцию и все её файлы?">
                         <button type="submit" class="btn btn-sm btn-danger" title="Удалить">
                             <i class="ei ei-trash"></i>
                         </button>
@@ -131,36 +131,7 @@
         </div>
     </div>
 
-    <script>
-        function filterLectures() {
-            const input = document.getElementById("lectureSearchInput");
-            const filter = input.value.toLowerCase();
-            const rows = document.querySelectorAll(".lecture-row");
-            let hasVisible = false;
-
-            rows.forEach(row => {
-                const titleText = row.cells[0].innerText.toLowerCase();
-
-                if (titleText.includes(filter)) {
-                    row.style.display = "";
-                    hasVisible = true;
-                } else {
-                    row.style.display = "none";
-                }
-            });
-
-            const noDataMsg = document.getElementById("noLecturesFound");
-            if (noDataMsg) {
-                noDataMsg.style.display = hasVisible ? "none" : "block";
-            }
-        }
-
-        function resetFilter() {
-            const input = document.getElementById("lectureSearchInput");
-            input.value = "";
-            filterLectures();
-        }
-    </script>
+    <script th:src="@{/js/lecture-list.js}"></script>
 </div>
 </body>
 </html>

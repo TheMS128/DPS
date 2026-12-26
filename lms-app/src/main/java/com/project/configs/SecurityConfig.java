@@ -25,6 +25,13 @@ import java.util.Arrays;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    /**
+     * Скрипты выполняются только из своих файлов: внедрённый в страницу код браузер не запустит.
+     * Встроенные стили разрешены, на них построена вёрстка; data: нужен картинкам из стилей Bootstrap.
+     */
+    private static final String CONTENT_SECURITY_POLICY = "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+            + "img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
     private final Environment environment;
 
     // Внедряем Environment, чтобы читать текущие активные профили
@@ -100,6 +107,7 @@ public class SecurityConfig {
                         .sessionRegistry(sessionRegistry)
                         .expiredUrl("/login?expired")
                 )
+                .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY)))
                 .exceptionHandling(ex -> ex
                         .accessDeniedPage("/access-denied")
                 );

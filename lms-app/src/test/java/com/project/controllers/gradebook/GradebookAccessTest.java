@@ -77,12 +77,12 @@ class GradebookAccessTest {
 
     @Test
     void strangerHasNoAccess() throws Exception {
-        perform(get(gradebook), STRANGER).andExpect(redirectedUrl("/access-denied"));
-        perform(adjustRequest(student, "95"), STRANGER).andExpect(redirectedUrl("/access-denied"));
+        perform(get(gradebook), STRANGER).andExpect(status().isForbidden());
+        perform(adjustRequest(student, "95"), STRANGER).andExpect(status().isForbidden());
         assertThat(grades()).isEmpty();
 
         perform(adjustRequest(student, "95"), OWNER).andExpect(redirectedUrl(gradebook));
-        perform(signRequest(student), STRANGER).andExpect(redirectedUrl("/access-denied"));
+        perform(signRequest(student), STRANGER).andExpect(status().isForbidden());
         assertThat(grades()).singleElement().extracting(SubjectGrade::getIsSigned).isEqualTo(false);
     }
 

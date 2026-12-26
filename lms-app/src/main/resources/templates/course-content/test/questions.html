@@ -25,8 +25,8 @@
         </div>
 
         <div class="d-flex">
-            <input type="text" id="questionSearchInput" class="form-control me-2" placeholder="Поиск по тексту..." style="width: 250px;" onkeyup="filterQuestions()"/>
-            <button type="button" class="btn btn-outline-primary" onclick="filterQuestions()">Поиск</button>
+            <input type="text" id="questionSearchInput" class="form-control me-2" placeholder="Поиск по тексту..." style="width: 250px;" data-on-keyup="filterQuestions"/>
+            <button type="button" class="btn btn-outline-primary" data-on-click="filterQuestions">Поиск</button>
         </div>
     </div>
 
@@ -98,7 +98,7 @@
                     <a th:href="@{/course-content/test/question-edit(id=${q.id})}" class="btn btn-sm btn-warning me-1">
                         <i class="ei ei-pencil"></i>
                     </a>
-                    <form th:action="@{/course-content/test/question-delete(id=${q.id})}" method="post" class="d-inline" onsubmit="return confirm('Вы уверены, что хотите удалить этот вопрос?');">
+                    <form th:action="@{/course-content/test/question-delete(id=${q.id})}" method="post" class="d-inline" data-confirm="Вы уверены, что хотите удалить этот вопрос?">
                         <button type="submit" class="btn btn-sm btn-danger">
                             <i class="ei ei-trash"></i>
                         </button>
@@ -113,30 +113,7 @@
         </div>
     </div>
 
-    <script>
-        function filterQuestions() {
-            const input = document.getElementById("questionSearchInput");
-            const filter = input.value.toLowerCase();
-            const table = document.getElementById("questionsTable");
-            const rows = table.getElementsByClassName("question-row");
-            let hasVisible = false;
-
-            for (let i = 0; i < rows.length; i++) {
-                const textCell = rows[i].getElementsByTagName("td")[0];
-                if (textCell) {
-                    const txtValue = textCell.textContent || textCell.innerText;
-                    if (txtValue.toLowerCase().indexOf(filter) > -1) {
-                        rows[i].style.display = "";
-                        hasVisible = true;
-                    } else {
-                        rows[i].style.display = "none";
-                    }
-                }
-            }
-            const noDataMsg = document.getElementById("noQuestionsFound");
-            if (noDataMsg) noDataMsg.style.display = hasVisible ? "none" : "block";
-        }
-    </script>
+    <script th:src="@{/js/question-list.js}"></script>
 </div>
 </body>
 </html>

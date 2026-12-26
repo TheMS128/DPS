@@ -40,7 +40,7 @@
 
                     <div th:unless="${#lists.isEmpty(availableStudents)}">
                         <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск студента..."
-                               onkeyup="filterList(this)">
+                               data-on-keyup="filterList">
 
                         <div class="border rounded p-2 student-list-container"
                              style="max-height: 200px; overflow-y: auto;">
@@ -66,27 +66,7 @@
         </div>
     </div>
 
-    <script>
-        function filterList(input) {
-            const filter = input.value.toLowerCase();
-            const container = document.querySelector('.student-list-container');
-            const items = container.querySelectorAll('.student-item');
-            let hasVisible = false;
-
-            items.forEach(item => {
-                const text = item.textContent.toLowerCase();
-                if (text.includes(filter)) {
-                    item.style.display = "";
-                    hasVisible = true;
-                } else {
-                    item.style.display = "none";
-                }
-            });
-
-            const noRes = container.querySelector('.no-results');
-            if(noRes) noRes.style.display = hasVisible ? "none" : "block";
-        }
-    </script>
+    <script th:src="@{/js/group-form.js}"></script>
 </div>
 </body>
 </html>

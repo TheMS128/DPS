@@ -6,6 +6,7 @@ import com.project.services.gradebook.GradebookService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -52,7 +53,7 @@ public class GradebookController {
         log.info("User [{}] requested gradebook view for subject ID: {}", auth.getName(), subjectId);
 
         if (!hasAccess(subjectId, auth)) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         model.addAttribute("subject", courseDashboardService.getSubjectById(subjectId));
@@ -80,7 +81,7 @@ public class GradebookController {
                 auth.getName(), dto.getStudentId(), dto.getSubjectId());
 
         if (!hasAccess(dto.getSubjectId(), auth)) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         if (result.hasErrors() || dto.getTeacherComment().trim().isEmpty()) {
@@ -119,7 +120,7 @@ public class GradebookController {
         log.info("User [{}] initiated grade signing for student ID: {} in subject ID: {}", auth.getName(), studentId, subjectId);
 
         if (!hasAccess(subjectId, auth)) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         try {

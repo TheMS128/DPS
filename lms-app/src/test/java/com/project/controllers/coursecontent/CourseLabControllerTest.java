@@ -66,7 +66,7 @@ class CourseLabControllerTest {
     }
 
     @Test
-    void manageLabsRedirectsOnAccessDenied() throws Exception {
+    void manageLabsIsForbidden() throws Exception {
         Long subjectId = 1L;
         String email = "teacher@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_TEACHER.name());
@@ -75,11 +75,10 @@ class CourseLabControllerTest {
         MvcResult result = mockMvc.perform(get("/course-content/labs")
                         .with(user(email).authorities(auth))
                         .param("subjectId", subjectId.toString()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/access-denied"))
+                .andExpect(status().isForbidden())
                 .andReturn();
 
-        assertThat(result.getResponse().getStatus()).isEqualTo(302);
+        assertThat(result.getResponse().getStatus()).isEqualTo(403);
     }
 
     @Test

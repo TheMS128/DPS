@@ -190,7 +190,7 @@ class CourseSectionFlowTest {
         em.find(Subject.class, subject.getId()).setStatus(ContentStatus.HIDDEN);
         sync();
 
-        details(student()).andExpect(redirectedUrl("/access-denied"));
+        details(student()).andExpect(status().isForbidden());
         expectAccess(false, false, false);
     }
 
@@ -287,7 +287,7 @@ class CourseSectionFlowTest {
     void strangerCannotTouchSections() throws Exception {
         Long id = subject.getId();
         mockMvc.perform(get("/course-content/sections").param("subjectId", id.toString()).with(stranger()))
-                .andExpect(redirectedUrl("/access-denied"));
+                .andExpect(status().isForbidden());
         for (var request : List.of(
                 post("/course-content/section/create").param("subjectId", id.toString()).param("title", "Чужой"),
                 post("/course-content/section/rename").param("id", section(0).toString()).param("title", "Чужой"),
@@ -299,7 +299,7 @@ class CourseSectionFlowTest {
                 post("/course-content/section/item/change-section").param("id", item(0, 0).toString())
                         .param("sectionId", section(1).toString()),
                 post("/course-content/lab/change-status").param("id", lab.getId().toString()).param("status", "HIDDEN"))) {
-            mockMvc.perform(request.with(csrf()).with(stranger())).andExpect(redirectedUrl("/access-denied"));
+            mockMvc.perform(request.with(csrf()).with(stranger())).andExpect(status().isForbidden());
         }
         sync();
 
@@ -376,15 +376,15 @@ class CourseSectionFlowTest {
         if (labOpen) {
             labPage.andExpect(status().isOk());
         } else {
-            labPage.andExpect(redirectedUrl("/access-denied"));
-            submitLab().andExpect(redirectedUrl("/access-denied"));
+            labPage.andExpect(status().isForbidden());
+            submitLab().andExpect(status().isForbidden());
             assertThat(em.createQuery("from LabSubmission", LabSubmission.class).getResultList()).isEmpty();
         }
         var testPage = mockMvc.perform(get("/subjects/start-test").param("testId", test.getId().toString()).with(student()));
         if (testOpen) {
             testPage.andExpect(status().isOk());
         } else {
-            testPage.andExpect(redirectedUrl("/access-denied"));
+            testPage.andExpect(status().isForbidden());
         }
     }
 

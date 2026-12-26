@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -68,7 +69,7 @@ public class SubjectViewController {
      * @param id    идентификатор запрашиваемого предмета.
      * @param model объект для передачи данных в представление.
      * @param auth  объект аутентификации текущего пользователя.
-     * @return имя представления деталей предмета "subject/details" или редирект при ошибке доступа.
+     * @return имя представления деталей предмета "subject/details".
      */
     @GetMapping("/details/{id}")
     public String details(@PathVariable Long id, Model model, Authentication auth) {
@@ -93,7 +94,7 @@ public class SubjectViewController {
             return "subject/details";
         } catch (SecurityException ex) {
             log.warn("Access denied for user [{}] to subject ID: {}. Reason: {}", auth.getName(), id, ex.getMessage());
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
     }
 
@@ -103,7 +104,7 @@ public class SubjectViewController {
      * @param id    идентификатор лабораторной работы.
      * @param model объект для передачи данных в представление.
      * @param auth  объект аутентификации текущего пользователя.
-     * @return имя представления "subject/lab" или редирект при ошибке доступа.
+     * @return имя представления "subject/lab".
      */
     @GetMapping("/lab")
     public String lab(@RequestParam Long id, Model model, Authentication auth) {
@@ -114,7 +115,7 @@ public class SubjectViewController {
             model.addAttribute("submission", labService.getStudentSubmissionsMap(lab.getSubject().getId(), auth.getName()).get(id));
             return "subject/lab";
         } catch (SecurityException ex) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
     }
 

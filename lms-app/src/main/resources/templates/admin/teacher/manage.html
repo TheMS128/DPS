@@ -53,14 +53,14 @@
                             th:text="'Предметов: ' + (${teacher.assignedSubjects != null ? teacher.assignedSubjects.size() : 0})">
                     </button>
                     <div class="dropdown-menu p-3 shadow text-start" style="width: 320px;"
-                         onclick="event.stopPropagation()">
+                         data-keep-open>
                         <form th:action="@{/admin/teacher/update-subjects}" method="post">
                             <input type="hidden" name="teacherId" th:value="${teacher.id}"/>
                             <h6 class="dropdown-header px-0">Назначить предметы:</h6>
 
                             <input type="text" class="form-control form-control-sm mb-2" placeholder="Поиск..."
                                    th:data-target="'.subject-list-' + ${teacher.id}"
-                                   onkeyup="filterList(this, this.getAttribute('data-target'))">
+                                   data-on-keyup="filterList">
 
                             <div th:class="'list-container subject-list-' + ${teacher.id}"
                                  style="max-height: 200px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px; padding: 5px;">
@@ -85,7 +85,7 @@
                                     <input class="form-check-input" type="checkbox"
                                            th:id="'selectAllS_' + ${teacher.id}"
                                            th:data-target="'.subject-list-' + ${teacher.id}"
-                                           onchange="toggleAllVisible(this, this.getAttribute('data-target'))">
+                                           data-on-change="toggleAllVisible">
                                     <label class="form-check-label small text-muted"
                                            th:for="'selectAllS_' + ${teacher.id}">Все (видимые)</label>
                                 </div>
@@ -102,7 +102,7 @@
                     <i class="ei ei-pencil"></i>
                 </a>
                 <form th:action="@{/admin/teacher/delete}" method="post" class="d-inline"
-                      onsubmit="return confirm('Удалить преподавателя?');">
+                      data-confirm="Удалить преподавателя?">
                     <input type="hidden" name="id" th:value="${teacher.id}"/>
                     <button type="submit" class="btn btn-sm btn-danger" title="Удалить">
                         <i class="ei ei-trash"></i>
@@ -119,33 +119,7 @@
         </tbody>
     </table>
 
-    <script>
-        function filterList(inputElement, containerSelector) {
-            const filter = inputElement.value.toLowerCase();
-            const container = inputElement.closest('.dropdown-menu').querySelector(containerSelector);
-            const items = container.querySelectorAll('.list-item');
-            let hasVisible = false;
-
-            items.forEach(item => {
-                const text = item.querySelector('label').innerText.toLowerCase();
-                if (text.includes(filter)) { item.style.display = ""; hasVisible = true; } else { item.style.display = "none"; }
-            });
-
-            const noRes = container.querySelector('.no-results');
-            if (noRes) noRes.style.display = hasVisible ? "none" : "block";
-        }
-
-        function toggleAllVisible(sourceCheckbox, containerSelector) {
-            const container = sourceCheckbox.closest('.dropdown-menu').querySelector(containerSelector);
-            const items = container.querySelectorAll('.list-item');
-
-            items.forEach(item => {
-                if (item.style.display !== "none") {
-                    item.querySelector('.item-checkbox').checked = sourceCheckbox.checked;
-                }
-            });
-        }
-    </script>
+    <script th:src="@{/js/teacher-list.js}"></script>
 </div>
 </body>
 </html>

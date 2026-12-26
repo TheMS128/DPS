@@ -5,6 +5,7 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
  * Инфраструктурный контроллер для управления процессами доступа.
@@ -45,12 +46,12 @@ public class AccountController {
      * Отображает страницу ошибки 403 (Доступ запрещен).
      * <p>
      * Метод вызывается при попытке доступа к защищенным ресурсам
-     * с недостаточными правами.
+     * с недостаточными правами. Отказ сохраняет метод исходного запроса, поэтому подходит любой.
      *
      * @param auth объект аутентификации пользователя.
      * @return имя представления ошибки доступа "access-denied".
      */
-    @GetMapping("/access-denied")
+    @RequestMapping("/access-denied")
     public String accessDenied(Authentication auth) {
         String username = (auth != null) ? auth.getName() : "anonymous";
         log.warn("Access denied handler triggered for user [{}]", username);

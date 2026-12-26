@@ -75,7 +75,7 @@
                         <input type="number" name="maxScore"
                                class="form-control border-start-0 ps-0 pe-1 text-center fw-bold text-primary"
                                th:value="${lab.maxScore}" min="1" max="100"
-                               onchange="if(this.value > 100) this.value = 100; if(this.value < 1) this.value = 1; this.form.submit()">
+                               data-on-change="submitForm">
                     </div>
                 </form>
             </td>
@@ -117,7 +117,7 @@
                 <form th:action="@{/course-content/lab/change-status}" method="post">
                     <input type="hidden" name="id" th:value="${lab.id}"/>
                     <select name="status" class="form-select form-select-sm" style="min-width: 145px;" aria-label="Статус работы"
-                            onchange="this.form.submit()">
+                            data-on-change="submitForm">
                         <option value="PUBLISHED" th:selected="${lab.status.name() == 'PUBLISHED'}">Опубликована</option>
                         <option value="HIDDEN" th:selected="${lab.status.name() == 'HIDDEN'}">Скрыта</option>
                     </select>
@@ -134,7 +134,7 @@
                     <i class="ei ei-pencil"></i>
                 </a>
                 <form th:action="@{/course-content/lab/delete(id=${lab.id})}" method="post" class="d-inline"
-                      onsubmit="return confirm('Вы уверены? Будут удалены все решения студентов!');">
+                      data-confirm="Вы уверены? Будут удалены все решения студентов!">
                     <button type="submit" class="btn btn-sm btn-danger text-white" title="Удалить">
                         <i class="ei ei-trash"></i>
                     </button>

@@ -60,7 +60,7 @@
                 <form th:if="${sections.size() > 1}" th:action="@{/course-content/section/item/change-section}" method="post">
                     <input type="hidden" name="id" th:value="${item.id}"/>
                     <select name="sectionId" class="form-select form-select-sm" style="max-width: 220px;"
-                            th:aria-label="|Раздел для «${item.title}»|" onchange="this.form.submit()">
+                            th:aria-label="|Раздел для «${item.title}»|" data-on-change="submitForm">
                         <option th:each="target : ${sections}" th:value="${target.id}" th:text="${target.title}"
                                 th:selected="${target.id == section.id}"></option>
                     </select>

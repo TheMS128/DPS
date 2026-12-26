@@ -6,6 +6,7 @@ import com.project.models.enums.ContentStatus;
 import com.project.services.coursecontent.CourseDashboardService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -46,7 +47,7 @@ public class CourseDashboardController {
      * @param subjectId уникальный идентификатор предмета.
      * @param model     объект для передачи данных в представление.
      * @param auth      объект аутентификации текущего пользователя.
-     * @return имя представления панели управления "course-content/index" или редирект при ошибке.
+     * @return имя представления панели управления "course-content/index".
      */
     @GetMapping
     public String index(@RequestParam Long subjectId, Model model, Authentication auth) {
@@ -57,7 +58,7 @@ public class CourseDashboardController {
 
         if (!courseDashboardService.hasAccessBySubject(subjectId, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to view subject ID: {}", email, subjectId);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         CourseContentDto contentModel = courseDashboardService.getCourseContentDto(subjectId);
@@ -91,7 +92,7 @@ public class CourseDashboardController {
 
         if (!courseDashboardService.hasAccessBySubject(subjectId, email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to change status of subject ID: {}", email, subjectId);
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         if (status == ContentStatus.PUBLISHED) {
@@ -126,7 +127,7 @@ public class CourseDashboardController {
 
         if (!courseDashboardService.hasAccessBySubject(dto.getSubjectId(), email, isAdmin)) {
             log.warn("Access denied for user [{}] attempting to update groups for subject ID: {}", email, dto.getSubjectId());
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         courseDashboardService.updateSubjectGroups(dto.getSubjectId(), dto.getSelectedGroupIds());

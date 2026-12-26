@@ -69,7 +69,7 @@ class CourseTestControllerTest {
     }
 
     @org.junit.jupiter.api.Test
-    void manageTestsRedirectsOnAccessDenied() throws Exception {
+    void manageTestsIsForbidden() throws Exception {
         Long subjectId = 1L;
         String email = "teacher@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_TEACHER.name());
@@ -78,11 +78,10 @@ class CourseTestControllerTest {
         MvcResult result = mockMvc.perform(get("/course-content/tests")
                         .with(user(email).authorities(auth))
                         .param("subjectId", subjectId.toString()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/access-denied"))
+                .andExpect(status().isForbidden())
                 .andReturn();
 
-        assertThat(result.getResponse().getStatus()).isEqualTo(302);
+        assertThat(result.getResponse().getStatus()).isEqualTo(403);
     }
 
     @org.junit.jupiter.api.Test
@@ -103,7 +102,7 @@ class CourseTestControllerTest {
     }
 
     @org.junit.jupiter.api.Test
-    void createTestGetRedirectsOnAccessDenied() throws Exception {
+    void createTestGetIsForbidden() throws Exception {
         Long subjectId = 1L;
         String email = "teacher@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_TEACHER.name());
@@ -112,11 +111,10 @@ class CourseTestControllerTest {
         MvcResult result = mockMvc.perform(get("/course-content/test/create")
                         .with(user(email).authorities(auth))
                         .param("subjectId", subjectId.toString()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/access-denied"))
+                .andExpect(status().isForbidden())
                 .andReturn();
 
-        assertThat(result.getResponse().getStatus()).isEqualTo(302);
+        assertThat(result.getResponse().getStatus()).isEqualTo(403);
     }
 
     @org.junit.jupiter.api.Test
@@ -175,7 +173,7 @@ class CourseTestControllerTest {
     }
 
     @org.junit.jupiter.api.Test
-    void editTestGetRedirectsOnAccessDenied() throws Exception {
+    void editTestGetIsForbidden() throws Exception {
         Long testId = 1L;
         String email = "teacher@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_TEACHER.name());
@@ -184,11 +182,10 @@ class CourseTestControllerTest {
         MvcResult result = mockMvc.perform(get("/course-content/test/edit")
                         .with(user(email).authorities(auth))
                         .param("id", testId.toString()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/access-denied"))
+                .andExpect(status().isForbidden())
                 .andReturn();
 
-        assertThat(result.getResponse().getStatus()).isEqualTo(302);
+        assertThat(result.getResponse().getStatus()).isEqualTo(403);
     }
 
     @org.junit.jupiter.api.Test
@@ -251,7 +248,7 @@ class CourseTestControllerTest {
     }
 
     @org.junit.jupiter.api.Test
-    void deleteTestRedirectsToAccessDeniedOnForbidden() throws Exception {
+    void deleteTestIsForbidden() throws Exception {
         Long testId = 1L;
         String email = "teacher@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_TEACHER.name());
@@ -261,11 +258,10 @@ class CourseTestControllerTest {
                         .with(csrf())
                         .with(user(email).authorities(auth))
                         .param("id", testId.toString()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/access-denied"))
+                .andExpect(status().isForbidden())
                 .andReturn();
 
-        assertThat(result.getResponse().getStatus()).isEqualTo(302);
+        assertThat(result.getResponse().getStatus()).isEqualTo(403);
     }
 
     @org.junit.jupiter.api.Test
@@ -369,7 +365,7 @@ class CourseTestControllerTest {
     }
 
     @org.junit.jupiter.api.Test
-    void testStatsRedirectsOnAccessDenied() throws Exception {
+    void testStatsIsForbidden() throws Exception {
         Long testId = 1L;
         String email = "teacher@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_TEACHER.name());
@@ -378,11 +374,10 @@ class CourseTestControllerTest {
         MvcResult result = mockMvc.perform(get("/course-content/test/stats")
                         .with(user(email).authorities(auth))
                         .param("testId", testId.toString()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/access-denied"))
+                .andExpect(status().isForbidden())
                 .andReturn();
 
-        assertThat(result.getResponse().getStatus()).isEqualTo(302);
+        assertThat(result.getResponse().getStatus()).isEqualTo(403);
     }
 
     @org.junit.jupiter.api.Test

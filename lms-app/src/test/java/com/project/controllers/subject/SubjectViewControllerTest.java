@@ -99,7 +99,7 @@ class SubjectViewControllerTest {
     }
 
     @Test
-    void detailsRedirectsToAccessDeniedOnSecurityException() throws Exception {
+    void detailsIsForbidden() throws Exception {
         Long subjectId = 1L;
         String email = "unauthorized@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_STUDENT.name());
@@ -109,11 +109,10 @@ class SubjectViewControllerTest {
 
         MvcResult result = mockMvc.perform(get("/subjects/details/{id}", subjectId)
                         .with(user(email).authorities(auth)))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/access-denied"))
+                .andExpect(status().isForbidden())
                 .andReturn();
 
-        assertThat(result.getResponse().getStatus()).isEqualTo(302);
+        assertThat(result.getResponse().getStatus()).isEqualTo(403);
     }
 
     @Test

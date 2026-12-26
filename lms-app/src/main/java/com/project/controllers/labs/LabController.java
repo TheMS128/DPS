@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -73,7 +74,7 @@ public class LabController {
             ra.addFlashAttribute("successMessage", "Работа успешно загружена!");
             log.info("User [{}] successfully submitted lab work ID: {}", auth.getName(), labId);
         } catch (SecurityException e) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         } catch (IllegalStateException e) {
             ra.addFlashAttribute("errorMessage", e.getMessage());
         } catch (IOException e) {
@@ -99,7 +100,7 @@ public class LabController {
         log.info("User [{}] requested submissions list for lab ID: {}", auth.getName(), labId);
 
         if (!hasAccess(labId, auth)) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         List<LabSubmissionDto> submissions = labService.getSubmissionsForLab(labId);
@@ -152,7 +153,7 @@ public class LabController {
 
         Long labId = labService.getLabIdBySubmission(dto.getSubmissionId());
         if (!hasAccess(labId, auth)) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         try {
@@ -182,7 +183,7 @@ public class LabController {
 
         Long labId = labService.getLabIdByAttachment(attachmentId);
         if (!hasAccess(labId, auth)) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
 
         labService.deleteAttachment(attachmentId);

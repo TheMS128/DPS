@@ -64,7 +64,7 @@ class CourseDashboardControllerTest {
     }
 
     @Test
-    void indexRedirectsToAccessDeniedOnFailure() throws Exception {
+    void indexIsForbidden() throws Exception {
         Long subjectId = 1L;
         String email = "teacher@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_TEACHER.name());
@@ -73,11 +73,10 @@ class CourseDashboardControllerTest {
         MvcResult result = mockMvc.perform(get("/course-content")
                         .with(user(email).authorities(auth))
                         .param("subjectId", subjectId.toString()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/access-denied"))
+                .andExpect(status().isForbidden())
                 .andReturn();
 
-        assertThat(result.getResponse().getStatus()).isEqualTo(302);
+        assertThat(result.getResponse().getStatus()).isEqualTo(403);
     }
 
     @Test
@@ -139,7 +138,7 @@ class CourseDashboardControllerTest {
     }
 
     @Test
-    void updateGroupsRedirectsToAccessDeniedOnForbidden() throws Exception {
+    void updateGroupsIsForbidden() throws Exception {
         Long subjectId = 1L;
         String email = "teacher@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_TEACHER.name());
@@ -149,10 +148,9 @@ class CourseDashboardControllerTest {
                         .with(csrf())
                         .with(user(email).authorities(auth))
                         .param("subjectId", subjectId.toString()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/access-denied"))
+                .andExpect(status().isForbidden())
                 .andReturn();
 
-        assertThat(result.getResponse().getStatus()).isEqualTo(302);
+        assertThat(result.getResponse().getStatus()).isEqualTo(403);
     }
 }

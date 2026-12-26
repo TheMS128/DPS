@@ -54,7 +54,7 @@
           <i class="ei ei-pencil"></i>
         </a>
         <form th:action="@{/admin/deanery/delete}" method="post" class="d-inline"
-              onsubmit="return confirm('Удалить сотрудника деканата? Доступ к системе будет закрыт.');">
+              data-confirm="Удалить сотрудника деканата? Доступ к системе будет закрыт.">
           <input type="hidden" name="id" th:value="${staff.id}"/>
           <button type="submit" class="btn btn-sm btn-danger" title="Удалить">
             <i class="ei ei-trash"></i>

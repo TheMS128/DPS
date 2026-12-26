@@ -6,6 +6,7 @@ import com.project.services.coursecontent.CourseDashboardService;
 import com.project.services.coursecontent.CourseSectionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -33,7 +34,7 @@ public class CourseSectionController {
     @GetMapping("/sections")
     public String sections(@RequestParam Long subjectId, Model model, Authentication auth) {
         if (!hasAccess(subjectId, auth)) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
         Subject subject = dashboardService.getSubjectById(subjectId);
         model.addAttribute("subject", subject);
@@ -95,7 +96,7 @@ public class CourseSectionController {
      */
     private String change(Long subjectId, Long sectionId, RedirectAttributes ra, Authentication auth, Runnable action) {
         if (!hasAccess(subjectId, auth)) {
-            return "redirect:/access-denied";
+            throw new AccessDeniedException("Нет прав на этот раздел");
         }
         try {
             action.run();
