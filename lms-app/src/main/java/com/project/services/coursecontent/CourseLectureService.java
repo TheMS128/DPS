@@ -209,29 +209,19 @@ public class CourseLectureService {
      *
      * @param fileId    идентификатор вложения.
      * @param lectureId идентификатор лекции.
-     * @throws NoSuchElementException если лекция не найдена.
+     * @throws NoSuchElementException если лекция не найдена или файл прикреплён не к ней.
      */
     @Transactional
     public void deleteLectureAttachment(Long fileId, Long lectureId) {
         log.info("Initiating deletion of attachment ID: {} from lecture ID: {}", fileId, lectureId);
         Lecture lecture = lectureRepository.findById(lectureId).orElseThrow();
-        LectureAttachment attachmentToRemove = null;
+        LectureAttachment attachment = lecture.getAttachments().stream()
+                .filter(att -> att.getId().equals(fileId))
+                .findFirst().orElseThrow();
 
-        for (LectureAttachment att : lecture.getAttachments()) {
-            if (att.getId().equals(fileId)) {
-                attachmentToRemove = att;
-                break;
-            }
-        }
-
-        if (attachmentToRemove != null) {
-            fileStorage.delete(attachmentToRemove.getFilePath());
-            lecture.getAttachments().remove(attachmentToRemove);
-            lectureRepository.save(lecture);
-            log.info("Successfully deleted attachment ID: {} from lecture ID: {}", fileId, lectureId);
-        } else {
-            log.warn("Attachment ID: {} not found in lecture ID: {}", fileId, lectureId);
-        }
+        fileStorage.delete(attachment.getFilePath());
+        lecture.getAttachments().remove(attachment);
+        log.info("Successfully deleted attachment ID: {} from lecture ID: {}", fileId, lectureId);
     }
 
     /**

@@ -220,6 +220,30 @@ public class CourseLectureController {
     }
 
     /**
+     * Удаляет один файл лекции.
+     *
+     * @param fileId    идентификатор файла.
+     * @param lectureId идентификатор лекции, к которой он прикреплён.
+     * @param auth      объект аутентификации текущего пользователя.
+     * @return редирект на форму редактирования лекции.
+     */
+    @PostMapping("/lecture/delete-file")
+    public String deleteLectureFile(@RequestParam Long fileId, @RequestParam Long lectureId, Authentication auth) {
+        String email = auth.getName();
+        boolean isAdmin = auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+
+        log.info("User [{}] initiated deletion of file ID: {} from lecture ID: {}", email, fileId, lectureId);
+
+        if (!lectureService.hasAccessByLecture(lectureId, email, isAdmin)) {
+            log.warn("Access denied for user [{}] attempting to delete file of lecture ID: {}", email, lectureId);
+            throw new AccessDeniedException("Нет прав на этот раздел");
+        }
+
+        lectureService.deleteLectureAttachment(fileId, lectureId);
+        return "redirect:/course-content/lecture/edit?id=" + lectureId;
+    }
+
+    /**
      * Изменяет статус видимости отдельной лекции (Опубликована/Скрыта).
      *
      * @param id     уникальный идентификатор лекции.
