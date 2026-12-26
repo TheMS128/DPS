@@ -2,8 +2,9 @@
 # подключается строкой без версии прямо в build.gradle модуля; всё остальное — здесь.
 
 [versions]
-spring-boot = "4.1.1"
+spring-boot = "4.1.4"
 langchain4j = "1.20.1"
+jackson2 = "2.22.4"
 poi = "5.4.0"
 webjars-jquery = "3.7.1"
 webjars-bootstrap = "5.3.3"
@@ -15,6 +16,7 @@ awssdk = "2.55.6"
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
 
 langchain4j-bom = { module = "dev.langchain4j:langchain4j-bom", version.ref = "langchain4j" }
+jackson2-bom = { module = "com.fasterxml.jackson:jackson-bom", version.ref = "jackson2" }
 langchain4j-core = { module = "dev.langchain4j:langchain4j-core" }
 langchain4j-minilm = { module = "dev.langchain4j:langchain4j-embeddings-all-minilm-l6-v2" }
 
