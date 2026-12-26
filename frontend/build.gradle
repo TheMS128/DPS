@@ -1,0 +1,64 @@
+// Интерфейс на React. Сборку делает npm, Gradle упаковывает результат в jar, который lms-app отдаёт из /app.
+// Нужен установленный Node.js, версия указана в package.json.
+plugins {
+    id 'lms.java-conventions'
+}
+
+def windows = System.getProperty('os.name').toLowerCase().contains('windows')
+def schema = 'src/api/schema.d.ts'
+
+def npm = { Exec task, String... args ->
+    task.workingDir = projectDir
+    task.commandLine((windows ? ['cmd', '/c', 'npm'] : ['npm']) + args.toList())
+}
+
+def npmInstall = tasks.register('npmInstall', Exec) {
+    description = 'Ставит пакеты npm строго по package-lock.json.'
+    npm(it, 'ci', '--no-audit', '--no-fund')
+    inputs.files('package.json', 'package-lock.json')
+    // npm записывает этот файл в конце установки. Весь node_modules сверять долго.
+    outputs.file('node_modules/.package-lock.json')
+}
+
+def apiTypes = tasks.register('apiTypes', Exec) {
+    description = 'Создаёт типы TypeScript из openapi.json.'
+    dependsOn npmInstall
+    npm(it, 'run', 'api:types')
+    inputs.files('openapi.json', 'package-lock.json')
+    outputs.file(schema)
+}
+
+def sources = files('package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts', 'eslint.config.js', 'index.html',
+        fileTree('src'))
+
+def npmBuild = tasks.register('npmBuild', Exec) {
+    description = 'Собирает интерфейс в build/dist.'
+    dependsOn apiTypes
+    npm(it, 'run', 'build')
+    inputs.files(sources)
+    outputs.dir(layout.buildDirectory.dir('dist'))
+}
+
+// Проверки независимы и ничего не создают, поэтому каждая отмечает успех своим файлом: повторно без изменений не идёт.
+def checks = ['lint', 'typecheck', 'test'].collect { script ->
+    tasks.register("npm${script.capitalize()}", Exec) {
+        group = 'verification'
+        description = "npm run ${script}"
+        dependsOn apiTypes
+        npm(it, 'run', script)
+        def marker = layout.buildDirectory.file("checks/${script}")
+        inputs.files(sources)
+        outputs.file(marker)
+        doLast { marker.get().asFile.text = 'ok' }
+    }
+}
+
+tasks.named('check') {
+    dependsOn checks
+}
+
+tasks.named('processResources') {
+    from(npmBuild) {
+        into 'static/app'
+    }
+}

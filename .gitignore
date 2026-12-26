@@ -50,3 +50,7 @@ Thumbs.db
 
 # Работы для оценки ИИ-проверки (личные, не публикуются)
 experiments/dataset/
+
+# Интерфейс на React: пакеты npm и типы, созданные из openapi.json
+node_modules/
+/frontend/src/api/schema.d.ts

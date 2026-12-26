@@ -1,0 +1,125 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "OpenAPI definition",
+    "version" : "v0"
+  },
+  "paths" : {
+    "/api/session" : {
+      "get" : {
+        "operationId" : "getSession",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "session-api-controller" ]
+      }
+    },
+    "/api/subjects" : {
+      "get" : {
+        "operationId" : "getSubjects",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SubjectCardDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "subject-api-controller" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "CsrfDto" : {
+        "type" : "object",
+        "properties" : {
+          "headerName" : {
+            "type" : "string"
+          },
+          "parameterName" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "headerName", "parameterName", "token" ]
+      },
+      "SessionDto" : {
+        "type" : "object",
+        "properties" : {
+          "csrf" : {
+            "$ref" : "#/components/schemas/CsrfDto"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "ROLE_STUDENT", "ROLE_TEACHER", "ROLE_DEANERY", "ROLE_ADMIN" ]
+          }
+        },
+        "required" : [ "csrf", "email", "fullName", "role" ]
+      },
+      "SubjectCardDto" : {
+        "type" : "object",
+        "properties" : {
+          "assessmentType" : {
+            "type" : "string",
+            "enum" : [ "CREDIT", "DIFF_CREDIT", "EXAM" ]
+          },
+          "description" : {
+            "type" : [ "null", "string" ]
+          },
+          "groupCount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lectureCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "published" : {
+            "type" : "boolean"
+          },
+          "subjectType" : {
+            "type" : "string",
+            "enum" : [ "STANDARD", "COURSE_PROJECT", "PRACTICE", "DIPLOMA" ]
+          },
+          "testCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "assessmentType", "description", "groupCount", "id", "lectureCount", "published", "subjectType", "testCount", "title" ]
+      }
+    }
+  }
+}

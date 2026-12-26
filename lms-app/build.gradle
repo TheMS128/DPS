@@ -9,6 +9,8 @@ dependencies {
     implementation project(':grading-contract')
     runtimeOnly project(':grading')
     implementation project(':file-storage')
+    // Собранный интерфейс на React: приложение отдаёт его само, из /app.
+    runtimeOnly project(':frontend')
 
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
@@ -28,6 +30,8 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.security:spring-security-test'
+    // Описание API нужно только тесту, который сверяет его с frontend/openapi.json; в приложение не попадает.
+    testImplementation libs.springdoc
 }
 
 // Относительный upload.path=uploads должен указывать в корень репозитория, как до разбиения на модули.
@@ -43,6 +47,9 @@ tasks.named('bootRun') {
 tasks.withType(Test).configureEach {
     workingDir = rootDir
     jvmArgs '--enable-native-access=ALL-UNNAMED'
+    // -PupdateOpenApi перезаписывает frontend/openapi.json вместо сверки.
+    systemProperty 'openapi.update', providers.gradleProperty('updateOpenApi').isPresent()
+    inputs.file(rootProject.file('frontend/openapi.json')).withPropertyName('openApi').optional()
 }
 
 // ONNX Runtime (модуль grading) загружает нативную библиотеку; то же разрешение для java -jar.

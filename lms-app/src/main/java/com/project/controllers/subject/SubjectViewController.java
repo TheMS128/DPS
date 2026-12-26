@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /**
- * Веб-контроллер для отображения списков и содержимого учебных предметов.
+ * Веб-контроллер для отображения содержимого учебных предметов.
  * <p>
  * Обеспечивает навигацию пользователя по доступным курсам, просмотр
  * лекций, лабораторных работ и текущей успеваемости.
@@ -36,29 +36,6 @@ public class SubjectViewController {
 
     private final SubjectViewService subjectViewService;
     private final LabService labService;
-
-    /**
-     * Отображает главную страницу со списком доступных пользователю предметов.
-     * <p>
-     * Извлекает роли текущего пользователя и запрашивает у сервиса список
-     * курсов, к которым разрешен доступ (для студентов, преподавателей или администраторов).
-     *
-     * @param model объект для передачи данных в представление.
-     * @param auth  объект аутентификации текущего пользователя.
-     * @return имя представления списка предметов "subject/index".
-     */
-    @GetMapping
-    public String index(Model model, Authentication auth) {
-        log.info("User [{}] requested subjects index page", auth.getName());
-
-        boolean isAdmin = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        boolean isTeacher = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_TEACHER"));
-
-        model.addAttribute("subjects", subjectViewService.getSubjectsForUser(auth.getName(), isAdmin, isTeacher));
-
-        log.info("Successfully loaded subjects list for user [{}]", auth.getName());
-        return "subject/index";
-    }
 
     /**
      * Отображает детальную информацию по конкретному предмету.

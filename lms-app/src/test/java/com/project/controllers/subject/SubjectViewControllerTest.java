@@ -20,7 +20,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.Collections;
-import java.util.List;
 
 import static com.project.models.enums.Role.ROLE_STUDENT;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,30 +43,6 @@ class SubjectViewControllerTest {
 
     @MockitoBean
     private LabService labService;
-
-    @Test
-    void indexReturnsViewWithSubjectsForStudent() throws Exception {
-        String email = "student@test.com";
-        var auth = new SimpleGrantedAuthority(ROLE_STUDENT.name());
-        when(subjectViewService.getSubjectsForUser(eq(email), anyBoolean(), anyBoolean())).thenReturn(List.of(new Subject()));
-
-        MvcResult result = mockMvc.perform(get("/subjects")
-                        .with(user(email).authorities(auth)))
-                .andExpect(status().isOk())
-                .andExpect(view().name("subject/index"))
-                .andReturn();
-
-        assertThat(result.getModelAndView().getModel().get("subjects")).isNotNull();
-    }
-
-    @Test
-    void indexRedirectsToLoginForAnonymous() throws Exception {
-        MvcResult result = mockMvc.perform(get("/subjects"))
-                .andExpect(status().is3xxRedirection())
-                .andReturn();
-
-        assertThat(result.getResponse().getRedirectedUrl()).contains("/login");
-    }
 
     @Test
     void detailsReturnsViewForAuthorizedStudent() throws Exception {

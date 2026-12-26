@@ -10,6 +10,8 @@ webjars-jquery = "3.7.1"
 webjars-bootstrap = "5.3.3"
 webjars-bootstrap-icons = "1.11.3"
 checkstyle = "14.5.0"
+# Не новее той версии, что собрана на нашем Spring Boot: 3.2+ незаметно поднимает в тестах Boot до 4.2.
+springdoc = "3.1.1"
 awssdk = "2.55.6"
 
 [libraries]
@@ -24,6 +26,7 @@ awssdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
 awssdk-s3 = { module = "software.amazon.awssdk:s3" }
 
 poi-ooxml = { module = "org.apache.poi:poi-ooxml", version.ref = "poi" }
+springdoc = { module = "org.springdoc:springdoc-openapi-starter-webmvc-api", version.ref = "springdoc" }
 webjars-jquery = { module = "org.webjars:jquery", version.ref = "webjars-jquery" }
 webjars-bootstrap = { module = "org.webjars:bootstrap", version.ref = "webjars-bootstrap" }
 webjars-bootstrap-icons = { module = "org.webjars.npm:bootstrap-icons", version.ref = "webjars-bootstrap-icons" }
