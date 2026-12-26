@@ -62,6 +62,11 @@ public class LabSubmissionDto {
     private String teacherComment;
 
     /**
+     * Файлы заменены уже после оценки.
+     */
+    private boolean changedAfterGrading;
+
+    /**
      * Список файлов, отправленных студентом.
      */
     private List<LabAttachmentDto> files = new ArrayList<>();

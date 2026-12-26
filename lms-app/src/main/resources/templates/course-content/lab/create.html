@@ -72,6 +72,16 @@
                         <i class="ei ei-info-circle"></i> Если выключить, лаба будет считаться <b>дополнительной</b>
                         (бонусные баллы).
                     </div>
+                    <div class="form-check form-switch fs-5 mt-3">
+                        <input class="form-check-input cursor-pointer" type="checkbox" th:field="*{allowChangesAfterGrading}"
+                               id="allowChangesSwitch" role="switch">
+                        <label class="form-check-label fw-bold cursor-pointer" for="allowChangesSwitch">Разрешить замену
+                            файлов после оценки</label>
+                    </div>
+                    <div class="form-text mt-1 text-muted">
+                        <i class="ei ei-info-circle"></i> Прежняя оценка сохранится, а сдача получит пометку
+                        «Изменена после оценки».
+                    </div>
                 </div>
 
                 <div class="row">

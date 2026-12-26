@@ -112,6 +112,7 @@ public class LabService {
                 .deadline(dto.getDeadline())
                 .maxScore(dto.getMaxScore() != null ? dto.getMaxScore() : 100)
                 .isMandatory(dto.getIsMandatory() != null ? dto.getIsMandatory() : true)
+                .allowChangesAfterGrading(dto.isAllowChangesAfterGrading())
                 .subject(subject)
                 .build();
 
@@ -134,12 +135,13 @@ public class LabService {
      * @throws IOException            при ошибках чтения загруженных файлов.
      * @throws NoSuchElementException если студент или лабораторная работа не найдены в БД.
      * @throws SecurityException      если работа студенту недоступна.
+     * @throws IllegalStateException  если работа оценена и преподаватель не разрешил менять файлы.
      */
     @Transactional
     public void submitLab(Long labId, List<MultipartFile> files, String email) throws IOException {
         log.info("Student [{}] is submitting files for lab work ID: {}", email, labId);
 
-        User student = userRepository.findByEmail(email).orElseThrow();
+        User student = userRepository.findByEmailForUpdate(email).orElseThrow();
         LabWork labWork = labWorkRepository.findById(labId).orElseThrow();
         if (!visibilityService.canViewItem(student, labWork.getSubject(), CourseItemType.LAB, labId, labWork.getStatus())) {
             log.warn("Access denied: User [{}] attempted to submit lab ID: {}", email, labId);
@@ -155,8 +157,15 @@ public class LabService {
             log.warn("Soft deadline exceeded! Student [{}] submitted lab ID: {} late.", email, labId);
         }
 
-        LabSubmission submission = labSubmissionRepository.findByLabWorkIdAndStudentId(labId, student.getId())
-                .orElse(new LabSubmission());
+        LabSubmission submission = labSubmissionRepository.findForUpdate(labId, student.getId())
+                .orElseGet(LabSubmission::new);
+        if (submission.getScore() != null) {
+            if (!labWork.isAllowChangesAfterGrading()) {
+                log.warn("User [{}] attempted to replace files of graded lab ID: {}", email, labId);
+                throw new IllegalStateException("Работа уже оценена, заменить файлы нельзя.");
+            }
+            submission.setChangedAfterGrading(true);
+        }
 
         submission.setLabWork(labWork);
         submission.setStudent(student);
@@ -212,6 +221,7 @@ public class LabService {
 
         submission.setScore(dto.getScore());
         submission.setTeacherComment(dto.getTeacherComment());
+        submission.setChangedAfterGrading(false);
 
         labSubmissionRepository.save(submission);
         log.info("Successfully graded submission ID: {} with score: {}", dto.getSubmissionId(), dto.getScore());
@@ -241,6 +251,7 @@ public class LabService {
             dto.setIsLate(sub.getIsLate());
             dto.setScore(sub.getScore());
             dto.setTeacherComment(sub.getTeacherComment());
+            dto.setChangedAfterGrading(sub.isChangedAfterGrading());
 
             dto.setFiles(sub.getFiles().stream().map(f -> {
                 LabAttachmentDto fileDto = new LabAttachmentDto();
@@ -277,6 +288,7 @@ public class LabService {
         dto.setDeadline(lab.getDeadline());
         dto.setMaxScore(lab.getMaxScore());
         dto.setIsMandatory(lab.getIsMandatory());
+        dto.setAllowChangesAfterGrading(lab.isAllowChangesAfterGrading());
 
         dto.setExistingAttachments(lab.getAttachments().stream().map(att -> {
             LabAttachmentDto attDto = new LabAttachmentDto();
@@ -310,6 +322,7 @@ public class LabService {
         lab.setDeadline(dto.getDeadline());
         lab.setMaxScore(dto.getMaxScore());
         lab.setIsMandatory(dto.getIsMandatory() != null ? dto.getIsMandatory() : true);
+        lab.setAllowChangesAfterGrading(dto.isAllowChangesAfterGrading());
 
         handleAttachments(lab, dto.getNewAttachments());
 

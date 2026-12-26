@@ -64,6 +64,26 @@ public class SubjectTestController {
     }
 
     /**
+     * Начинает попытку. Отдельный POST нужен, чтобы попытка не тратилась от простого перехода по ссылке.
+     *
+     * @param testId идентификатор теста.
+     * @param auth   объект аутентификации текущего пользователя.
+     * @return редирект на страницу прохождения или обратно на стартовую, если начать нельзя.
+     */
+    @PostMapping("/start-test")
+    public String startAttempt(@RequestParam Long testId, Authentication auth) {
+        log.info("User [{}] is starting test ID: {}", auth.getName(), testId);
+        try {
+            subjectTestService.startAttempt(testId, auth.getName());
+            return "redirect:/subjects/take-test?testId=" + testId;
+        } catch (IllegalStateException ex) {
+            return "redirect:/subjects/start-test?testId=" + testId;
+        } catch (SecurityException ex) {
+            return "redirect:/access-denied";
+        }
+    }
+
+    /**
      * Инициализирует или возобновляет попытку прохождения теста.
      * <p>
      * Запускает таймер и формирует список вопросов, скрывая
@@ -72,7 +92,7 @@ public class SubjectTestController {
      * @param testId уникальный идентификатор теста.
      * @param model  объект для передачи данных в представление.
      * @param auth   объект аутентификации текущего пользователя.
-     * @return имя представления прохождения теста "subject/take-test" или редирект при исчерпании попыток.
+     * @return имя представления прохождения теста "subject/take-test" или редирект на стартовую страницу, если попытка не начата.
      */
     @GetMapping("/take-test")
     public String takeTest(@RequestParam Long testId, Model model, Authentication auth) {
@@ -84,11 +104,9 @@ public class SubjectTestController {
 
             log.info("Successfully initiated test session for user [{}] on test ID: {}", auth.getName(), testId);
             return "subject/take-test";
+        } catch (IllegalStateException ex) {
+            return "redirect:/subjects/start-test?testId=" + testId;
         } catch (SecurityException ex) {
-            if ("Попытки исчерпаны".equals(ex.getMessage())) {
-                log.warn("User [{}] attempt limit reached for test ID: {}", auth.getName(), testId);
-                return "redirect:/subjects/start-test?testId=" + testId;
-            }
             log.warn("Access violation for user [{}] on test ID: {}. Reason: {}", auth.getName(), testId, ex.getMessage());
             return "redirect:/access-denied";
         }

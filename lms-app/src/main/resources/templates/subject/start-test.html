@@ -74,10 +74,12 @@
                         </a>
                     </div>
                     <div th:unless="${hasActiveAttempt}">
-                        <a th:href="@{/subjects/take-test(testId=${test.id})}"
-                           class="btn btn-success btn-lg px-5 rounded-pill shadow-sm">
-                            <i class="ei ei-play-fill me-2"></i> Начать тестирование
-                        </a>
+                        <form th:action="@{/subjects/start-test}" method="post">
+                            <input type="hidden" name="testId" th:value="${test.id}"/>
+                            <button type="submit" class="btn btn-success btn-lg px-5 rounded-pill shadow-sm">
+                                <i class="ei ei-play-fill me-2"></i> Начать тестирование
+                            </button>
+                        </form>
                     </div>
                 </div>
 

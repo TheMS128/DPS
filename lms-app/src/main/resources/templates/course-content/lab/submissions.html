@@ -47,6 +47,7 @@
                 <span th:text="${#temporals.format(sub.submissionTime, 'dd.MM.yyyy HH:mm')}"></span><br>
                 <span th:if="${sub.isLate}" class="badge bg-warning text-dark border mt-1">Опоздание</span>
                 <span th:if="${!sub.isLate}" class="badge bg-success text-white border mt-1">В срок</span>
+                <span th:if="${sub.changedAfterGrading}" class="badge bg-danger border mt-1">Изменена после оценки</span>
             </td>
 
             <td class="text-start">

@@ -48,6 +48,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -107,6 +108,7 @@ class CourseAccessTest {
             for (String file : course.files()) {
                 perform(file, STRANGER).andExpect(status().isNotFound());
             }
+            startTest(course, STRANGER).andExpect(redirectedUrl("/access-denied"));
             submitLab(course, STRANGER).andExpect(redirectedUrl("/access-denied"));
         }
 
@@ -119,6 +121,7 @@ class CourseAccessTest {
     @ValueSource(strings = {OWNER, ADMIN})
     void ownerAndAdminSeeEverything(String email) throws Exception {
         for (Course course : List.of(published, hidden)) {
+            startTest(course, email).andExpect(redirectedUrl("/subjects/take-test?testId=" + course.test().getId()));
             perform("/subjects", email).andExpect(content().string(containsString(course.subject().getTitle())));
             for (String page : course.pages()) {
                 perform(page, email).andExpect(status().isOk());
@@ -157,6 +160,13 @@ class CourseAccessTest {
 
     private ResultActions perform(String url, String email) throws Exception {
         ResultActions result = mockMvc.perform(get(url).with(as(email)));
+        sync();
+        return result;
+    }
+
+    private ResultActions startTest(Course course, String email) throws Exception {
+        ResultActions result = mockMvc.perform(post("/subjects/start-test")
+                .param("testId", course.test().getId().toString()).with(csrf()).with(as(email)));
         sync();
         return result;
     }

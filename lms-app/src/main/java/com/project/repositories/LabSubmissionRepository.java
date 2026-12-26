@@ -1,8 +1,12 @@
 package com.project.repositories;
 
 import com.project.models.LabSubmission;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -30,6 +34,17 @@ public interface LabSubmissionRepository extends JpaRepository<LabSubmission, Lo
      * @return объект решения, если он существует.
      */
     Optional<LabSubmission> findByLabWorkIdAndStudentId(Long labWorkId, String studentId);
+
+    /**
+     * Находит решение студента и блокирует его до конца транзакции, чтобы оценка не появилась во время замены файлов.
+     *
+     * @param labWorkId идентификатор лабораторной работы.
+     * @param studentId идентификатор студента.
+     * @return объект решения, если он существует.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from LabSubmission s where s.labWork.id = :labWorkId and s.student.id = :studentId")
+    Optional<LabSubmission> findForUpdate(@Param("labWorkId") Long labWorkId, @Param("studentId") String studentId);
 
     /**
      * Извлекает все решения, загруженные студентами для указанной лабораторной работы.
