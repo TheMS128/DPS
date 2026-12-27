@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Course } from '../api/client'
 import { formatDate, formatDateTime, formatScore } from '../format'
 import { AppLink } from '../layout/AppLink'
-import { labPath } from '../pages'
+import { labPath, testPath } from '../pages'
 
 type Section = Course['sections'][number]
 type Item = Section['items'][number]
@@ -50,7 +50,7 @@ function CourseItem({ item }: { item: Item }) {
     return (
       <>
         <ItemTitle item={item} icon="ei-check2-circle text-danger">
-          <AppLink className="fw-bold" href={`/subjects/start-test?testId=${test.id}`}>
+          <AppLink className="fw-bold" href={testPath(test.id)}>
             {item.title}
           </AppLink>
         </ItemTitle>

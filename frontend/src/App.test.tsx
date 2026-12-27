@@ -1,11 +1,8 @@
-import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
-import type { Course, Lab, Session, SubjectCard } from './api/client'
-import { createQueryClient } from './api/queryClient'
-import { App } from './App'
+import type { Course, Lab, SubjectCard } from './api/client'
+import { open, session } from './test/open'
 
 const subject: SubjectCard = {
   id: 7,
@@ -95,37 +92,6 @@ const lab: Lab = {
       files: [{ id: 61, name: 'first.docx' }],
     },
   ],
-}
-
-function session(role: Session['role']): Session {
-  return {
-    email: 'user@test.com',
-    fullName: 'Пользователь',
-    role,
-    csrf: { headerName: 'X-CSRF-TOKEN', parameterName: '_csrf', token: 'secret' },
-  }
-}
-
-/** Открывает страницу. Ответ задаётся данными, числом — кодом ошибки — или готовым Response. */
-function open(responses: Record<string, unknown>, page = '/subjects') {
-  const openLogin = vi.fn()
-  const sent: Request[] = []
-  vi.stubGlobal('fetch', async (request: Request) => {
-    sent.push(request)
-    const response = responses[new URL(request.url).pathname]
-    if (response instanceof Response) {
-      return response
-    }
-    return typeof response === 'number' ? new Response(null, { status: response }) : Response.json(response)
-  })
-  render(
-    <QueryClientProvider client={createQueryClient(openLogin)}>
-      <MemoryRouter initialEntries={[page]}>
-        <App />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
-  return { openLogin, sent }
 }
 
 test('студент открывает курс и не видит управления', async () => {
