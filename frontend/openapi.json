@@ -43,10 +43,74 @@
         },
         "tags" : [ "subject-api-controller" ]
       }
+    },
+    "/api/subjects/{id}" : {
+      "get" : {
+        "operationId" : "getCourse",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CourseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "subject-api-controller" ]
+      }
     }
   },
   "components" : {
     "schemas" : {
+      "CourseDto" : {
+        "type" : "object",
+        "properties" : {
+          "assessmentType" : {
+            "type" : "string",
+            "enum" : [ "CREDIT", "DIFF_CREDIT", "EXAM" ]
+          },
+          "description" : {
+            "type" : [ "null", "string" ]
+          },
+          "grade" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/StudentGradeDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SectionDto"
+            }
+          },
+          "subjectType" : {
+            "type" : "string",
+            "enum" : [ "STANDARD", "COURSE_PROJECT", "PRACTICE", "DIPLOMA" ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "assessmentType", "description", "grade", "id", "sections", "subjectType", "title" ]
+      },
       "CsrfDto" : {
         "type" : "object",
         "properties" : {
@@ -61,6 +125,127 @@
           }
         },
         "required" : [ "headerName", "parameterName", "token" ]
+      },
+      "FileDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "ItemDto" : {
+        "type" : "object",
+        "properties" : {
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lab" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LabDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "lecture" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LectureDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "test" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/TestDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "hidden", "id", "lab", "lecture", "test", "title" ]
+      },
+      "LabDto" : {
+        "type" : "object",
+        "properties" : {
+          "deadline" : {
+            "type" : [ "null", "string" ],
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "mandatory" : {
+            "type" : "boolean"
+          },
+          "maxScore" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "score" : {
+            "type" : [ "null", "number" ],
+            "format" : "float"
+          },
+          "state" : {
+            "type" : [ "null", "string" ],
+            "enum" : [ "NOT_SUBMITTED", "ON_REVIEW", "GRADED" ]
+          }
+        },
+        "required" : [ "deadline", "id", "mandatory", "maxScore", "score", "state" ]
+      },
+      "LectureDto" : {
+        "type" : "object",
+        "properties" : {
+          "dateAdded" : {
+            "type" : [ "null", "string" ],
+            "format" : "date-time"
+          },
+          "files" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FileDto"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "dateAdded", "files", "id" ]
+      },
+      "SectionDto" : {
+        "type" : "object",
+        "properties" : {
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ItemDto"
+            }
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "hidden", "id", "items", "title" ]
       },
       "SessionDto" : {
         "type" : "object",
@@ -80,6 +265,25 @@
           }
         },
         "required" : [ "csrf", "email", "fullName", "role" ]
+      },
+      "StudentGradeDto" : {
+        "type" : "object",
+        "properties" : {
+          "finalGrade" : {
+            "type" : [ "null", "string" ]
+          },
+          "missingWorks" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "score" : {
+            "type" : "number",
+            "format" : "float"
+          }
+        },
+        "required" : [ "finalGrade", "missingWorks", "score" ]
       },
       "SubjectCardDto" : {
         "type" : "object",
@@ -119,6 +323,31 @@
           }
         },
         "required" : [ "assessmentType", "description", "groupCount", "id", "lectureCount", "published", "subjectType", "testCount", "title" ]
+      },
+      "TestDto" : {
+        "type" : "object",
+        "properties" : {
+          "deadline" : {
+            "type" : [ "null", "string" ],
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "mandatory" : {
+            "type" : "boolean"
+          },
+          "maxAttempts" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "timeLimitMinutes" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "deadline", "id", "mandatory", "maxAttempts", "timeLimitMinutes" ]
       }
     }
   }

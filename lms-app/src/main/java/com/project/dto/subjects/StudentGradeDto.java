@@ -1,5 +1,7 @@
 package com.project.dto.subjects;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
 
 /**
@@ -9,5 +11,5 @@ import java.util.List;
  * @param missingWorks обязательные лабораторные без оценки и непройденные тесты; после утверждения список пуст
  * @param finalGrade  итоговая оценка или null, пока преподаватель её не утвердил
  */
-public record StudentGradeDto(float score, List<String> missingWorks, String finalGrade) {
+public record StudentGradeDto(float score, List<String> missingWorks, @Nullable String finalGrade) {
 }

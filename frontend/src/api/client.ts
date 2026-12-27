@@ -3,6 +3,7 @@ import createClient from 'openapi-fetch'
 import type { components, paths } from './schema'
 
 export type Session = components['schemas']['SessionDto']
+export type Course = components['schemas']['CourseDto']
 export type SubjectCard = components['schemas']['SubjectCardDto']
 
 const client = createClient<paths>({
@@ -34,4 +35,11 @@ export function useSession() {
 
 export function useSubjects() {
   return useQuery({ queryKey: ['subjects'], queryFn: () => data(client.GET('/api/subjects')) })
+}
+
+export function useCourse(id: number) {
+  return useQuery({
+    queryKey: ['course', id],
+    queryFn: () => data(client.GET('/api/subjects/{id}', { params: { path: { id } } })),
+  })
 }

@@ -1,17 +1,7 @@
 import type { SubjectCard } from '../api/client'
-
-const SUBJECT_TYPES: Record<SubjectCard['subjectType'], string> = {
-  STANDARD: 'Стандартная',
-  COURSE_PROJECT: 'Курсовой проект',
-  PRACTICE: 'Практика',
-  DIPLOMA: 'ВКР/Диплом',
-}
-
-const ASSESSMENT_TYPES: Record<SubjectCard['assessmentType'], string> = {
-  CREDIT: 'Зачет',
-  DIFF_CREDIT: 'Диф. зачет',
-  EXAM: 'Экзамен',
-}
+import { ASSESSMENT_TYPES, SUBJECT_TYPES } from '../labels'
+import { AppLink } from '../layout/AppLink'
+import { coursePath } from '../pages'
 
 /** @param manages пользователь ведёт предмет, а не учится на нём */
 export function SubjectCardView({ subject, manages }: { subject: SubjectCard; manages: boolean }) {
@@ -45,9 +35,9 @@ export function SubjectCardView({ subject, manages }: { subject: SubjectCard; ma
             <i className="ei ei-gear-fill" /> Управление
           </a>
         ) : (
-          <a href={`/subjects/details/${subject.id}`} className="btn btn-outline-primary">
+          <AppLink href={coursePath(subject.id)} className="btn btn-outline-primary">
             Открыть курс
-          </a>
+          </AppLink>
         )}
       </div>
     </div>

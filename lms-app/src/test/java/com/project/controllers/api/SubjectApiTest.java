@@ -141,6 +141,8 @@ class SubjectApiTest {
     @Test
     void pageOpensReactAndRequiresLogin() throws Exception {
         getAs("/subjects", STUDENT, Role.ROLE_STUDENT).andExpect(forwardedUrl("/app/index.html"));
+        getAs("/subjects/details/1", STUDENT, Role.ROLE_STUDENT).andExpect(forwardedUrl("/app/index.html"));
+        getAs("/subjects/details/abc", STUDENT, Role.ROLE_STUDENT).andExpect(status().isNotFound());
         mockMvc.perform(get("/subjects")).andExpect(redirectedUrl("/login"));
         mockMvc.perform(get("/app/index.html")).andExpect(status().isOk());
     }

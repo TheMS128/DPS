@@ -39,3 +39,25 @@ body {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+.dropdown-submenu {
+  position: relative;
+}
+
+.dropdown-submenu > .dropdown-menu {
+  top: 0;
+  left: 100%;
+}
+
+.dropdown-submenu:hover > .dropdown-menu,
+.dropdown-submenu:focus-within > .dropdown-menu {
+  display: block;
+}
+
+/* На узком экране справа от меню места нет, вложенное раскрывается под своим пунктом. */
+@media (width < 992px) {
+  .dropdown-submenu > .dropdown-menu {
+    position: static;
+    margin-left: 1rem;
+  }
+}

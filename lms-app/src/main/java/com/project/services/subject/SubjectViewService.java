@@ -3,7 +3,6 @@ package com.project.services.subject;
 import com.project.dto.api.SubjectCardDto;
 import com.project.dto.subjects.CourseItemDto;
 import com.project.dto.subjects.FileDownloadDto;
-import com.project.dto.subjects.SubjectDetailsDto;
 import com.project.models.LabAttachment;
 import com.project.models.LabWork;
 import com.project.models.Lecture;
@@ -92,31 +91,6 @@ public class SubjectViewService {
         return new SubjectCardDto(subject.getId(), subject.getTitle(), subject.getDescription(),
                 subject.getStatus() == ContentStatus.PUBLISHED, subject.getSubjectType(), subject.getAssessmentType(),
                 lectureCount, testCount, groupCount);
-    }
-
-    /**
-     * Формирует объект с деталями предмета и отфильтрованным контентом.
-     * <p>
-     *
-     * @param subjectId идентификатор предмета.
-     * @param email     email текущего пользователя.
-     * @param isStaff   флаг прав персонала (админ или учитель), позволяющий видеть скрытый контент.
-     * @return DTO с деталями предмета (SubjectDetailsDto).
-     * @throws SecurityException если доступ к предмету запрещен для студента.
-     */
-    @Transactional(readOnly = true)
-    public SubjectDetailsDto getSubjectDetails(Long subjectId, String email, boolean isStaff) {
-        log.info("User [{}] requested subject details for subject ID: {}. isStaff: {}", email, subjectId, isStaff);
-
-        Subject subject = subjectRepository.findById(subjectId).orElseThrow();
-        User user = userRepository.findByEmail(email).orElseThrow();
-
-        if (!visibilityService.canViewSubject(user, subject)) {
-            log.warn("Access denied: User [{}] does not have permission to view subject ID: {}", email, subjectId);
-            throw new SecurityException("Доступ к предмету запрещен");
-        }
-
-        return new SubjectDetailsDto(subject, sectionService.getSections(subject, !isStaff), !isStaff);
     }
 
     /**

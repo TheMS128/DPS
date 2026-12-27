@@ -1,10 +1,6 @@
 package com.project.controllers.subject;
 
 import com.project.dto.subjects.FileDownloadDto;
-import com.project.dto.subjects.StudentGradeDto;
-import com.project.dto.subjects.SubjectDetailsDto;
-import com.project.models.Subject;
-import com.project.services.gradebook.GradebookService;
 import com.project.services.lab.LabService;
 import com.project.services.subject.SubjectViewService;
 import org.junit.jupiter.api.Test;
@@ -19,9 +15,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-
-import java.util.Collections;
-import java.util.List;
 
 import static com.project.models.enums.Role.ROLE_STUDENT;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,52 +38,6 @@ class SubjectViewControllerTest {
 
     @MockitoBean
     private LabService labService;
-
-    @MockitoBean
-    private GradebookService gradebookService;
-
-    @Test
-    void detailsReturnsViewForAuthorizedStudent() throws Exception {
-        Long subjectId = 1L;
-        String email = "student@test.com";
-        var auth = new SimpleGrantedAuthority(ROLE_STUDENT.name());
-        SubjectDetailsDto mockDto = new SubjectDetailsDto(
-                new Subject(), Collections.emptyList(), true
-        );
-
-        when(subjectViewService.getSubjectDetails(eq(subjectId), eq(email), anyBoolean())).thenReturn(mockDto);
-        when(labService.getStudentSubmissionsMap(eq(subjectId), eq(email))).thenReturn(Collections.emptyMap());
-
-        StudentGradeDto mockGrade = new StudentGradeDto(0, List.of(), "2 (Неудовл.)");
-
-        when(gradebookService.getStudentGrade(eq(subjectId), eq(email))).thenReturn(mockGrade);
-
-        MvcResult result = mockMvc.perform(get("/subjects/details/{id}", subjectId)
-                        .with(user(email).authorities(auth)))
-                .andExpect(status().isOk())
-                .andExpect(view().name("subject/details"))
-                .andReturn();
-
-        assertThat(result.getModelAndView().getModel().get("subject")).isNotNull();
-        assertThat(result.getModelAndView().getModel().get("gradeInfo")).isNotNull();
-    }
-
-    @Test
-    void detailsIsForbidden() throws Exception {
-        Long subjectId = 1L;
-        String email = "unauthorized@test.com";
-        var auth = new SimpleGrantedAuthority(ROLE_STUDENT.name());
-
-        when(subjectViewService.getSubjectDetails(anyLong(), anyString(), anyBoolean()))
-                .thenThrow(new SecurityException("No access"));
-
-        MvcResult result = mockMvc.perform(get("/subjects/details/{id}", subjectId)
-                        .with(user(email).authorities(auth)))
-                .andExpect(status().isForbidden())
-                .andReturn();
-
-        assertThat(result.getResponse().getStatus()).isEqualTo(403);
-    }
 
     @Test
     void downloadLectureReturnsResourceOnSuccess() throws Exception {
