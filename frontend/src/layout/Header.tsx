@@ -1,15 +1,14 @@
 import { useState } from 'react'
 import { Container, Modal, Nav, Navbar, NavDropdown } from 'react-bootstrap'
-import { useMatch } from 'react-router'
-import type { Session } from '../api/client'
+import { useMatch, useSearchParams } from 'react-router'
+import { useLab, type Session } from '../api/client'
 import { PAGES } from '../pages'
-import { buildMenu } from './menu'
+import { buildMenu, type OpenItem } from './menu'
 import { MenuEntry, PostItem } from './MenuEntry'
 
 export function Header({ session }: { session: Session }) {
   const [aboutOpen, setAboutOpen] = useState(false)
-  const course = useMatch(PAGES.course)
-  const courseId = course ? Number(course.params.id) : undefined
+  const open = useOpenItem()
 
   return (
     <header>
@@ -24,7 +23,7 @@ export function Header({ session }: { session: Session }) {
           <Navbar.Collapse id="main-menu">
             <Nav className="flex-grow-1 ms-lg-3">
               <Nav.Link href="/">Главная</Nav.Link>
-              {buildMenu(session.role, courseId).map((group) => (
+              {buildMenu(session.role, open).map((group) => (
                 <NavDropdown key={group.title} title={group.title}>
                   {group.items.map((item, index) => (
                     <MenuEntry key={index} item={item} csrf={session.csrf} />
@@ -58,4 +57,17 @@ export function Header({ session }: { session: Session }) {
       </Modal>
     </header>
   )
+}
+
+/** У лабораторной курс известен только из ответа сервера. Запрос тот же, что у самой страницы, второй раз он не уходит. */
+function useOpenItem(): OpenItem {
+  const course = useMatch(PAGES.course)
+  const onLab = useMatch(PAGES.lab) !== null
+  const [params] = useSearchParams()
+  const lab = useLab(onLab ? Number(params.get('id')) : undefined)
+
+  if (course) {
+    return { courseId: Number(course.params.id) }
+  }
+  return onLab && lab.data ? { courseId: lab.data.subjectId, labId: lab.data.id } : {}
 }

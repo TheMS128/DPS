@@ -199,8 +199,7 @@ class AccountSessionTest {
         LabSubmission submission = new LabSubmission();
         submission.setLabWork(lab);
         submission.setStudent(student);
-        submission.setSubmissionTime(LocalDateTime.now());
-        submission.setIsLate(false);
+        submission.addVersion(LocalDateTime.now(), false);
         persist(submission);
         MockHttpSession session = login(student.getEmail(), PASSWORD);
 

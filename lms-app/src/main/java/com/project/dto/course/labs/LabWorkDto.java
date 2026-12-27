@@ -75,7 +75,7 @@ public class LabWorkDto {
     private Boolean isMandatory = true;
 
     /**
-     * Можно ли студенту заменить файлы решения после оценки.
+     * Можно ли студенту отправить новую версию решения после оценки.
      */
     private boolean allowChangesAfterGrading;
 }

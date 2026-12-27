@@ -4,6 +4,7 @@ import com.project.models.Group;
 import com.project.models.LabAttachment;
 import com.project.models.LabSubmission;
 import com.project.models.LabSubmissionFile;
+import com.project.models.LabSubmissionVersion;
 import com.project.models.LabWork;
 import com.project.models.Subject;
 import com.project.models.User;
@@ -58,6 +59,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class LabAccessTest {
 
+    private static final String STUDENT = "lab-student@test.com";
     private static final String OWNER = "lab-owner@test.com";
     private static final String STRANGER = "lab-stranger@test.com";
     private static final String ADMIN = "lab-admin@test.com";
@@ -79,6 +81,7 @@ class LabAccessTest {
     private LabWork strangerLab;
     private LabAttachment attachment;
     private LabSubmission submission;
+    private LabSubmissionVersion version;
     private LabSubmissionFile file;
 
     @BeforeEach
@@ -86,7 +89,7 @@ class LabAccessTest {
         when(fileStorage.load(anyString())).thenReturn(new ByteArrayResource("data".getBytes()));
 
         Group group = persist(Group.builder().groupName("LAB-1").build());
-        User student = persist(User.builder().email("lab-student@test.com").password("-").fullName("Студент")
+        User student = persist(User.builder().email(STUDENT).password("-").fullName("Студент")
                 .role(Role.ROLE_STUDENT).group(group).build());
         persist(User.builder().email(ADMIN).password("-").fullName("Админ").role(Role.ROLE_ADMIN).build());
         subject = createSubject(OWNER);
@@ -97,10 +100,9 @@ class LabAccessTest {
         submission = new LabSubmission();
         submission.setLabWork(lab);
         submission.setStudent(student);
-        submission.setSubmissionTime(LocalDateTime.now());
-        submission.setIsLate(false);
-        file = LabSubmissionFile.builder().filePath("s").originalFileName("report.docx").submission(submission).build();
-        submission.getFiles().add(file);
+        version = submission.addVersion(LocalDateTime.now(), false);
+        file = LabSubmissionFile.builder().filePath("s").originalFileName("report.docx").version(version).build();
+        version.getFiles().add(file);
         persist(submission);
         sync();
     }
@@ -184,10 +186,22 @@ class LabAccessTest {
         assertThat(em.find(LabSubmission.class, submission.getId()).getScore()).isEqualTo(5f);
     }
 
+    @Test
+    void studentDownloadsOnlyOwnFiles() throws Exception {
+        persist(User.builder().email("lab-other@test.com").password("-").fullName("Сосед").role(Role.ROLE_STUDENT)
+                .group(em.createQuery("select u.group from User u where u.email = :email", Group.class)
+                        .setParameter("email", STUDENT).getSingleResult()).build());
+        sync();
+
+        perform(downloadRequest(), STUDENT).andExpect(status().isOk()).andExpect(content().string("data"));
+        perform(downloadRequest(), "lab-other@test.com").andExpect(status().isForbidden());
+        perform(get("/labs/submission-file").param("fileId", "0"), STUDENT).andExpect(status().isNotFound());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"-1", "10.5", "NaN", "Infinity"})
     void scoreOutOfRangeIsRejected(String score) throws Exception {
-        perform(post("/labs/grade").param("submissionId", id(submission.getId())).param("score", score), OWNER)
+        perform(post("/labs/grade").param("versionId", id(version.getId())).param("score", score), OWNER)
                 .andExpect(redirectedUrl("/labs/" + lab.getId() + "/submissions"))
                 .andExpect(flash().attributeExists("errorMessage"));
 
@@ -203,11 +217,11 @@ class LabAccessTest {
     }
 
     private MockHttpServletRequestBuilder downloadRequest() {
-        return get("/labs/submission-file").param("submissionId", id(submission.getId())).param("fileId", id(file.getId()));
+        return get("/labs/submission-file").param("fileId", id(file.getId()));
     }
 
     private MockHttpServletRequestBuilder gradeRequest() {
-        return post("/labs/grade").param("submissionId", id(submission.getId())).param("score", "5");
+        return post("/labs/grade").param("versionId", id(version.getId())).param("score", "5");
     }
 
     private ResultActions perform(MockHttpServletRequestBuilder request, String email) throws Exception {

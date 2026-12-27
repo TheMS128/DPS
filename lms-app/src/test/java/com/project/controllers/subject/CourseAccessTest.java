@@ -129,7 +129,7 @@ class CourseAccessTest {
             for (String file : course.files()) {
                 perform(file, email).andExpect(status().isOk()).andExpect(content().string("data"));
             }
-            submitLab(course, email).andExpect(redirectedUrl("/subjects/lab?id=" + course.lab().getId()));
+            submitLab(course, email).andExpect(status().isOk());
         }
 
         assertThat(attempts()).hasSize(2);
@@ -137,7 +137,7 @@ class CourseAccessTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/subjects/0", "/subjects/lab?id=0", "/subjects/start-test?testId=0",
+    @ValueSource(strings = {"/api/subjects/0", "/api/labs/0", "/subjects/start-test?testId=0",
             "/subjects/test-result?attemptId=0"})
     void missingRecordIsNotFound(String page) throws Exception {
         perform(page, OWNER).andExpect(status().isNotFound());
@@ -179,9 +179,9 @@ class CourseAccessTest {
     }
 
     private ResultActions submitLab(Course course, String email) throws Exception {
-        ResultActions result = mockMvc.perform(multipart("/labs/submit")
+        ResultActions result = mockMvc.perform(multipart("/api/labs/{id}/submissions", course.lab().getId())
                 .file(new MockMultipartFile("files", "report.docx", "application/octet-stream", new byte[]{1}))
-                .param("labId", course.lab().getId().toString()).with(csrf()).with(as(email)));
+                .with(csrf()).with(as(email)));
         sync();
         return result;
     }
@@ -212,7 +212,7 @@ class CourseAccessTest {
     private record Course(Subject subject, Lecture lecture, com.project.models.Test test, LabWork lab) {
 
         List<String> pages() {
-            return List.of("/api/subjects/" + subject.getId(), "/subjects/lab?id=" + lab.getId(),
+            return List.of("/api/subjects/" + subject.getId(), "/api/labs/" + lab.getId(),
                     "/subjects/start-test?testId=" + test.getId(), "/subjects/take-test?testId=" + test.getId());
         }
 

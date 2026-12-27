@@ -66,7 +66,7 @@ public class LabWork {
     private Boolean isMandatory = true;
 
     /**
-     * Можно ли студенту заменить файлы решения после оценки.
+     * Можно ли студенту отправить новую версию решения после оценки.
      */
     @Column(name = "allow_changes_after_grading", nullable = false)
     private boolean allowChangesAfterGrading;
@@ -99,4 +99,11 @@ public class LabWork {
     @OneToMany(mappedBy = "labWork", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<LabAttachment> attachments = new ArrayList<>();
+
+    /**
+     * Можно ли отправить ещё одну версию решения: после оценки — только с разрешения преподавателя.
+     */
+    public boolean acceptsNewVersion(LabSubmission submission) {
+        return allowChangesAfterGrading || !submission.isGraded();
+    }
 }

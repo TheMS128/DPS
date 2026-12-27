@@ -46,9 +46,6 @@ public record CourseDto(Long id,
     public record LectureDto(Long id, @Nullable LocalDateTime dateAdded, List<FileDto> files) {
     }
 
-    public record FileDto(Long id, String name) {
-    }
-
     public record TestDto(Long id,
             boolean mandatory,
             @Nullable Integer timeLimitMinutes,
@@ -59,8 +56,8 @@ public record CourseDto(Long id,
     /**
      * Лабораторная работа.
      *
-     * @param state состояние решения; только у студента
-     * @param score оценка за решение, если оно проверено
+     * @param state состояние последней версии решения; только у студента
+     * @param score действующая оценка: у последней проверенной версии
      */
     public record LabDto(Long id,
             boolean mandatory,

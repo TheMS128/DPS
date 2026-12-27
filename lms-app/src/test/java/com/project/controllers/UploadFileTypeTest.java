@@ -28,6 +28,7 @@ import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -39,7 +40,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -88,8 +89,8 @@ class UploadFileTypeTest {
 
     @Test
     void submissionWithWrongTypeIsRejected() throws Exception {
-        upload("/labs/submit", "files", "setup.exe", "labId", labId)
-                .andExpect(flash().attribute("errorMessage", containsString(REJECTED)));
+        upload("/api/labs/" + labId + "/submissions", "files", "setup.exe")
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value(containsString(REJECTED)));
 
         verifyNothingStored();
         assertThat(count("LabSubmission")).isZero();
@@ -137,18 +138,19 @@ class UploadFileTypeTest {
     @Test
     void sourceCodeAndDiagramsAreAccepted() throws Exception {
         for (String name : new String[]{"Main.java", "схема.drawio", "project.zip", "слайды.ppt"}) {
-            upload("/labs/submit", "files", name, "labId", labId).andExpect(flash().attributeExists("successMessage"));
+            upload("/api/labs/" + labId + "/submissions", "files", name).andExpect(status().isOk());
         }
     }
 
     @Test
     void formsOfferOnlyAllowedTypes() throws Exception {
         for (String url : new String[]{"/course-content/lab/create?subjectId=" + subjectId, "/course-content/lab/edit?id=" + labId,
-            "/course-content/lecture/create?subjectId=" + subjectId, "/course-content/lecture/edit?id=" + lectureId,
-            "/subjects/lab?id=" + labId}) {
+            "/course-content/lecture/create?subjectId=" + subjectId, "/course-content/lecture/edit?id=" + lectureId}) {
             mockMvc.perform(get(url).with(admin())).andExpect(status().isOk())
                     .andExpect(content().string(containsString("accept=\".pdf,.doc,")));
         }
+        mockMvc.perform(get("/api/labs/{id}", labId).with(admin()))
+                .andExpect(jsonPath("$.accept").value(startsWith(".pdf,.doc,")));
     }
 
     /**

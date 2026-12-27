@@ -177,7 +177,7 @@ class CourseSectionFlowTest {
 
         details(student()).andExpect(content().string(not(containsString("Работа с сокетами"))));
         expectAccess(true, true, false);
-        mockMvc.perform(get("/subjects/lab").param("id", lab.getId().toString()).with(teacher()))
+        mockMvc.perform(get("/api/labs/{id}", lab.getId()).with(teacher()))
                 .andExpect(status().isOk());
     }
 
@@ -223,19 +223,20 @@ class CourseSectionFlowTest {
 
     @Test
     void labPageShowsTaskAndSubmission() throws Exception {
-        mockMvc.perform(get("/subjects/lab").param("id", lab.getId().toString()).with(student()))
+        mockMvc.perform(get("/api/labs/{id}", lab.getId()).with(student()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Напишите сервер")))
-                .andExpect(content().string(containsString("task.pdf")))
-                .andExpect(content().string(containsString("Отправить решение")));
+                .andExpect(jsonPath("$.description").value("Напишите сервер"))
+                .andExpect(jsonPath("$.attachments[0].name").value("task.pdf"))
+                .andExpect(jsonPath("$.canSubmit").value(true))
+                .andExpect(jsonPath("$.versions").isEmpty());
 
-        submitLab().andExpect(redirectedUrl("/subjects/lab?id=" + lab.getId()));
+        submitLab().andExpect(status().isOk());
         sync();
         details(student()).andExpect(jsonPath("$.sections[2].items[0].lab.state").value("ON_REVIEW"));
 
-        mockMvc.perform(get("/subjects/lab").param("id", lab.getId().toString()).with(student()))
-                .andExpect(content().string(containsString("Отправлено на проверку")))
-                .andExpect(content().string(containsString("Пересдать работу")));
+        mockMvc.perform(get("/api/labs/{id}", lab.getId()).with(student()))
+                .andExpect(jsonPath("$.versions[0].number").value(1))
+                .andExpect(jsonPath("$.versions[0].files[0].name").value("report.docx"));
     }
 
     @Test
@@ -382,7 +383,7 @@ class CourseSectionFlowTest {
                 .param("fileId", lectureFile.toString()).with(student())).andExpect(status().is(lectureOpen ? 200 : 404));
         mockMvc.perform(get("/subjects/download-lab-attachment").param("id", lab.getId().toString())
                 .param("fileId", labFile.toString()).with(student())).andExpect(status().is(labOpen ? 200 : 404));
-        var labPage = mockMvc.perform(get("/subjects/lab").param("id", lab.getId().toString()).with(student()));
+        var labPage = mockMvc.perform(get("/api/labs/{id}", lab.getId()).with(student()));
         if (labOpen) {
             labPage.andExpect(status().isOk());
         } else {
@@ -403,9 +404,9 @@ class CourseSectionFlowTest {
     }
 
     private ResultActions submitLab() throws Exception {
-        return mockMvc.perform(multipart("/labs/submit")
+        return mockMvc.perform(multipart("/api/labs/{id}/submissions", lab.getId())
                 .file(new MockMultipartFile("files", "report.docx", "application/octet-stream", new byte[]{1}))
-                .param("labId", lab.getId().toString()).with(csrf()).with(student()));
+                .with(csrf()).with(student()));
     }
 
     private ResultActions details(RequestPostProcessor user) throws Exception {

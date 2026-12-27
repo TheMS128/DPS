@@ -2,10 +2,8 @@ package com.project.repositories;
 
 import com.project.models.LabSubmission;
 import com.project.repositories.projections.ItemScore;
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -28,8 +26,6 @@ public interface LabSubmissionRepository extends JpaRepository<LabSubmission, Lo
 
     /**
      * Выполняет поиск решения конкретного студента для определенной лабораторной работы.
-     * <p>
-     * Используется для проверки факта сдачи и перезаписи файла (при пересдаче).
      *
      * @param labWorkId идентификатор лабораторной работы.
      * @param studentId уникальный идентификатор (UUID) студента.
@@ -38,15 +34,9 @@ public interface LabSubmissionRepository extends JpaRepository<LabSubmission, Lo
     Optional<LabSubmission> findByLabWorkIdAndStudentId(Long labWorkId, String studentId);
 
     /**
-     * Находит решение студента и блокирует его до конца транзакции, чтобы оценка не появилась во время замены файлов.
-     *
-     * @param labWorkId идентификатор лабораторной работы.
-     * @param studentId идентификатор студента.
-     * @return объект решения, если он существует.
+     * Находит решение, которое отправил пользователь с этим адресом.
      */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select s from LabSubmission s where s.labWork.id = :labWorkId and s.student.id = :studentId")
-    Optional<LabSubmission> findForUpdate(@Param("labWorkId") Long labWorkId, @Param("studentId") String studentId);
+    Optional<LabSubmission> findByLabWorkIdAndStudentEmail(Long labWorkId, String email);
 
     /**
      * Извлекает все решения, загруженные студентами для указанной лабораторной работы.
@@ -71,12 +61,13 @@ public interface LabSubmissionRepository extends JpaRepository<LabSubmission, Lo
     List<LabSubmission> findAllByStudentIdAndLabWorkSubjectId(String studentId, Long subjectId);
 
     /**
-     * Возвращает оценки студентов за лабораторные предмета. Непроверенные решения не попадают.
+     * Возвращает действующие оценки студентов за лабораторные предмета: у последней проверенной версии каждого решения.
      */
     @Query("""
-            select new com.project.repositories.projections.ItemScore(s.student.id, s.labWork.id, max(s.score))
-            from LabSubmission s
-            where s.labWork.subject.id = :subjectId and s.student.id in :studentIds and s.score is not null
-            group by s.student.id, s.labWork.id""")
+            select new com.project.repositories.projections.ItemScore(s.student.id, s.labWork.id, v.score)
+            from LabSubmissionVersion v join v.submission s
+            where s.labWork.subject.id = :subjectId and s.student.id in :studentIds and v.score is not null
+              and not exists (select 1 from LabSubmissionVersion newer
+                              where newer.submission = s and newer.score is not null and newer.number > v.number)""")
     List<ItemScore> findScores(@Param("subjectId") Long subjectId, @Param("studentIds") Collection<String> studentIds);
 }

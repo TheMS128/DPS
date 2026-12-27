@@ -31,19 +31,19 @@ public class LabSubmissionFile {
     /**
      * Внутренний путь к файлу в хранилище.
      */
-    @Column(name = "file_path", nullable = false)
+    @Column(name = "file_path", nullable = false, updatable = false)
     private String filePath;
 
     /**
      * Исходное имя загруженного файла.
      */
-    @Column(name = "original_file_name", nullable = false)
+    @Column(name = "original_file_name", nullable = false, updatable = false)
     private String originalFileName;
 
     /**
-     * Решение студента, к которому относится файл.
+     * Версия решения, к которой относится файл.
      */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "submission_id", nullable = false)
-    private LabSubmission submission;
+    @JoinColumn(name = "version_id", nullable = false, updatable = false)
+    private LabSubmissionVersion version;
 }

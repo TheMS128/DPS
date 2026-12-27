@@ -1,5 +1,6 @@
 package com.project.services.lab;
 
+import com.project.dto.api.LabVersionDto;
 import com.project.dto.course.labs.GradeLabDto;
 import com.project.dto.course.labs.LabAttachmentDto;
 import com.project.dto.course.labs.LabSubmissionDto;
@@ -8,13 +9,16 @@ import com.project.dto.subjects.FileDownloadDto;
 import com.project.models.LabAttachment;
 import com.project.models.LabSubmission;
 import com.project.models.LabSubmissionFile;
+import com.project.models.LabSubmissionVersion;
 import com.project.models.LabWork;
 import com.project.models.Subject;
 import com.project.models.User;
 import com.project.models.enums.ContentStatus;
 import com.project.models.enums.CourseItemType;
 import com.project.repositories.LabAttachmentRepository;
+import com.project.repositories.LabSubmissionFileRepository;
 import com.project.repositories.LabSubmissionRepository;
+import com.project.repositories.LabSubmissionVersionRepository;
 import com.project.repositories.LabWorkRepository;
 import com.project.repositories.SubjectRepository;
 import com.project.repositories.UserRepository;
@@ -54,6 +58,8 @@ public class LabService {
     private final LabWorkRepository labWorkRepository;
     private final LabAttachmentRepository labAttachmentRepository;
     private final LabSubmissionRepository labSubmissionRepository;
+    private final LabSubmissionVersionRepository versionRepository;
+    private final LabSubmissionFileRepository submissionFileRepository;
     private final SubjectRepository subjectRepository;
     private final UserRepository userRepository;
     private final FileStorage fileStorage;
@@ -78,11 +84,11 @@ public class LabService {
     }
 
     /**
-     * Идентификатор лабораторной работы, по которой сдано решение. Нужен для проверки прав.
+     * Идентификатор лабораторной работы, к которой относится версия решения. Нужен для проверки прав.
      */
     @Transactional(readOnly = true)
-    public Long getLabIdBySubmission(Long submissionId) {
-        return labSubmissionRepository.findById(submissionId).orElseThrow().getLabWork().getId();
+    public Long getLabIdByVersion(Long versionId) {
+        return versionRepository.findById(versionId).orElseThrow().getSubmission().getLabWork().getId();
     }
 
     /**
@@ -125,148 +131,99 @@ public class LabService {
     }
 
     /**
-     * Обрабатывает загрузку файлов решения лабораторной работы студентом.
-     * <p>
-     * Проверяет соблюдение дедлайна (помечает работу как сданную с опозданием при необходимости),
-     * сохраняет прикрепленные файлы на сервере и обновляет запись о сдаче. При повторной сдаче
-     * старые файлы решения удаляются из списка (перезаписываются).
+     * Сохраняет присланные файлы новой версией решения. Прежние версии, их файлы и оценки остаются.
      *
      * @param labId идентификатор лабораторной работы.
-     * @param files список прикрепленных студентом файлов.
-     * @param email адрес электронной почты текущего студента.
-     * @throws IOException            при ошибках чтения загруженных файлов.
-     * @throws NoSuchElementException если студент или лабораторная работа не найдены в БД.
-     * @throws SecurityException      если работа студенту недоступна.
-     * @throws IllegalStateException  если работа оценена и преподаватель не разрешил менять файлы.
+     * @param files файлы решения, пустые пропускаются.
+     * @param email адрес электронной почты студента.
+     * @throws IOException                  при ошибках чтения загруженных файлов.
+     * @throws NoSuchElementException       если студент или лабораторная работа не найдены.
+     * @throws SecurityException            если работа студенту недоступна.
+     * @throws IllegalArgumentException     если все файлы пустые; сообщение можно показать пользователю.
+     * @throws IllegalStateException        если работа оценена и преподаватель не разрешил новые версии.
      * @throws UnsupportedFileTypeException если файл такого типа не принимается.
      */
     @Transactional
     public void submitLab(Long labId, List<MultipartFile> files, String email) throws IOException {
-        log.info("Student [{}] is submitting files for lab work ID: {}", email, labId);
-
+        // Блокировка студента: параллельные отправки получают номера версий по очереди.
         User student = userRepository.findByEmailForUpdate(email).orElseThrow();
         LabWork labWork = labWorkRepository.findById(labId).orElseThrow();
         if (!visibilityService.canViewItem(student, labWork.getSubject(), CourseItemType.LAB, labId, labWork.getStatus())) {
             log.warn("Access denied: User [{}] attempted to submit lab ID: {}", email, labId);
             throw new SecurityException("Лабораторная работа недоступна");
         }
+        if (files.stream().allMatch(MultipartFile::isEmpty)) {
+            throw new IllegalArgumentException("Прикрепите хотя бы один файл.");
+        }
         uploadPolicy.check(files);
+
+        LabSubmission submission = labSubmissionRepository.findByLabWorkIdAndStudentId(labId, student.getId())
+                .orElseGet(() -> LabSubmission.builder().labWork(labWork).student(student).build());
+        if (!labWork.acceptsNewVersion(submission)) {
+            log.warn("User [{}] attempted to resubmit graded lab ID: {}", email, labId);
+            throw new IllegalStateException("Работа уже оценена, отправить новую версию нельзя.");
+        }
+
         LocalDateTime now = LocalDateTime.now();
-
-        boolean isLate = false;
-        if (labWork.getDeadline() != null) {
-            isLate = now.isAfter(labWork.getDeadline());
-        }
-        if (isLate) {
-            log.warn("Soft deadline exceeded! Student [{}] submitted lab ID: {} late.", email, labId);
-        }
-
-        LabSubmission submission = labSubmissionRepository.findForUpdate(labId, student.getId())
-                .orElseGet(LabSubmission::new);
-        if (submission.getScore() != null) {
-            if (!labWork.isAllowChangesAfterGrading()) {
-                log.warn("User [{}] attempted to replace files of graded lab ID: {}", email, labId);
-                throw new IllegalStateException("Работа уже оценена, заменить файлы нельзя.");
-            }
-            submission.setChangedAfterGrading(true);
-        }
-
-        submission.setLabWork(labWork);
-        submission.setStudent(student);
-        submission.setSubmissionTime(now);
-        submission.setIsLate(isLate);
-
-        // Старые файлы удаляются из хранилища только после того, как новые успешно сохранены.
-        List<String> replacedKeys = submission.getFiles().stream().map(LabSubmissionFile::getFilePath).toList();
-        submission.getFiles().clear();
-
+        LabSubmissionVersion version = submission.addVersion(now,
+                labWork.getDeadline() != null && now.isAfter(labWork.getDeadline()));
         for (MultipartFile file : files) {
             if (file.isEmpty()) {
                 continue;
             }
-
             String originalName = FileNames.clean(file.getOriginalFilename());
             String key = fileStorage.store("labs/submissions", originalName, file.getInputStream(), file.getSize());
-
-            submission.getFiles().add(LabSubmissionFile.builder()
+            version.getFiles().add(LabSubmissionFile.builder()
                     .filePath(key)
                     .originalFileName(originalName)
-                    .submission(submission)
+                    .version(version)
                     .build());
         }
-
         labSubmissionRepository.save(submission);
-        replacedKeys.forEach(fileStorage::delete);
-        log.info("Lab submission with {} files successfully saved for student [{}], lab ID: {}", files.size(), email, labId);
+        log.info("Student [{}] submitted version {} of lab ID: {}, late: {}", email, version.getNumber(), labId, version.isLate());
     }
 
     /**
-     * Выставляет оценку и сохраняет комментарий преподавателя к решению студента.
-     * <p>
-     * Выполняет валидацию выставленного балла (от нуля до максимального
-     * балла, установленного для данной лабораторной работы при её создании).
+     * Выставляет оценку и комментарий версии решения.
      *
-     * @param dto объект передачи данных с оценкой и комментарием преподавателя.
-     * @throws IllegalArgumentException если балл отрицательный или превышает максимальный.
-     * @throws NoSuchElementException   если запись о сдаче не найдена в базе данных.
+     * @param dto версия, оценка и комментарий преподавателя.
+     * @throws IllegalArgumentException если балл вне допустимых границ или уже оценена более новая версия.
+     * @throws NoSuchElementException   если версии нет.
      */
     @Transactional
     public void gradeLab(GradeLabDto dto) {
-        log.info("Teacher initiated grading process for submission ID: {}", dto.getSubmissionId());
-
-        LabSubmission submission = labSubmissionRepository.findById(dto.getSubmissionId()).orElseThrow();
+        LabSubmissionVersion version = versionRepository.findById(dto.getVersionId()).orElseThrow();
+        LabSubmission submission = version.getSubmission();
 
         // Условие записано от обратного, чтобы не пропустить NaN.
         if (!(dto.getScore() >= 0 && dto.getScore() <= submission.getLabWork().getMaxScore())) {
-            log.warn("Attempt to assign score {} outside of 0..{} for submission ID: {}",
-                    dto.getScore(), submission.getLabWork().getMaxScore(), dto.getSubmissionId());
+            log.warn("Attempt to assign score {} outside of 0..{} for version ID: {}",
+                    dto.getScore(), submission.getLabWork().getMaxScore(), dto.getVersionId());
             throw new IllegalArgumentException("Оценка должна быть от 0 до максимального балла за работу.");
         }
+        if (submission.getVersions().stream()
+                .anyMatch(other -> other.getNumber() > version.getNumber() && other.getScore() != null)) {
+            throw new IllegalArgumentException("Уже оценена более новая версия решения.");
+        }
 
-        submission.setScore(dto.getScore());
-        submission.setTeacherComment(dto.getTeacherComment());
-        submission.setChangedAfterGrading(false);
-
-        labSubmissionRepository.save(submission);
-        log.info("Successfully graded submission ID: {} with score: {}", dto.getSubmissionId(), dto.getScore());
+        version.setScore(dto.getScore());
+        version.setTeacherComment(dto.getTeacherComment());
+        log.info("Graded version ID: {} with score: {}", dto.getVersionId(), dto.getScore());
     }
 
     /**
-     * Получает список всех сданных решений для указанной лабораторной работы.
-     * <p>
-     * Извлекает данные о студентах, времени сдачи, файлах решений и текущих оценках,
-     * формируя список DTO для отображения в панели преподавателя.
-     *
-     * @param labId идентификатор лабораторной работы.
-     * @return список DTO с информацией о сданных решениях.
+     * Возвращает решения студентов по лабораторной работе со всеми версиями.
      */
     @Transactional(readOnly = true)
     public List<LabSubmissionDto> getSubmissionsForLab(Long labId) {
-        log.debug("Fetching all student submissions for lab work ID: {}", labId);
-
-        return labSubmissionRepository.findAllByLabWorkId(labId).stream().map(sub -> {
-            LabSubmissionDto dto = new LabSubmissionDto();
-            dto.setId(sub.getId());
-            dto.setLabWorkId(sub.getLabWork().getId());
-            dto.setStudentId(sub.getStudent().getId());
-            dto.setStudentName(sub.getStudent().getFullName());
-            dto.setGroupName(sub.getStudent().getGroup() != null ? sub.getStudent().getGroup().getGroupName() : "Без группы");
-            dto.setSubmissionTime(sub.getSubmissionTime());
-            dto.setIsLate(sub.getIsLate());
-            dto.setScore(sub.getScore());
-            dto.setTeacherComment(sub.getTeacherComment());
-            dto.setChangedAfterGrading(sub.isChangedAfterGrading());
-
-            dto.setFiles(sub.getFiles().stream().map(f -> {
-                LabAttachmentDto fileDto = new LabAttachmentDto();
-                fileDto.setId(f.getId());
-                fileDto.setOriginalFileName(f.getOriginalFileName());
-                fileDto.setFilePath(f.getFilePath());
-                return fileDto;
-            }).collect(Collectors.toList()));
-
-            return dto;
-        }).collect(Collectors.toList());
+        return labSubmissionRepository.findAllByLabWorkId(labId).stream()
+                .map(submission -> {
+                    User student = submission.getStudent();
+                    return new LabSubmissionDto(student.getFullName(),
+                            student.getGroup() != null ? student.getGroup().getGroupName() : "Без группы",
+                            LabVersionDto.newestFirst(submission.getVersions()));
+                })
+                .toList();
     }
 
     /**
@@ -353,7 +310,8 @@ public class LabService {
 
         lab.getAttachments().forEach(attachment -> fileStorage.delete(attachment.getFilePath()));
         lab.getSubmissions().stream()
-                .flatMap(submission -> submission.getFiles().stream())
+                .flatMap(submission -> submission.getVersions().stream())
+                .flatMap(version -> version.getFiles().stream())
                 .forEach(file -> fileStorage.delete(file.getFilePath()));
         labWorkRepository.delete(lab);
         sectionService.removeItem(CourseItemType.LAB, labId);
@@ -426,45 +384,22 @@ public class LabService {
     }
 
     /**
-     * Формирует ассоциативный массив всех сданных решений студента по предмету.
-     * <p>
-     * Группирует загруженные работы, используя идентификатор лабораторной работы
-     * в качестве ключа, для быстрого поиска статуса сдачи в пользовательском интерфейсе.
+     * Подготавливает файл решения к скачиванию: автору, преподавателю предмета или администратору.
      *
-     * @param subjectId идентификатор учебного предмета.
-     * @param email     адрес электронной почты студента.
-     * @return словарь, где ключ — ID работы, а значение — сущность сданного решения.
-     * @throws NoSuchElementException если студент не найден.
+     * @param fileId  идентификатор файла в решении.
+     * @param email   email текущего пользователя.
+     * @param isAdmin флаг роли администратора.
+     * @throws NoSuchElementException если файла нет.
+     * @throws SecurityException      если решение чужое.
      */
     @Transactional(readOnly = true)
-    public java.util.Map<Long, LabSubmission> getStudentSubmissionsMap(Long subjectId, String email) {
-        log.debug("Fetching lab submissions map for student [{}] in subject ID: {}", email, subjectId);
-        User student = userRepository.findByEmail(email).orElseThrow();
-        List<LabSubmission> submissions = labSubmissionRepository.findAllByStudentIdAndLabWorkSubjectId(student.getId(), subjectId);
-
-        java.util.Map<Long, LabSubmission> map = new java.util.HashMap<>();
-        for (LabSubmission sub : submissions) {
-            map.put(sub.getLabWork().getId(), sub);
+    public FileDownloadDto getSubmissionFile(Long fileId, String email, boolean isAdmin) {
+        LabSubmissionFile file = submissionFileRepository.findById(fileId).orElseThrow();
+        LabSubmission submission = file.getVersion().getSubmission();
+        if (!submission.getStudent().getEmail().equals(email)
+                && !courseDashboardService.hasAccessBySubject(submission.getLabWork().getSubject().getId(), email, isAdmin)) {
+            throw new SecurityException("Доступ к решению запрещён");
         }
-        return map;
-    }
-
-    /**
-     * Подготавливает файл решения студента к скачиванию преподавателем.
-     *
-     * @param submissionId идентификатор сданного решения.
-     * @param fileId       идентификатор файла в решении.
-     * @return файл и его оригинальное имя.
-     * @throws NoSuchElementException если решения или файла в нём нет.
-     */
-    @Transactional(readOnly = true)
-    public FileDownloadDto getSubmissionFile(Long submissionId, Long fileId) {
-        LabSubmission submission = labSubmissionRepository.findById(submissionId).orElseThrow();
-        LabSubmissionFile file = submission.getFiles().stream()
-                .filter(f -> f.getId().equals(fileId))
-                .findFirst()
-                .orElseThrow(() -> new NoSuchElementException("Файл не найден в данном решении"));
-
         return new FileDownloadDto(fileStorage.load(file.getFilePath()), file.getOriginalFileName());
     }
 

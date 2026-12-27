@@ -2,66 +2,28 @@ package com.project.models;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Сущность решения лабораторной работы, отправленного студентом.
+ * Решение лабораторной работы: одно на студента и работу.
  * <p>
- * Фиксирует факт сдачи задания, хранит оценку преподавателя
- * и привязывает загруженные студентом файлы.
- *
- * @author Anonymous
- * @version 1.0
+ * Каждая отправка файлов — новая версия, прежние остаются как были.
  */
 @Getter
 @Setter
 @Entity
-@DynamicUpdate
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "lab_submissions")
+@Table(name = "lab_submissions", uniqueConstraints = @UniqueConstraint(columnNames = {"lab_work_id", "student_id"}))
 public class LabSubmission {
 
-    /**
-     * Уникальный идентификатор попытки сдачи.
-     */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
-    /**
-     * Фактическое время загрузки решения.
-     */
-    @Column(name = "submission_time", nullable = false)
-    private LocalDateTime submissionTime;
-
-    /**
-     * Признак того, что работа загружена после установленного дедлайна.
-     */
-    @Column(name = "is_late", nullable = false)
-    private Boolean isLate;
-
-    /**
-     * Балл, выставленный преподавателем за выполнение задания.
-     */
-    private Float score;
-
-    /**
-     * Замечания или комментарий преподавателя к работе.
-     */
-    @Column(name = "teacher_comment", columnDefinition = "TEXT")
-    private String teacherComment;
-
-    /**
-     * Файлы заменены после оценки, и преподаватель с тех пор её не пересмотрел.
-     */
-    @Column(name = "changed_after_grading", nullable = false)
-    private boolean changedAfterGrading;
 
     /**
      * Сдаваемая лабораторная работа.
@@ -78,9 +40,38 @@ public class LabSubmission {
     private User student;
 
     /**
-     * Файлы (отчеты, исходные коды), прикрепленные студентом к решению.
+     * Версии от первой к последней.
      */
     @OneToMany(mappedBy = "submission", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("number")
     @Builder.Default
-    private List<LabSubmissionFile> files = new ArrayList<>();
+    private List<LabSubmissionVersion> versions = new ArrayList<>();
+
+    /**
+     * Добавляет новую версию без файлов.
+     */
+    public LabSubmissionVersion addVersion(LocalDateTime submissionTime, boolean late) {
+        LabSubmissionVersion version = LabSubmissionVersion.builder().submission(this).number(versions.size() + 1)
+                .submissionTime(submissionTime).late(late).build();
+        versions.add(version);
+        return version;
+    }
+
+    /**
+     * Проверена ли хотя бы одна версия.
+     */
+    public boolean isGraded() {
+        return versions.stream().anyMatch(version -> version.getScore() != null);
+    }
+
+    /**
+     * Действующая оценка: у последней проверенной версии. Если проверенных нет — {@code null}.
+     */
+    public Float getScore() {
+        return versions.reversed().stream()
+                .filter(version -> version.getScore() != null)
+                .findFirst()
+                .map(LabSubmissionVersion::getScore)
+                .orElse(null);
+    }
 }

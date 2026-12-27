@@ -15,10 +15,10 @@ import lombok.Data;
 public class GradeLabDto {
 
     /**
-     * Идентификатор записи о сдаче работы студентом.
+     * Идентификатор проверенной версии решения.
      */
     @NotNull(message = "ID решения обязательно")
-    private Long submissionId;
+    private Long versionId;
 
     /**
      * Выставленный балл за работу.

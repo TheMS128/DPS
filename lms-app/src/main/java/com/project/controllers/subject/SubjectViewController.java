@@ -1,17 +1,13 @@
 package com.project.controllers.subject;
 
 import com.project.controllers.FileDownloads;
-import com.project.models.LabWork;
-import com.project.services.lab.LabService;
 import com.project.services.subject.SubjectViewService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -32,28 +28,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class SubjectViewController {
 
     private final SubjectViewService subjectViewService;
-    private final LabService labService;
-
-    /**
-     * Отображает страницу лабораторной работы: задание, материалы, статус и отправку решения.
-     *
-     * @param id    идентификатор лабораторной работы.
-     * @param model объект для передачи данных в представление.
-     * @param auth  объект аутентификации текущего пользователя.
-     * @return имя представления "subject/lab".
-     */
-    @GetMapping("/lab")
-    public String lab(@RequestParam Long id, Model model, Authentication auth) {
-        try {
-            LabWork lab = subjectViewService.getLab(id, auth.getName());
-            model.addAttribute("lab", lab);
-            model.addAttribute("labId", id);
-            model.addAttribute("submission", labService.getStudentSubmissionsMap(lab.getSubject().getId(), auth.getName()).get(id));
-            return "subject/lab";
-        } catch (SecurityException ex) {
-            throw new AccessDeniedException("Нет прав на этот раздел");
-        }
-    }
 
     /**
      * Позволяет пользователям скачивать прикрепленные файлы лекций.

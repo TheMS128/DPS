@@ -1,9 +1,9 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
-import type { Course, Session, SubjectCard } from './api/client'
+import type { Course, Lab, Session, SubjectCard } from './api/client'
 import { createQueryClient } from './api/queryClient'
 import { App } from './App'
 
@@ -61,6 +61,42 @@ const course: Course = {
   ],
 }
 
+const lab: Lab = {
+  id: 23,
+  subjectId: 7,
+  subjectTitle: 'Базы данных',
+  title: 'Запросы',
+  description: 'Напишите запросы.',
+  hidden: false,
+  mandatory: true,
+  maxScore: 10,
+  deadline: null,
+  attachments: [{ id: 41, name: 'task.pdf' }],
+  canSubmit: true,
+  accept: '.pdf,.docx',
+  score: 8.5,
+  versions: [
+    {
+      id: 52,
+      number: 2,
+      submissionTime: '2026-09-12T09:05:00',
+      late: true,
+      score: null,
+      teacherComment: null,
+      files: [{ id: 62, name: 'second.docx' }],
+    },
+    {
+      id: 51,
+      number: 1,
+      submissionTime: '2026-09-10T10:00:00',
+      late: false,
+      score: 8.5,
+      teacherComment: 'Нет индексов',
+      files: [{ id: 61, name: 'first.docx' }],
+    },
+  ],
+}
+
 function session(role: Session['role']): Session {
   return {
     email: 'user@test.com',
@@ -70,11 +106,16 @@ function session(role: Session['role']): Session {
   }
 }
 
-/** Открывает страницу. Ответ задаётся данными или числом — кодом ошибки. */
+/** Открывает страницу. Ответ задаётся данными, числом — кодом ошибки — или готовым Response. */
 function open(responses: Record<string, unknown>, page = '/subjects') {
   const openLogin = vi.fn()
+  const sent: Request[] = []
   vi.stubGlobal('fetch', async (request: Request) => {
+    sent.push(request)
     const response = responses[new URL(request.url).pathname]
+    if (response instanceof Response) {
+      return response
+    }
     return typeof response === 'number' ? new Response(null, { status: response }) : Response.json(response)
   })
   render(
@@ -84,7 +125,7 @@ function open(responses: Record<string, unknown>, page = '/subjects') {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  return openLogin
+  return { openLogin, sent }
 }
 
 test('студент открывает курс и не видит управления', async () => {
@@ -126,7 +167,7 @@ test('выход отправляет форму с CSRF-токеном', async 
 })
 
 test('закончившийся сеанс ведёт на страницу входа', async () => {
-  const openLogin = open({ '/api/session': 401 })
+  const { openLogin } = open({ '/api/session': 401 })
 
   await vi.waitFor(() => expect(openLogin).toHaveBeenCalledOnce())
   expect(screen.queryByText(/Не удалось загрузить/)).toBeNull()
@@ -206,4 +247,71 @@ test.each([
   open({ '/api/session': session('ROLE_STUDENT'), '/api/subjects/7': status }, '/subjects/details/7')
 
   expect(await screen.findByRole('heading', { name: title })).toBeVisible()
+})
+
+test('студент видит все версии решения', async () => {
+  open({ '/api/session': session('ROLE_STUDENT'), '/api/labs/23': lab }, '/subjects/lab?id=23')
+
+  expect(await screen.findByRole('heading', { name: 'Запросы' })).toBeVisible()
+  expect(screen.getByRole('link', { name: 'task.pdf' })).toHaveAttribute(
+    'href',
+    '/subjects/download-lab-attachment?id=23&fileId=41',
+  )
+  const [second, first] = within(screen.getByRole('list', { name: 'Версии решения' })).getAllByText(/^Версия/)
+  expect(second?.closest('li')).toHaveTextContent(/Версия 2.*12.09.2026 09:05.*После срока.*На проверке.*second.docx/)
+  expect(first?.closest('li')).toHaveTextContent(/Версия 1.*8,5 из 10.*«Нет индексов».*first.docx/)
+  expect(screen.getByText('Пока действует прежняя оценка: 8,5 из 10.')).toBeVisible()
+  expect(screen.getByRole('link', { name: 'first.docx' })).toHaveAttribute('href', '/labs/submission-file?fileId=61')
+})
+
+test('решение отправляется новой версией', async () => {
+  const empty = { ...lab, score: null, versions: [] }
+  const { sent } = open(
+    { '/api/session': session('ROLE_STUDENT'), '/api/labs/23': empty, '/api/labs/23/submissions': lab },
+    '/subjects/lab?id=23',
+  )
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Отправить решение' }))
+  expect(screen.getByRole('alert')).toHaveTextContent('Добавьте хотя бы один файл.')
+
+  const files = ['a.docx', 'b.PDF', 'setup.exe'].map((name) => new File(['1'], name))
+  await userEvent.setup({ applyAccept: false }).upload(screen.getByLabelText('Файлы решения'), files)
+  expect(screen.getByRole('alert')).toHaveTextContent('такой тип не принимается: setup.exe')
+  await userEvent.click(screen.getByRole('button', { name: 'Убрать файл a.docx' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Отправить решение' }))
+
+  expect(await screen.findByRole('status')).toHaveTextContent('Решение отправлено.')
+  expect(screen.getByText('Версия 2')).toBeVisible()
+  expect(screen.queryByText('b.PDF')).toBeNull()
+  const request = sent.find(({ method }) => method === 'POST')
+  expect(request?.headers.get('X-CSRF-TOKEN')).toBe('secret')
+  expect(request?.headers.get('Content-Type')).toMatch(/^multipart\/form-data/)
+})
+
+test('отказ сервера показан, а выбранные файлы остаются', async () => {
+  const refusal = Response.json({ detail: 'Работа уже оценена.' }, { status: 409 })
+  open(
+    { '/api/session': session('ROLE_STUDENT'), '/api/labs/23': lab, '/api/labs/23/submissions': refusal },
+    '/subjects/lab?id=23',
+  )
+
+  await userEvent.upload(await screen.findByLabelText('Файлы решения'), new File(['1'], 'third.docx'))
+  await userEvent.click(screen.getByRole('button', { name: 'Отправить новую версию' }))
+
+  expect(await screen.findByText('Работа уже оценена.')).toBeVisible()
+  expect(screen.getByText('third.docx')).toBeVisible()
+})
+
+test('оценённую работу нельзя отправить снова, меню преподавателя ведёт к решениям', async () => {
+  open(
+    { '/api/session': session('ROLE_TEACHER'), '/api/labs/23': { ...lab, canSubmit: false } },
+    '/subjects/lab?id=23',
+  )
+
+  expect(await screen.findByText('Работа оценена, новую версию отправить нельзя.')).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Отправить новую версию' })).toBeNull()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Оценивание' }))
+  expect(screen.getByRole('link', { name: 'Сданные работы' })).toHaveAttribute('href', '/labs/23/submissions')
+  expect(screen.getByRole('link', { name: 'Ведомость' })).toHaveAttribute('href', '/course-content/gradebook?subjectId=7')
 })

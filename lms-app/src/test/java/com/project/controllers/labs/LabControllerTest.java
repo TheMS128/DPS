@@ -1,5 +1,6 @@
 package com.project.controllers.labs;
 
+import com.project.dto.api.LabVersionDto;
 import com.project.dto.course.labs.LabSubmissionDto;
 import com.project.services.lab.LabService;
 import org.junit.jupiter.api.BeforeEach;
@@ -7,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
@@ -15,6 +15,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static com.project.models.enums.Role.*;
@@ -45,48 +46,8 @@ class LabControllerTest {
     @BeforeEach
     void allowAccess() {
         when(labService.hasAccessByLab(anyLong(), anyString(), anyBoolean())).thenReturn(true);
-        when(labService.getLabIdBySubmission(anyLong())).thenReturn(1L);
+        when(labService.getLabIdByVersion(anyLong())).thenReturn(1L);
         when(labService.getLabIdByAttachment(anyLong())).thenReturn(1L);
-    }
-
-    @Test
-    void submitLabRedirectsOnSuccess() throws Exception {
-        Long labId = 1L;
-        String email = "student@test.com";
-        var auth = new SimpleGrantedAuthority(ROLE_STUDENT.name());
-        MockMultipartFile file = new MockMultipartFile("files", "test.txt", "text/plain", "data".getBytes());
-
-        MvcResult result = mockMvc.perform(multipart("/labs/submit")
-                        .file(file)
-                        .with(csrf())
-                        .with(user(email).authorities(auth))
-                        .param("labId", labId.toString()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/subjects/lab?id=" + labId))
-                .andExpect(flash().attributeExists("successMessage"))
-                .andReturn();
-
-        assertThat(result.getResponse().getStatus()).isEqualTo(302);
-    }
-
-    @Test
-    void submitLabRedirectsWithErrorOnEmptyFiles() throws Exception {
-        Long labId = 1L;
-        String email = "student@test.com";
-        var auth = new SimpleGrantedAuthority(ROLE_STUDENT.name());
-        MockMultipartFile emptyFile = new MockMultipartFile("files", "", "text/plain", new byte[0]);
-
-        MvcResult result = mockMvc.perform(multipart("/labs/submit")
-                        .file(emptyFile)
-                        .with(csrf())
-                        .with(user(email).authorities(auth))
-                        .param("labId", labId.toString()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/subjects/lab?id=" + labId))
-                .andExpect(flash().attributeExists("errorMessage"))
-                .andReturn();
-
-        assertThat(result.getResponse().getStatus()).isEqualTo(302);
     }
 
     @Test
@@ -95,9 +56,8 @@ class LabControllerTest {
         String email = "teacher@test.com";
         var auth = new SimpleGrantedAuthority(ROLE_TEACHER.name());
 
-        LabSubmissionDto mockSubmission = new LabSubmissionDto();
-        mockSubmission.setIsLate(false);
-        mockSubmission.setStudentName("Иван Иванов");
+        LabSubmissionDto mockSubmission = new LabSubmissionDto("Иван Иванов", "ПРИ-123",
+                List.of(new LabVersionDto(5L, 1, LocalDateTime.now(), false, null, null, List.of())));
 
         when(labService.getSubmissionsForLab(labId)).thenReturn(List.of(mockSubmission));
 
@@ -134,7 +94,7 @@ class LabControllerTest {
         MvcResult result = mockMvc.perform(post("/labs/grade")
                         .with(csrf())
                         .with(user(email).authorities(auth))
-                        .param("submissionId", "100")
+                        .param("versionId", "100")
                         .param("score", "5.0"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/labs/" + labId + "/submissions"))
@@ -154,7 +114,7 @@ class LabControllerTest {
         MvcResult result = mockMvc.perform(post("/labs/grade")
                         .with(csrf())
                         .with(user(email).authorities(auth))
-                        .param("submissionId", "100")
+                        .param("versionId", "100")
                         .param("score", "100.0"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/labs/" + labId + "/submissions"))

@@ -39,46 +39,61 @@
             <td colspan="5" class="text-center py-5 text-muted">Пока никто не сдал работу.</td>
         </tr>
 
-        <tr th:unless="${#lists.isEmpty(submissions)}" th:each="sub : ${submissions}">
+        <tr th:unless="${#lists.isEmpty(submissions)}" th:each="sub : ${submissions}" th:with="version=${sub.latest()}">
             <td class="text-start fw-bold" th:text="${sub.studentName}"></td>
             <td class="text-center" th:text="${sub.groupName}"></td>
 
             <td class="text-center">
-                <span th:text="${#temporals.format(sub.submissionTime, 'dd.MM.yyyy HH:mm')}"></span><br>
-                <span th:if="${sub.isLate}" class="badge bg-warning text-dark border mt-1">Опоздание</span>
-                <span th:if="${!sub.isLate}" class="badge bg-success text-white border mt-1">В срок</span>
-                <span th:if="${sub.changedAfterGrading}" class="badge bg-danger border mt-1">Изменена после оценки</span>
+                <span th:text="${#temporals.format(version.submissionTime, 'dd.MM.yyyy HH:mm')}"></span><br>
+                <span class="badge bg-secondary border mt-1" th:text="|Версия ${version.number}|"></span>
+                <span th:if="${version.late}" class="badge bg-warning text-dark border mt-1">Опоздание</span>
+                <span th:if="${!version.late}" class="badge bg-success text-white border mt-1">В срок</span>
+                <span th:if="${sub.changedAfterGrading()}" class="badge bg-danger border mt-1">Изменена после оценки</span>
             </td>
 
             <td class="text-start">
                 <ul class="list-unstyled mb-0">
-                    <li th:each="file : ${sub.files}" class="mb-1">
-                        <a th:href="@{/labs/submission-file(submissionId=${sub.id}, fileId=${file.id})}" class="btn btn-sm btn-outline-primary">
-                            <i class="ei ei-download"></i> <span th:text="${file.originalFileName}"></span>
+                    <li th:each="file : ${version.files}" class="mb-1">
+                        <a th:href="@{/labs/submission-file(fileId=${file.id})}" class="btn btn-sm btn-outline-primary">
+                            <i class="ei ei-download"></i> <span th:text="${file.name}"></span>
                         </a>
                     </li>
                 </ul>
+                <details th:unless="${#lists.isEmpty(sub.previous())}" class="small mt-2">
+                    <summary>Прежние версии</summary>
+                    <div th:each="old : ${sub.previous()}" class="border-top pt-2 mt-2">
+                        <span class="fw-bold" th:text="|Версия ${old.number}|"></span>
+                        <span th:text="|от ${#temporals.format(old.submissionTime, 'dd.MM.yyyy HH:mm')}|"></span>
+                        <span th:if="${old.score != null}" class="text-success fw-bold" th:text="|· оценка ${old.score}|"></span>
+                        <span th:if="${old.late}" class="badge bg-warning text-dark border">Опоздание</span>
+                        <div th:unless="${#strings.isEmpty(old.teacherComment)}" class="text-muted fst-italic" th:text="${old.teacherComment}"></div>
+                        <div th:if="${#lists.isEmpty(old.files)}" class="text-muted">Файлы не сохранились.</div>
+                        <div th:each="file : ${old.files}">
+                            <a th:href="@{/labs/submission-file(fileId=${file.id})}" th:text="${file.name}"></a>
+                        </div>
+                    </div>
+                </details>
             </td>
 
             <td class="text-center">
-                <div th:if="${sub.score != null}" class="bg-light p-2 rounded border">
-                    <div class="fw-bold text-success"><i class="ei ei-check-circle"></i> Оценка: <span th:text="${sub.score}"></span></div>
-                    <div class="small text-muted fst-italic mt-1" th:text="${sub.teacherComment}"></div>
-                    <button class="btn btn-sm btn-link text-primary mt-1" type="button" data-bs-toggle="collapse" th:data-bs-target="'#gradeForm' + ${sub.id}">
+                <div th:if="${version.score != null}" class="bg-light p-2 rounded border">
+                    <div class="fw-bold text-success"><i class="ei ei-check-circle"></i> Оценка: <span th:text="${version.score}"></span></div>
+                    <div class="small text-muted fst-italic mt-1" th:text="${version.teacherComment}"></div>
+                    <button class="btn btn-sm btn-link text-primary mt-1" type="button" data-bs-toggle="collapse" th:data-bs-target="'#gradeForm' + ${version.id}">
                         Изменить оценку
                     </button>
                 </div>
 
-                <div th:id="'gradeForm' + ${sub.id}" th:class="${sub.score != null ? 'collapse mt-2' : ''}">
+                <div th:id="'gradeForm' + ${version.id}" th:class="${version.score != null ? 'collapse mt-2' : ''}">
                     <form th:action="@{/labs/grade}" th:object="${gradeDto}" method="post" class="border p-2 bg-white rounded shadow-sm">
-                        <input type="hidden" name="submissionId" th:value="${sub.id}"/>
+                        <input type="hidden" name="versionId" th:value="${version.id}"/>
 
                         <div class="input-group input-group-sm mb-2">
                             <span class="input-group-text fw-bold">Балл</span>
-                            <input type="number" name="score" class="form-control" step="0.1" min="0" th:value="${sub.score}" required>
+                            <input type="number" name="score" class="form-control" step="0.1" min="0" th:value="${version.score}" required>
                         </div>
                         <div class="mb-2">
-                            <input type="text" name="teacherComment" class="form-control form-control-sm" placeholder="Комментарий (необязательно)" th:value="${sub.teacherComment}">
+                            <input type="text" name="teacherComment" class="form-control form-control-sm" placeholder="Комментарий (необязательно)" th:value="${version.teacherComment}">
                         </div>
                         <button type="submit" class="btn btn-success btn-sm w-100">Сохранить</button>
                     </form>

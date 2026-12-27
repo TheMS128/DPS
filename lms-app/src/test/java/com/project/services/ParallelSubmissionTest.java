@@ -105,6 +105,8 @@ class ParallelSubmissionTest {
         });
 
         assertThat(em.createQuery("from LabSubmission", LabSubmission.class).getResultList()).hasSize(1);
+        assertThat(em.createQuery("select number from LabSubmissionVersion order by number", Integer.class).getResultList())
+                .containsExactly(1, 2, 3, 4, 5, 6);
     }
 
     private void inParallel(Callable<Void> action) throws Exception {
