@@ -3,23 +3,17 @@ package com.project.services.subject;
 import com.project.dto.api.SubjectCardDto;
 import com.project.dto.subjects.CourseItemDto;
 import com.project.dto.subjects.FileDownloadDto;
-import com.project.dto.subjects.StudentGradeDto;
 import com.project.dto.subjects.SubjectDetailsDto;
 import com.project.models.LabAttachment;
-import com.project.models.LabSubmission;
 import com.project.models.LabWork;
 import com.project.models.Lecture;
 import com.project.models.LectureAttachment;
 import com.project.models.Subject;
-import com.project.models.SubjectGrade;
-import com.project.models.TestAttempt;
 import com.project.models.User;
 import com.project.models.enums.ContentStatus;
 import com.project.models.enums.CourseItemType;
-import com.project.repositories.LabSubmissionRepository;
 import com.project.repositories.LabWorkRepository;
 import com.project.repositories.LectureRepository;
-import com.project.repositories.SubjectGradeRepository;
 import com.project.repositories.SubjectRepository;
 import com.project.repositories.UserRepository;
 import com.project.services.coursecontent.ContentVisibilityService;
@@ -31,11 +25,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.NoSuchElementException;
 
 /**
@@ -55,8 +46,6 @@ public class SubjectViewService {
     private final UserRepository userRepository;
     private final LectureRepository lectureRepository;
     private final SubjectRepository subjectRepository;
-    private final LabSubmissionRepository labSubmissionRepository;
-    private final SubjectGradeRepository subjectGradeRepository;
     private final LabWorkRepository labWorkRepository;
     private final FileStorage fileStorage;
     private final CourseSectionService sectionService;
@@ -202,65 +191,5 @@ public class SubjectViewService {
                 .orElseThrow(() -> new NoSuchElementException("Файл не найден в данной лабораторной работе"));
 
         return new FileDownloadDto(fileStorage.load(attachment.getFilePath()), attachment.getOriginalFileName());
-    }
-
-    /**
-     * Рассчитывает текущий прогресс студента (сумму баллов) и итоговую оценку за курс.
-     * Итоговая оценка возвращается только при условии, что она утверждена преподавателем в ведомости.
-     *
-     * @param subjectId идентификатор предмета.
-     * @param email     email текущего студента.
-     * @return DTO с информацией об успеваемости.
-     */
-    @Transactional(readOnly = true)
-    public StudentGradeDto calculateStudentGrade(Long subjectId, String email) {
-        log.info("Calculating grade for student [{}] in subject ID: {}", email, subjectId);
-
-        User student = userRepository.findByEmail(email).orElseThrow();
-        Subject subject = subjectRepository.findById(subjectId).orElseThrow();
-
-        SubjectGrade savedGrade = subjectGradeRepository.findBySubjectIdAndStudentId(subjectId, student.getId()).orElse(null);
-
-        if (savedGrade != null && Boolean.TRUE.equals(savedGrade.getIsSigned())) {
-            float finalScore = savedGrade.getManualScore() != null ? savedGrade.getManualScore() : savedGrade.getCalculatedScore();
-            log.info("Returning signed final grade for student [{}]. Final Score: {}", email, finalScore);
-            return new StudentGradeDto(finalScore, true, savedGrade.getFinalGradeText());
-        }
-
-        float currentScore = 0f;
-
-        List<LabSubmission> submissions = labSubmissionRepository.findAllByStudentIdAndLabWorkSubjectId(student.getId(), subjectId);
-        List<Long> gradedLabWorkIds = new ArrayList<>();
-
-        for (LabSubmission sub : submissions) {
-            if (sub.getScore() != null) {
-                gradedLabWorkIds.add(sub.getLabWork().getId());
-                currentScore += sub.getScore();
-            }
-        }
-
-        if (student.getTestAttempts() != null) {
-            Map<Long, Float> maxTestScores = new HashMap<>();
-            for (TestAttempt ta : student.getTestAttempts()) {
-                if (ta.getTest().getSubject().getId().equals(subjectId) && Boolean.TRUE.equals(ta.getIsCompleted())
-                        && ta.getScore() != null) {
-                    maxTestScores.merge(ta.getTest().getId(), ta.getScore(), Math::max);
-                }
-            }
-            for (Float testScore : maxTestScores.values()) {
-                currentScore += testScore;
-            }
-        }
-
-        boolean allMandatoryLabsGraded = subject.getLabWorks().stream()
-                .filter(LabWork::getIsMandatory)
-                // Работа, которую студент не видит, допуску не мешает.
-                .filter(lab -> visibilityService.canViewItem(
-                        student, subject, CourseItemType.LAB, lab.getId(), lab.getStatus()))
-                .allMatch(lab -> gradedLabWorkIds.contains(lab.getId()));
-
-        log.info("Student [{}] current score: {}. All mandatory labs graded: {}", email, currentScore, allMandatoryLabsGraded);
-
-        return new StudentGradeDto(currentScore, allMandatoryLabsGraded, null);
     }
 }

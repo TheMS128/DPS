@@ -47,18 +47,18 @@
                            th:classappend="${gradeInfo.finalGrade != null} ? 'ei-trophy-fill' : 'ei-bar-chart-fill'"></i>
                         Ваша успеваемость
                     </h4>
-                    <p class="text-muted mb-0 small" th:if="${!gradeInfo.isAllMandatoryLabsSubmitted}">
-                        <i class="ei ei-info-circle"></i> Сдайте все обязательные практические работы, чтобы получить
-                        итоговую оценку.
+                    <p class="text-muted mb-0 small" th:if="${!gradeInfo.missingLabs.isEmpty()}">
+                        <i class="ei ei-info-circle"></i> Для итоговой оценки нужно сдать обязательные работы и дождаться их проверки:
+                        <span th:text="${#strings.listJoin(gradeInfo.missingLabs, ', ')}"></span>
                     </p>
-                    <p class="text-success fw-bold mb-0 small" th:if="${gradeInfo.isAllMandatoryLabsSubmitted}">
-                        <i class="ei ei-check-circle-fill"></i> Все обязательные работы сданы! Курс успешно завершен.
+                    <p class="text-success fw-bold mb-0 small" th:if="${gradeInfo.missingLabs.isEmpty()}">
+                        <i class="ei ei-check-circle-fill"></i> <span th:text="${gradeInfo.finalGrade != null ? 'Итоговая оценка утверждена.' : 'Все обязательные работы зачтены.'}"></span>
                     </p>
                 </div>
                 <div class="text-md-end text-start">
                     <div class="fs-5 text-muted mb-1">
-                        Текущий балл: <span class="fw-bold text-dark fs-2"
-                                            th:text="${#numbers.formatDecimal(gradeInfo.currentScore, 1, 1)}">0.0</span>
+                        <span th:text="${gradeInfo.finalGrade != null ? 'Итоговый балл:' : 'Текущий балл:'}"></span> <span class="fw-bold text-dark fs-2"
+                                            th:text="${#numbers.formatDecimal(gradeInfo.score, 1, 1)}">0.0</span>
                         <span class="fs-4">/ 100</span>
                     </div>
                     <div th:if="${gradeInfo.finalGrade != null}"
@@ -66,7 +66,7 @@
                          th:classappend="${
                              gradeInfo.finalGrade.contains('Отлично') or gradeInfo.finalGrade.contains('Зачтено') ? 'bg-success' :
                              (gradeInfo.finalGrade.contains('Хорошо') ? 'bg-info text-dark' :
-                             (gradeInfo.finalGrade.contains('Удовлетворительно') ? 'bg-warning text-dark' : 'bg-danger'))
+                             (gradeInfo.finalGrade.contains('Удовл') ? 'bg-warning text-dark' : 'bg-danger'))
                          }">
                         Итог: <span th:text="${gradeInfo.finalGrade}"></span>
                     </div>

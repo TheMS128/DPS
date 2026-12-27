@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 /**
  * DTO для формирования строки в электронной зачетной ведомости.
  * <p>
@@ -59,4 +61,14 @@ public class GradebookRowDto {
      * Флаг утверждения оценки (подпись ведомости).
      */
     private Boolean isSigned;
+
+    /**
+     * Признак проходного балла.
+     */
+    private boolean passing;
+
+    /**
+     * Обязательные лабораторные без оценки, из-за которых итог нельзя утвердить.
+     */
+    private List<String> missingLabs;
 }

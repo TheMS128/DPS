@@ -1,10 +1,14 @@
 package com.project.repositories;
 
 import com.project.models.TestAttempt;
+import com.project.repositories.projections.ItemScore;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -88,4 +92,15 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> 
      */
     @EntityGraph(attributePaths = {"student", "student.group"})
     List<TestAttempt> findByTestIdAndIsCompletedTrueOrderByScoreDesc(Long testId);
+
+    /**
+     * Возвращает лучший балл каждого студента за каждый тест предмета. Учитываются только завершённые попытки.
+     */
+    @Query("""
+            select new com.project.repositories.projections.ItemScore(a.student.id, a.test.id, max(a.score))
+            from TestAttempt a
+            where a.test.subject.id = :subjectId and a.student.id in :studentIds
+              and a.isCompleted = true and a.score is not null
+            group by a.student.id, a.test.id""")
+    List<ItemScore> findBestScores(@Param("subjectId") Long subjectId, @Param("studentIds") Collection<String> studentIds);
 }

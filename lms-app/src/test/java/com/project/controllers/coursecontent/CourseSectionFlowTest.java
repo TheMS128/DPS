@@ -17,7 +17,7 @@ import com.project.models.enums.CourseItemType;
 import com.project.models.enums.Role;
 import com.project.services.admin.AdminSubjectService;
 import com.project.services.coursecontent.CourseSectionService;
-import com.project.services.subject.SubjectViewService;
+import com.project.services.gradebook.GradebookService;
 import com.project.storage.FileStorage;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -84,7 +84,7 @@ class CourseSectionFlowTest {
     private AdminSubjectService adminSubjectService;
 
     @Autowired
-    private SubjectViewService subjectViewService;
+    private GradebookService gradebookService;
 
     @MockitoBean
     private FileStorage fileStorage;
@@ -389,7 +389,7 @@ class CourseSectionFlowTest {
     }
 
     private boolean allMandatoryLabsDone() {
-        return subjectViewService.calculateStudentGrade(subject.getId(), STUDENT).getIsAllMandatoryLabsSubmitted();
+        return gradebookService.getStudentGrade(subject.getId(), STUDENT).missingLabs().isEmpty();
     }
 
     private ResultActions submitLab() throws Exception {
