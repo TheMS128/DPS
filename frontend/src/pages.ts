@@ -5,6 +5,9 @@ export const PAGES = {
   subjects: '/subjects',
   course: '/subjects/details/:id',
   lab: '/subjects/lab',
+  test: '/subjects/start-test',
+  attempt: '/subjects/take-test',
+  testResult: '/subjects/test-result',
 } as const
 
 /** Подходит к адресу любой страницы на React, в том числе с параметрами после «?»: вместо :id стоят числа. */
@@ -15,3 +18,9 @@ export const REACT_PAGE = `(?:${Object.values(PAGES)
 export const coursePath = (id: number) => PAGES.course.replace(':id', String(id))
 
 export const labPath = (id: number) => `${PAGES.lab}?id=${id}`
+
+export const testPath = (id: number) => `${PAGES.test}?testId=${id}`
+
+export const attemptPath = (testId: number) => `${PAGES.attempt}?testId=${testId}`
+
+export const testResultPath = (attemptId: number) => `${PAGES.testResult}?attemptId=${attemptId}`

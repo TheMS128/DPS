@@ -1,14 +1,15 @@
 package com.project.services.subject;
 
-import com.project.dto.course.tests.QuestionTakeDto;
-import com.project.dto.course.tests.StartTestDto;
-import com.project.dto.course.tests.SubmitTestDto;
-import com.project.dto.course.tests.TakeTestDto;
-import com.project.dto.course.tests.UserAnswerInputDto;
+import com.project.dto.api.AnswerDto;
+import com.project.dto.api.AttemptDto;
+import com.project.dto.api.AttemptResultDto;
+import com.project.dto.api.TestPageDto;
 import com.project.models.Question;
 import com.project.models.StudentAnswer;
+import com.project.models.Subject;
 import com.project.models.TestAttempt;
 import com.project.models.User;
+import com.project.models.enums.ContentStatus;
 import com.project.models.enums.CourseItemType;
 import com.project.models.enums.Role;
 import com.project.repositories.QuestionRepository;
@@ -62,17 +63,17 @@ public class SubjectTestService {
     private final StudentAnswerRepository studentAnswerRepository;
 
     /**
-     * Собирает информацию, необходимую для отображения стартовой страницы теста.
+     * Собирает страницу теста: условия и попытки пользователя.
      * <p>
      * Если время незавершённой попытки вышло, завершает её по сохранённым ответам.
      *
      * @param testId идентификатор теста.
      * @param email  email текущего пользователя.
-     * @return DTO с данными для подготовки к тесту.
+     * @return страница теста.
      * @throws SecurityException если тест недоступен для группы студента.
      */
     @Transactional
-    public StartTestDto getStartTestInfo(Long testId, String email) {
+    public TestPageDto getTestPage(Long testId, String email) {
         log.info("User [{}] requested start info for test ID: {}", email, testId);
 
         User user = userRepository.findByEmailForUpdate(email).orElseThrow();
@@ -88,11 +89,17 @@ public class SubjectTestService {
 
         boolean canTake = hasActiveAttempt || isStaff(user) || (attemptsNotExhausted && deadlineNotPassed);
 
-        List<TestAttempt> pastAttempts = testAttemptRepository
-                .findByTestIdAndStudentIdAndIsCompletedTrueOrderByEndTimeDesc(testId, user.getId());
+        List<AttemptResultDto> results = testAttemptRepository
+                .findByTestIdAndStudentIdAndIsCompletedTrueOrderByEndTimeDesc(testId, user.getId()).stream()
+                .map(SubjectTestService::toResult)
+                .toList();
+        Subject subject = test.getSubject();
 
         log.info("Successfully compiled start info for test ID: {} requested by user [{}]", testId, email);
-        return new StartTestDto(test, attemptsUsed, canTake, hasActiveAttempt, pastAttempts);
+        return new TestPageDto(test.getId(), subject.getId(), subject.getTitle(), test.getTitle(),
+                test.getStatus() == ContentStatus.HIDDEN,
+                test.getTimeLimitMinutes(), test.getMaxAttempts(), test.getDeadline(),
+                attemptsUsed, canTake, hasActiveAttempt, results);
     }
 
     /**
@@ -116,11 +123,11 @@ public class SubjectTestService {
             int used = testAttemptRepository.countByTestIdAndStudentIdAndIsCompletedTrue(testId, user.getId());
             if (test.getMaxAttempts() != null && used >= test.getMaxAttempts()) {
                 log.warn("User [{}] has exhausted all attempts for test ID: {}", email, testId);
-                throw new IllegalStateException("Попытки исчерпаны");
+                throw new IllegalStateException("Попытки исчерпаны.");
             }
             if (test.getDeadline() != null && LocalDateTime.now().isAfter(test.getDeadline())) {
                 log.warn("Deadline passed for test ID: {} by user [{}]", testId, email);
-                throw new IllegalStateException("Срок сдачи теста истек");
+                throw new IllegalStateException("Срок сдачи теста истёк.");
             }
         }
 
@@ -140,63 +147,48 @@ public class SubjectTestService {
      *
      * @param testId идентификатор теста.
      * @param email  email текущего пользователя.
-     * @return DTO с данными активного теста.
+     * @return вопросы и сохранённые ответы.
      * @throws SecurityException     если тест недоступен.
      * @throws IllegalStateException если начатой попытки нет.
      */
     @Transactional
-    public TakeTestDto prepareTakeTest(Long testId, String email) {
+    public AttemptDto getAttempt(Long testId, String email) {
         User user = userRepository.findByEmailForUpdate(email).orElseThrow();
         com.project.models.Test test = testRepository.findById(testId).orElseThrow();
         checkAccess(user, test);
 
         TestAttempt attempt = findActiveAttempt(user, test);
         if (attempt == null) {
-            throw new IllegalStateException("Попытка не начата");
+            throw new IllegalStateException("Попытка не начата.");
         }
         if (attempt.getStudentAnswers().isEmpty()) {
             // Попытка начата до появления копий вопросов.
             createSnapshot(attempt);
         }
 
-        TakeTestDto dto = new TakeTestDto();
-        dto.setTestId(testId);
-        dto.setTestAttemptId(attempt.getId());
-        dto.setTitle(attempt.getTest().getTitle());
         LocalDateTime end = endOf(attempt);
-        dto.setSecondsLeft(end == null ? null : Math.max(0, Duration.between(LocalDateTime.now(), end).toSeconds()));
-
-        dto.setQuestions(attempt.getStudentAnswers().stream().map(answer -> {
-            QuestionTakeDto questionDto = new QuestionTakeDto();
-            questionDto.setAnswerId(answer.getId());
-            questionDto.setText(answer.getQuestionText());
-            questionDto.setPoints(answer.getMaxPoints());
-            formMapper.fillTakeForm(questionDto, answer.getContent());
-            formMapper.fillSavedAnswer(questionDto, answer.getAnswer());
-            return questionDto;
-        }).toList());
-
-        log.info("Successfully prepared TakeTestDto for test ID: {} requested by user [{}]", testId, email);
-        return dto;
+        Long secondsLeft = end == null ? null : Math.max(0, Duration.between(LocalDateTime.now(), end).toSeconds());
+        return new AttemptDto(attempt.getId(), testId, test.getTitle(), secondsLeft,
+                attempt.getStudentAnswers().stream().map(formMapper::toAttemptQuestion).toList());
     }
 
     /**
      * Сохраняет ответы незавершённой попытки, не проверяя их.
      *
-     * @param dto   изменённые ответы; остальные вопросы остаются как были.
-     * @param email email текущего пользователя.
-     * @return false, если попытка завершена или её время вышло.
+     * @param attemptId идентификатор попытки.
+     * @param answers   изменённые ответы; остальные вопросы остаются как были.
+     * @param email     email текущего пользователя.
+     * @throws IllegalStateException если попытка завершена или её время вышло.
      */
     @Transactional
-    public boolean saveAnswers(SubmitTestDto dto, String email) {
+    public void saveAnswers(Long attemptId, List<AnswerDto> answers, String email) {
         User user = userRepository.findByEmailForUpdate(email).orElseThrow();
-        TestAttempt attempt = testAttemptRepository.findByIdAndStudentId(dto.getTestAttemptId(), user.getId()).orElseThrow();
+        TestAttempt attempt = testAttemptRepository.findByIdAndStudentId(attemptId, user.getId()).orElseThrow();
         if (attempt.getIsCompleted() || isExpired(attempt, user)) {
-            log.info("Answers of user [{}] were not saved: attempt ID: {} is over", email, attempt.getId());
-            return false;
+            log.info("Answers of user [{}] were not saved: attempt ID: {} is over", email, attemptId);
+            throw new IllegalStateException("Попытка уже завершена.");
         }
-        storeAnswers(attempt, dto);
-        return true;
+        storeAnswers(attempt, answers);
     }
 
     /**
@@ -205,44 +197,45 @@ public class SubjectTestService {
      * Срок сдачи здесь не проверяется: попытка, начатая до него, принимается и после.
      * Если вышло время попытки, присланные ответы не принимаются, оцениваются только сохранённые раньше.
      *
-     * @param dto   объект с ответами пользователя.
-     * @param email email текущего пользователя.
-     * @return идентификатор завершенной попытки.
+     * @param attemptId идентификатор попытки.
+     * @param answers   ответы пользователя.
+     * @param email     email текущего пользователя.
+     * @return результат завершенной попытки.
      */
     @Transactional
-    public Long submitAndCalculateTest(SubmitTestDto dto, String email) {
-        log.info("User [{}] submitting test attempt ID: {}", email, dto.getTestAttemptId());
+    public AttemptResultDto submit(Long attemptId, List<AnswerDto> answers, String email) {
+        log.info("User [{}] submitting test attempt ID: {}", email, attemptId);
 
         User user = userRepository.findByEmailForUpdate(email).orElseThrow();
-        TestAttempt attempt = testAttemptRepository.findByIdAndStudentId(dto.getTestAttemptId(), user.getId()).orElseThrow();
+        TestAttempt attempt = testAttemptRepository.findByIdAndStudentId(attemptId, user.getId()).orElseThrow();
 
         if (attempt.getIsCompleted()) {
             log.warn("User [{}] attempted to submit an already completed attempt ID: {}", email, attempt.getId());
-            return attempt.getId();
+            return toResult(attempt);
         }
 
         if (isExpired(attempt, user)) {
             log.warn("Time limit exceeded for user [{}] on attempt ID: {}. Only saved answers are graded", email, attempt.getId());
         } else {
-            storeAnswers(attempt, dto);
+            storeAnswers(attempt, answers);
         }
         finish(attempt, LocalDateTime.now());
 
         log.info("Test attempt ID: {} submitted successfully by user [{}]. Final score: {}", attempt.getId(), email, attempt.getScore());
-        return attempt.getId();
+        return toResult(attempt);
     }
 
     /**
      * Переносит присланные ответы в попытку. Вопросы, которых нет в запросе, не меняются.
      */
-    private void storeAnswers(TestAttempt attempt, SubmitTestDto dto) {
+    private void storeAnswers(TestAttempt attempt, List<AnswerDto> sent) {
         // Перебираем вопросы попытки, а не присланные ответы: повторы и чужие вопросы не дают баллов.
-        Map<Long, UserAnswerInputDto> inputs = dto.getAnswers().stream()
-                .filter(input -> input.getAnswerId() != null)
-                .collect(Collectors.toMap(UserAnswerInputDto::getAnswerId, Function.identity(), (first, _) -> first));
+        Map<Long, AnswerDto> inputs = sent.stream()
+                .filter(input -> input.answerId() != null)
+                .collect(Collectors.toMap(AnswerDto::answerId, Function.identity(), (first, _) -> first));
 
         for (StudentAnswer answer : attempt.getStudentAnswers()) {
-            UserAnswerInputDto input = inputs.get(answer.getId());
+            AnswerDto input = inputs.get(answer.getId());
             if (input != null) {
                 answer.setAnswer(formMapper.toAnswer(answer.getContent(), input));
             }
@@ -288,22 +281,25 @@ public class SubjectTestService {
     }
 
     /**
-     * Получает сущность завершенной попытки тестирования для отображения результатов.
-     * <p>
+     * Возвращает результат завершённой попытки.
      *
      * @param attemptId идентификатор попытки.
      * @param email     email текущего пользователя.
-     * @return объект попытки тестирования.
+     * @return результат попытки.
      */
     @Transactional(readOnly = true)
-    public TestAttempt getTestResult(Long attemptId, String email) {
-        log.info("User [{}] requested test result for attempt ID: {}", email, attemptId);
-
+    public AttemptResultDto getResult(Long attemptId, String email) {
         User user = userRepository.findByEmail(email).orElseThrow();
-        TestAttempt attempt = testAttemptRepository.findByIdAndStudentId(attemptId, user.getId()).orElseThrow();
+        return testAttemptRepository.findByIdAndStudentId(attemptId, user.getId())
+                .filter(TestAttempt::getIsCompleted)
+                .map(SubjectTestService::toResult)
+                .orElseThrow();
+    }
 
-        log.info("Successfully fetched test result for attempt ID: {} requested by user [{}]", attemptId, email);
-        return attempt;
+    private static AttemptResultDto toResult(TestAttempt attempt) {
+        com.project.models.Test test = attempt.getTest();
+        return new AttemptResultDto(attempt.getId(), test.getId(), test.getTitle(), test.getSubject().getId(),
+                attempt.getEndTime(), attempt.getScore());
     }
 
     /**

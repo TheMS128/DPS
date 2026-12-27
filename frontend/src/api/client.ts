@@ -5,6 +5,11 @@ import type { components, paths } from './schema'
 export type Session = components['schemas']['SessionDto']
 export type Course = components['schemas']['CourseDto']
 export type Lab = components['schemas']['LabPageDto']
+export type Test = components['schemas']['TestPageDto']
+export type Attempt = components['schemas']['AttemptDto']
+export type Question = components['schemas']['AttemptQuestionDto']
+export type Answer = components['schemas']['AnswerDto']
+export type AttemptResult = components['schemas']['AttemptResultDto']
 export type SubjectCard = components['schemas']['SubjectCardDto']
 
 const client = createClient<paths>({
@@ -25,14 +30,31 @@ export class ApiError extends Error {
   }
 }
 
-/** Возвращает данные ответа. Остальные коды — ошибка, её обработает запрос, который ждал данные. */
-async function data<T>(call: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
+type Call<T> = Promise<{ data?: T; error?: unknown; response: Response }>
+
+/** Ждёт успешного ответа. Остальные коды — ошибка, её обработает тот, кто отправил запрос. */
+async function done<T>(call: Call<T>) {
   const { data, error, response } = await call
-  if (!response.ok || data === undefined) {
+  if (!response.ok) {
     throw new ApiError(response.status, detailOf(error))
+  }
+  return { data, status: response.status }
+}
+
+/** Возвращает данные ответа. */
+async function data<T>(call: Call<T>): Promise<T> {
+  const { data, status } = await done(call)
+  if (data === undefined) {
+    throw new ApiError(status)
   }
   return data
 }
+
+const withToken = (csrf: Session['csrf']) => ({ [csrf.headerName]: csrf.token })
+
+/** Повтор поможет при сбое сети или сервера, но не при отказе. */
+export const retryFailure = (count: number, error: Error) =>
+  count < 2 && !(error instanceof ApiError && error.status < 500)
 
 /** Текст из ответа ProblemDetail. */
 function detailOf(error: unknown) {
@@ -75,7 +97,7 @@ export function useSubmitLab(id: number, csrf: Session['csrf']) {
       return data(
         client.POST('/api/labs/{id}/submissions', {
           params: { path: { id } },
-          headers: { [csrf.headerName]: csrf.token },
+          headers: withToken(csrf),
           // Типы описывают файлы строками, поэтому тело собирается отдельно.
           body: { files: [] },
           bodySerializer: () => form,
@@ -86,5 +108,78 @@ export function useSubmitLab(id: number, csrf: Session['csrf']) {
       queryClient.setQueryData(['lab', id], lab)
       void queryClient.invalidateQueries({ queryKey: ['course', lab.subjectId] })
     },
+  })
+}
+
+/** @param id без него запрос не отправляется */
+export function useTest(id: number | undefined) {
+  return useQuery({
+    queryKey: ['test', id],
+    queryFn: id === undefined ? skipToken : () => data(client.GET('/api/tests/{id}', { params: { path: { id } } })),
+  })
+}
+
+export function useStartAttempt(testId: number, csrf: Session['csrf']) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      done(client.POST('/api/tests/{id}/attempt', { params: { path: { id: testId } }, headers: withToken(csrf) })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['test', testId] }),
+  })
+}
+
+/** Ответы дальше живут на странице, поэтому попытка читается один раз и после ухода со страницы забывается. */
+export function useAttempt(testId: number) {
+  return useQuery({
+    queryKey: ['attempt', testId],
+    queryFn: () => data(client.GET('/api/tests/{id}/attempt', { params: { path: { id: testId } } })),
+    staleTime: Infinity,
+    gcTime: 0,
+  })
+}
+
+const SAVE_TIMEOUT = 15_000
+
+/** @param leaving страницу закрывают: запрос должен её пережить */
+export const saveAnswers = (attemptId: number, answers: Answer[], csrf: Session['csrf'], leaving: boolean) =>
+  done(
+    client.PATCH('/api/attempts/{id}/answers', {
+      params: { path: { id: attemptId } },
+      headers: withToken(csrf),
+      body: { answers },
+      keepalive: leaving,
+      signal: AbortSignal.timeout(SAVE_TIMEOUT),
+    }),
+  )
+
+/** Завершает попытку. Повторять безопасно: завершённая попытка вернёт тот же результат. */
+export function useSubmitAttempt(attempt: Attempt, csrf: Session['csrf']) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (answers: Answer[]) =>
+      data(
+        client.POST('/api/attempts/{id}/result', {
+          params: { path: { id: attempt.id } },
+          headers: withToken(csrf),
+          body: { answers },
+        }),
+      ),
+    retry: retryFailure,
+    onSuccess: (result) => {
+      queryClient.setQueryData(['result', attempt.id], result)
+      void queryClient.invalidateQueries({ queryKey: ['test', attempt.testId] })
+      void queryClient.invalidateQueries({ queryKey: ['course', result.subjectId] })
+    },
+  })
+}
+
+/** @param attemptId без него запрос не отправляется */
+export function useResult(attemptId: number | undefined) {
+  return useQuery({
+    queryKey: ['result', attemptId],
+    queryFn:
+      attemptId === undefined
+        ? skipToken
+        : () => data(client.GET('/api/attempts/{id}/result', { params: { path: { id: attemptId } } })),
   })
 }

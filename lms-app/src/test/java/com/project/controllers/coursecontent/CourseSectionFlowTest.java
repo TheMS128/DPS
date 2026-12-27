@@ -391,7 +391,7 @@ class CourseSectionFlowTest {
             submitLab().andExpect(status().isForbidden());
             assertThat(em.createQuery("from LabSubmission", LabSubmission.class).getResultList()).isEmpty();
         }
-        var testPage = mockMvc.perform(get("/subjects/start-test").param("testId", test.getId().toString()).with(student()));
+        var testPage = mockMvc.perform(get("/api/tests/" + test.getId()).with(student()));
         if (testOpen) {
             testPage.andExpect(status().isOk());
         } else {

@@ -50,7 +50,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -121,7 +120,7 @@ class CourseAccessTest {
     @ValueSource(strings = {OWNER, ADMIN})
     void ownerAndAdminSeeEverything(String email) throws Exception {
         for (Course course : List.of(published, hidden)) {
-            startTest(course, email).andExpect(redirectedUrl("/subjects/take-test?testId=" + course.test().getId()));
+            startTest(course, email).andExpect(status().isNoContent());
             perform("/api/subjects", email).andExpect(content().string(containsString(course.subject().getTitle())));
             for (String page : course.pages()) {
                 perform(page, email).andExpect(status().isOk());
@@ -137,8 +136,7 @@ class CourseAccessTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/subjects/0", "/api/labs/0", "/subjects/start-test?testId=0",
-            "/subjects/test-result?attemptId=0"})
+    @ValueSource(strings = {"/api/subjects/0", "/api/labs/0", "/api/tests/0", "/api/tests/0/attempt", "/api/attempts/0/result"})
     void missingRecordIsNotFound(String page) throws Exception {
         perform(page, OWNER).andExpect(status().isNotFound());
     }
@@ -172,8 +170,7 @@ class CourseAccessTest {
     }
 
     private ResultActions startTest(Course course, String email) throws Exception {
-        ResultActions result = mockMvc.perform(post("/subjects/start-test")
-                .param("testId", course.test().getId().toString()).with(csrf()).with(as(email)));
+        ResultActions result = mockMvc.perform(post("/api/tests/" + course.test().getId() + "/attempt").with(csrf()).with(as(email)));
         sync();
         return result;
     }
@@ -213,7 +210,7 @@ class CourseAccessTest {
 
         List<String> pages() {
             return List.of("/api/subjects/" + subject.getId(), "/api/labs/" + lab.getId(),
-                    "/subjects/start-test?testId=" + test.getId(), "/subjects/take-test?testId=" + test.getId());
+                    "/api/tests/" + test.getId(), "/api/tests/" + test.getId() + "/attempt");
         }
 
         List<String> files() {

@@ -1,12 +1,12 @@
 package com.project.services.question;
 
+import com.project.dto.api.AnswerDto;
+import com.project.dto.api.AttemptQuestionDto;
+import com.project.dto.api.OptionDto;
 import com.project.dto.course.tests.AnswerOptionDto;
-import com.project.dto.course.tests.AnswerOptionTakeDto;
 import com.project.dto.course.tests.MatchingPairDto;
 import com.project.dto.course.tests.QuestionDto;
-import com.project.dto.course.tests.QuestionTakeDto;
-import com.project.dto.course.tests.UserAnswerInputDto;
-import com.project.models.enums.QuestionType;
+import com.project.models.StudentAnswer;
 import com.project.models.question.AnswerContent;
 import com.project.models.question.ChoiceAnswer;
 import com.project.models.question.ChoiceOption;
@@ -106,59 +106,55 @@ public class QuestionFormMapper {
     }
 
     /**
-     * Заполняет вопрос для студента. Верные ответы и эталон сюда не попадают.
+     * Готовит вопрос попытки для студента вместе с сохранённым ответом. Верные ответы и эталон сюда не попадают.
      */
-    public void fillTakeForm(QuestionTakeDto form, QuestionContent content) {
-        form.setType(content.type());
-        switch (content) {
-            case SingleChoiceContent single -> form.setOptions(toTakeOptions(single.options()));
-            case MultipleChoiceContent multiple -> form.setOptions(toTakeOptions(multiple.options()));
-            case MatchingContent matching -> {
-                form.setItems(toTakeItems(matching.items()));
-                form.setOptions(toTakeItems(matching.options()));
-            }
+    public AttemptQuestionDto toAttemptQuestion(StudentAnswer question) {
+        QuestionContent content = question.getContent();
+        AnswerContent answer = question.getAnswer();
+        List<OptionDto> options = switch (content) {
+            case SingleChoiceContent single -> toChoiceOptions(single.options());
+            case MultipleChoiceContent multiple -> toChoiceOptions(multiple.options());
+            case MatchingContent matching -> toItemOptions(matching.options());
             case OrderingContent ordering -> {
                 Map<String, TextItem> items = ordering.items().stream()
                         .collect(Collectors.toMap(TextItem::id, Function.identity()));
-                form.setOptions(toTakeItems(ordering.shownOrder().stream().map(items::get).toList()));
+                List<OptionDto> shown = toItemOptions(ordering.shownOrder().stream().map(items::get).toList());
+                yield answer instanceof ChoiceAnswer choice ? inOrder(shown, choice.optionIds()) : shown;
             }
-            case GapFillContent gapFill -> form.setFragments(gapFill.fragments());
-            case TrueFalseContent _, ShortAnswerContent _, NumericContent _, OpenContent _ -> form.setOptions(List.of());
-        }
+            case GapFillContent _, TrueFalseContent _, ShortAnswerContent _, NumericContent _, OpenContent _ -> List.of();
+        };
+        List<OptionDto> items = content instanceof MatchingContent matching ? toItemOptions(matching.items()) : List.of();
+        List<String> fragments = content instanceof GapFillContent gapFill ? gapFill.fragments() : List.of();
+        return new AttemptQuestionDto(question.getId(), question.getQuestionText(), content.type(), question.getMaxPoints(),
+                options, items, fragments, toSaved(question.getId(), answer));
     }
 
     /**
-     * Возвращает на форму студента сохранённый ответ.
-     *
-     * @param form   форма, уже заполненная вопросом
-     * @param answer ответ или {@code null}, если его ещё нет
+     * Возвращает сохранённый ответ в том же виде, в котором его присылает интерфейс.
      */
-    public void fillSavedAnswer(QuestionTakeDto form, AnswerContent answer) {
-        UserAnswerInputDto saved = form.getSaved();
-        switch (answer) {
-            case ChoiceAnswer choice when form.getType() == QuestionType.ORDERING ->
-                    form.setOptions(inOrder(form.getOptions(), choice.optionIds()));
-            case ChoiceAnswer choice -> saved.setSelectedOptionIds(choice.optionIds());
-            case TrueFalseAnswer trueFalse -> saved.setTextAnswer(String.valueOf(trueFalse.value()));
-            case MatchingAnswer matching -> saved.setPairs(matching.pairs());
-            case GapFillAnswer gapFill -> saved.setGaps(gapFill.values());
-            case TextAnswer text -> saved.setTextAnswer(text.text());
-            case null -> { }
-        }
+    private AnswerDto toSaved(Long id, AnswerContent answer) {
+        return switch (answer) {
+            case ChoiceAnswer choice -> new AnswerDto(id, choice.optionIds(), null, null, null);
+            case TrueFalseAnswer trueFalse -> new AnswerDto(id, null, String.valueOf(trueFalse.value()), null, null);
+            case MatchingAnswer matching -> new AnswerDto(id, null, null, matching.pairs(), null);
+            case GapFillAnswer gapFill -> new AnswerDto(id, null, null, null, gapFill.values());
+            case TextAnswer text -> new AnswerDto(id, null, text.text(), null, null);
+            case null -> new AnswerDto(id, null, null, null, null);
+        };
     }
 
     /**
-     * Извлекает ответ студента из формы.
+     * Извлекает ответ студента из запроса.
      *
      * @return ответ или {@code null}, если студент ничего не ввёл
      */
-    public AnswerContent toAnswer(QuestionContent content, UserAnswerInputDto input) {
+    public AnswerContent toAnswer(QuestionContent content, AnswerDto input) {
         return switch (content) {
             case SingleChoiceContent _, MultipleChoiceContent _, OrderingContent _ -> {
-                List<String> ids = input.getSelectedOptionIds();
-                yield ids == null || ids.isEmpty() ? null : new ChoiceAnswer(List.copyOf(ids));
+                List<String> ids = input.selectedOptionIds();
+                yield ids.isEmpty() ? null : new ChoiceAnswer(ids);
             }
-            case TrueFalseContent _ -> switch (input.getTextAnswer()) {
+            case TrueFalseContent _ -> switch (input.text()) {
                 case "true" -> new TrueFalseAnswer(true);
                 case "false" -> new TrueFalseAnswer(false);
                 case null, default -> null;
@@ -167,7 +163,7 @@ public class QuestionFormMapper {
                 // Берём только элементы этого вопроса: лишние ключи из запроса не сохраняем.
                 Map<String, String> pairs = new LinkedHashMap<>();
                 for (TextItem item : matching.items()) {
-                    String optionId = input.getPairs().get(item.id());
+                    String optionId = input.pairs().get(item.id());
                     if (optionId != null && !optionId.isBlank()) {
                         pairs.put(item.id(), optionId);
                     }
@@ -175,14 +171,14 @@ public class QuestionFormMapper {
                 yield pairs.isEmpty() ? null : new MatchingAnswer(pairs);
             }
             case GapFillContent gapFill -> {
-                List<String> given = input.getGaps();
+                List<String> given = input.gaps();
                 List<String> values = IntStream.range(0, gapFill.gaps().size())
                         .mapToObj(i -> i < given.size() ? strip(given.get(i)) : "")
                         .toList();
                 yield values.stream().allMatch(String::isEmpty) ? null : new GapFillAnswer(values);
             }
             case ShortAnswerContent _, NumericContent _, OpenContent _ -> {
-                String text = input.getTextAnswer();
+                String text = input.text();
                 yield text == null || text.isBlank() ? null : new TextAnswer(text);
             }
         };
@@ -260,27 +256,20 @@ public class QuestionFormMapper {
         return forms;
     }
 
-    private List<AnswerOptionTakeDto> toTakeOptions(List<ChoiceOption> options) {
-        return options.stream().map(option -> toTakeOption(option.id(), option.text())).toList();
+    private List<OptionDto> toChoiceOptions(List<ChoiceOption> options) {
+        return options.stream().map(option -> new OptionDto(option.id(), option.text())).toList();
     }
 
-    private List<AnswerOptionTakeDto> toTakeItems(List<TextItem> items) {
-        return items.stream().map(item -> toTakeOption(item.id(), item.text())).toList();
+    private List<OptionDto> toItemOptions(List<TextItem> items) {
+        return items.stream().map(item -> new OptionDto(item.id(), item.text())).toList();
     }
 
     /**
      * Расставляет элементы в заданном порядке. Не упомянутые в нём остаются в конце: ответ пришёл из запроса и может быть неполным.
      */
-    private List<AnswerOptionTakeDto> inOrder(List<AnswerOptionTakeDto> options, List<String> ids) {
+    private List<OptionDto> inOrder(List<OptionDto> options, List<String> ids) {
         return options.stream()
-                .sorted(Comparator.comparingInt(option -> ids.contains(option.getId()) ? ids.indexOf(option.getId()) : ids.size()))
+                .sorted(Comparator.comparingInt(option -> ids.contains(option.id()) ? ids.indexOf(option.id()) : ids.size()))
                 .toList();
-    }
-
-    private AnswerOptionTakeDto toTakeOption(String id, String text) {
-        AnswerOptionTakeDto form = new AnswerOptionTakeDto();
-        form.setId(id);
-        form.setText(text);
-        return form;
     }
 }

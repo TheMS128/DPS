@@ -6,6 +6,9 @@ import { LoadError, Loading } from './layout/LoadState'
 import { LabPage } from './lab/LabPage'
 import { PAGES } from './pages'
 import { SubjectsPage } from './subjects/SubjectsPage'
+import { AttemptPage } from './testing/AttemptPage'
+import { ResultPage } from './testing/ResultPage'
+import { TestPage } from './testing/TestPage'
 
 export function App() {
   const session = useSession()
@@ -25,6 +28,9 @@ export function App() {
             <Route path={PAGES.subjects} element={<SubjectsPage role={session.data.role} />} />
             <Route path={PAGES.course} element={<CoursePage />} />
             <Route path={PAGES.lab} element={<LabPage csrf={session.data.csrf} />} />
+            <Route path={PAGES.test} element={<TestPage csrf={session.data.csrf} />} />
+            <Route path={PAGES.attempt} element={<AttemptPage csrf={session.data.csrf} />} />
+            <Route path={PAGES.testResult} element={<ResultPage />} />
           </Routes>
         </div>
       </main>

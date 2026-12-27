@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Container, Modal, Nav, Navbar, NavDropdown } from 'react-bootstrap'
 import { useMatch, useSearchParams } from 'react-router'
-import { useLab, type Session } from '../api/client'
+import { useLab, useResult, useTest, type Session } from '../api/client'
 import { PAGES } from '../pages'
 import { buildMenu, type OpenItem } from './menu'
 import { MenuEntry, PostItem } from './MenuEntry'
@@ -9,6 +9,8 @@ import { MenuEntry, PostItem } from './MenuEntry'
 export function Header({ session }: { session: Session }) {
   const [aboutOpen, setAboutOpen] = useState(false)
   const open = useOpenItem()
+  // Во время теста меню выключено, чтобы не уйти со страницы случайно.
+  const inAttempt = useMatch(PAGES.attempt) !== null
 
   return (
     <header>
@@ -22,9 +24,11 @@ export function Header({ session }: { session: Session }) {
           <Navbar.Toggle aria-controls="main-menu" label="Меню" />
           <Navbar.Collapse id="main-menu">
             <Nav className="flex-grow-1 ms-lg-3">
-              <Nav.Link href="/">Главная</Nav.Link>
+              <Nav.Link href="/" disabled={inAttempt}>
+                Главная
+              </Nav.Link>
               {buildMenu(session.role, open).map((group) => (
-                <NavDropdown key={group.title} title={group.title}>
+                <NavDropdown key={group.title} title={group.title} disabled={inAttempt}>
                   {group.items.map((item, index) => (
                     <MenuEntry key={index} item={item} csrf={session.csrf} />
                   ))}
@@ -37,7 +41,7 @@ export function Header({ session }: { session: Session }) {
               </NavDropdown>
             </Nav>
             <Nav className="align-items-center">
-              <NavDropdown title={<b>{session.email}</b>} align="end">
+              <NavDropdown title={<b>{session.email}</b>} align="end" disabled={inAttempt}>
                 <NavDropdown.Item href="/account/password">Сменить пароль</NavDropdown.Item>
                 <PostItem title="Выйти" csrf={session.csrf} action="/logout" className="text-danger" />
               </NavDropdown>
@@ -59,15 +63,22 @@ export function Header({ session }: { session: Session }) {
   )
 }
 
-/** У лабораторной курс известен только из ответа сервера. Запрос тот же, что у самой страницы, второй раз он не уходит. */
+/** У лабораторной и теста курс известен только из ответа сервера. Запрос тот же, что у самой страницы, второй раз он не уходит. */
 function useOpenItem(): OpenItem {
   const course = useMatch(PAGES.course)
-  const onLab = useMatch(PAGES.lab) !== null
-  const [params] = useSearchParams()
-  const lab = useLab(onLab ? Number(params.get('id')) : undefined)
+  const lab = useLab(useOpenId(PAGES.lab, 'id')).data
+  const test = useTest(useOpenId(PAGES.test, 'testId')).data
+  const result = useResult(useOpenId(PAGES.testResult, 'attemptId')).data
 
   if (course) {
     return { courseId: Number(course.params.id) }
   }
-  return onLab && lab.data ? { courseId: lab.data.subjectId, labId: lab.data.id } : {}
+  return { courseId: lab?.subjectId ?? test?.subjectId ?? result?.subjectId, labId: lab?.id }
+}
+
+/** Идентификатор из параметра адреса, если открыта указанная страница. */
+function useOpenId(page: string, name: string) {
+  const opened = useMatch(page) !== null
+  const [params] = useSearchParams()
+  return opened ? Number(params.get(name)) : undefined
 }

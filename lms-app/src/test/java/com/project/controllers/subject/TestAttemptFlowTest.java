@@ -1,10 +1,11 @@
 package com.project.controllers.subject;
 
-import com.project.dto.course.tests.AnswerOptionTakeDto;
+import com.project.dto.api.AnswerDto;
+import com.project.dto.api.AttemptDto;
+import com.project.dto.api.AttemptQuestionDto;
+import com.project.dto.api.OptionDto;
 import com.project.dto.course.tests.MatchingPairDto;
 import com.project.dto.course.tests.QuestionDto;
-import com.project.dto.course.tests.QuestionTakeDto;
-import com.project.dto.course.tests.TakeTestDto;
 import com.project.models.Group;
 import com.project.models.Question;
 import com.project.models.StudentAnswer;
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
@@ -45,20 +47,26 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 
+import static com.project.controllers.subject.Answers.choice;
+import static com.project.controllers.subject.Answers.gaps;
+import static com.project.controllers.subject.Answers.pairs;
+import static com.project.controllers.subject.Answers.text;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasProperty;
 import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -107,7 +115,7 @@ class TestAttemptFlowTest {
 
     @Test
     void scoresAnswersAndStoresThem() throws Exception {
-        TakeTestDto form = take();
+        AttemptDto form = take();
 
         submit(form, "s1", "m1");
 
@@ -119,15 +127,31 @@ class TestAttemptFlowTest {
     }
 
     @Test
+    void resultIsShownOnlyToOwnerAfterFinish() throws Exception {
+        AttemptDto form = take();
+        String result = "/api/attempts/" + form.id() + "/result";
+        mockMvc.perform(get(result).with(student())).andExpect(status().isNotFound());
+
+        mockMvc.perform(post(result).with(student()).contentType(MediaType.APPLICATION_JSON).content(Answers.json()))
+                .andExpect(status().isForbidden());
+        submit(form, "s1", "m1");
+
+        mockMvc.perform(get(result).with(student())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.score").value(13.0)).andExpect(jsonPath("$.testId").value(test.getId()))
+                .andExpect(jsonPath("$.subjectId").value(subject.getId()));
+        mockMvc.perform(get(result).with(teacher())).andExpect(status().isNotFound());
+        openTest().andExpect(jsonPath("$.results.length()").value(1)).andExpect(jsonPath("$.results[0].score").value(13.0));
+    }
+
+    @Test
     void reopeningKeepsQuestionsAndOptionOrder() throws Exception {
-        assertThat(take().getQuestions()).isEqualTo(take().getQuestions());
+        assertThat(take().questions()).isEqualTo(take().questions());
     }
 
     @Test
     void openingPagesDoesNotStartAttempt() throws Exception {
-        mockMvc.perform(get("/subjects/take-test").with(student()).param("testId", test.getId().toString()))
-                .andExpect(redirectedUrl(startPage()));
-        openStartPage().andExpect(model().attribute("hasActiveAttempt", false));
+        openAttempt(test).andExpect(status().isConflict());
+        openTest().andExpect(jsonPath("$.hasActiveAttempt").value(false));
         sync();
 
         assertThat(attempts()).isEmpty();
@@ -139,38 +163,38 @@ class TestAttemptFlowTest {
 
         submit(take(), "s1", "m1");
 
-        start(test).andExpect(redirectedUrl(startPage()));
-        openStartPage().andExpect(model().attribute("canTake", false));
+        start(test).andExpect(status().isConflict()).andExpect(jsonPath("$.detail").isNotEmpty());
+        openTest().andExpect(jsonPath("$.canTake").value(false));
         assertThat(attempts()).hasSize(1);
     }
 
     @Test
     void attemptStartedBeforeDeadlineIsAcceptedAfterIt() throws Exception {
-        TakeTestDto form = take();
+        AttemptDto form = take();
         change(target -> target.setDeadline(LocalDateTime.now().minusMinutes(1)));
 
-        openStartPage().andExpect(model().attribute("canTake", true));
-        assertThat(take().getTestAttemptId()).isEqualTo(form.getTestAttemptId());
+        openTest().andExpect(jsonPath("$.canTake").value(true));
+        assertThat(take().id()).isEqualTo(form.id());
         submit(form, "s1", "m1");
 
         assertThat(attempt(form).getScore()).isEqualTo(13f);
-        start(test).andExpect(redirectedUrl(startPage()));
+        start(test).andExpect(status().isConflict()).andExpect(jsonPath("$.detail").isNotEmpty());
         assertThat(attempts()).hasSize(1);
     }
 
     @Test
     void pageShowsTimeLeftByServerClock() throws Exception {
-        assertThat(take().getSecondsLeft()).as("без лимита").isNull();
+        assertThat(take().secondsLeft()).as("без лимита").isNull();
         change(target -> target.setTimeLimitMinutes(10));
         startedMinutesAgo(4);
 
-        assertThat(take().getSecondsLeft()).isBetween(300L, 360L);
+        assertThat(take().secondsLeft()).isBetween(300L, 360L);
     }
 
     @Test
     void answersSentByTimerAreAccepted() throws Exception {
         change(target -> target.setTimeLimitMinutes(10));
-        TakeTestDto form = take();
+        AttemptDto form = take();
         startedMinutesAgo(11);
 
         submit(form, "s1", "m1");
@@ -181,7 +205,7 @@ class TestAttemptFlowTest {
     @Test
     void answersSentTooLateGiveNoPoints() throws Exception {
         change(target -> target.setTimeLimitMinutes(10));
-        TakeTestDto form = take();
+        AttemptDto form = take();
         startedMinutesAgo(13);
 
         submit(form, "s1", "m1");
@@ -195,12 +219,12 @@ class TestAttemptFlowTest {
             target.setTimeLimitMinutes(10);
             target.setMaxAttempts(1);
         });
-        TakeTestDto form = take();
+        AttemptDto form = take();
         startedMinutesAgo(60);
 
-        start(test).andExpect(redirectedUrl(startPage()));
-        openStartPage().andExpect(status().isOk())
-                .andExpect(model().attribute("canTake", false)).andExpect(model().attribute("attemptsUsed", 1));
+        start(test).andExpect(status().isConflict()).andExpect(jsonPath("$.detail").isNotEmpty());
+        openTest().andExpect(status().isOk())
+                .andExpect(jsonPath("$.canTake").value(false)).andExpect(jsonPath("$.attemptsUsed").value(1));
         sync();
 
         TestAttempt closed = attempt(form);
@@ -208,8 +232,8 @@ class TestAttemptFlowTest {
         assertThat(closed.getScore()).isZero();
         assertThat(closed.getEndTime()).isEqualTo(closed.getStartTime().plusMinutes(10));
         assertThat(attempts()).hasSize(1);
-        mockMvc.perform(get("/subjects/test-result").with(student()).param("attemptId", closed.getId().toString()))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/attempts/" + closed.getId() + "/result").with(student()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.score").value(0.0));
     }
 
     @Test
@@ -217,16 +241,10 @@ class TestAttemptFlowTest {
         com.project.models.Test other = createTest(ContentStatus.PUBLISHED);
         createQuestion(other, 50, new SingleChoiceContent(List.of(
                 new ChoiceOption("x1", "Верный", true), new ChoiceOption("x2", "Неверный", false))));
-        TakeTestDto form = take();
-        String own = form.getQuestions().getFirst().getAnswerId().toString();
-        String foreign = take(other).getQuestions().getFirst().getAnswerId().toString();
+        AttemptDto form = take();
+        AttemptDto foreign = take(other);
 
-        mockMvc.perform(post("/subjects/submit-test").with(csrf()).with(student())
-                        .param("testAttemptId", form.getTestAttemptId().toString())
-                        .param("answers[0].answerId", own).param("answers[0].selectedOptionIds", "s1")
-                        .param("answers[1].answerId", own).param("answers[1].selectedOptionIds", "s1")
-                        .param("answers[2].answerId", foreign).param("answers[2].selectedOptionIds", "x1"))
-                .andExpect(status().is3xxRedirection());
+        submit(form, choice(form, 0, "s1"), choice(form, 0, "s1"), choice(foreign, 0, "x1"));
         sync();
 
         assertThat(attempt(form).getScore()).isEqualTo(10f);
@@ -234,7 +252,7 @@ class TestAttemptFlowTest {
 
     @Test
     void editingQuestionDoesNotChangeStartedAttempt() throws Exception {
-        TakeTestDto form = take();
+        AttemptDto form = take();
 
         mockMvc.perform(post("/course-content/test/question-edit").with(csrf()).with(teacher())
                         .param("id", single.getId().toString())
@@ -246,14 +264,14 @@ class TestAttemptFlowTest {
         sync();
         assertThat(em.find(Question.class, single.getId()).getText()).isEqualTo("Новый текст");
 
-        assertThat(take().getQuestions()).isEqualTo(form.getQuestions());
+        assertThat(take().questions()).isEqualTo(form.questions());
         submit(form, "s1", "m1");
         assertThat(attempt(form).getScore()).isEqualTo(13f);
     }
 
     @Test
     void answeredQuestionCanBeDeleted() throws Exception {
-        TakeTestDto form = take();
+        AttemptDto form = take();
         submit(form, "s1", "m1");
 
         mockMvc.perform(post("/course-content/test/question-delete").with(csrf()).with(teacher())
@@ -272,13 +290,12 @@ class TestAttemptFlowTest {
         com.project.models.Test hidden = createTest(ContentStatus.HIDDEN);
         sync();
 
-        for (String page : List.of("/subjects/start-test", "/subjects/take-test")) {
-            mockMvc.perform(get(page).with(student()).param("testId", hidden.getId().toString()))
-                    .andExpect(status().isForbidden());
+        for (String page : List.of("", "/attempt")) {
+            mockMvc.perform(get("/api/tests/" + hidden.getId() + page).with(student())).andExpect(status().isForbidden());
         }
         start(hidden).andExpect(status().isForbidden());
-        mockMvc.perform(get("/subjects/start-test").with(teacher()).param("testId", hidden.getId().toString()))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/tests/" + hidden.getId()).with(teacher()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.hidden").value(true));
     }
 
     @Test
@@ -313,15 +330,8 @@ class TestAttemptFlowTest {
         mockMvc.perform(get("/course-content/test/questions").with(teacher()).param("testId", simple.getId().toString()))
                 .andExpect(status().isOk());
 
-        TakeTestDto form = take(simple);
-        var request = post("/subjects/submit-test").with(csrf()).with(student())
-                .param("testAttemptId", form.getTestAttemptId().toString());
-        List<String> answers = List.of("false", "протокол tcp", "3.15");
-        for (int i = 0; i < answers.size(); i++) {
-            request.param("answers[" + i + "].answerId", form.getQuestions().get(i).getAnswerId().toString());
-            request.param("answers[" + i + "].textAnswer", answers.get(i));
-        }
-        mockMvc.perform(request).andExpect(status().is3xxRedirection());
+        AttemptDto form = take(simple);
+        submit(form, text(form, 0, "false"), text(form, 1, "протокол tcp"), text(form, 2, "3.15"));
         sync();
 
         assertThat(attempt(form).getStudentAnswers()).extracting(StudentAnswer::getPointsScored).containsExactly(5f, 5f, 5f);
@@ -348,19 +358,13 @@ class TestAttemptFlowTest {
         assertThat(matchingForm.getPairs()).extracting(MatchingPairDto::getLeft).containsExactly("HTTP", "HTTPS", "");
         assertThat(matchingForm.getPairs()).extracting(MatchingPairDto::getRight).containsExactly("80", "443", "22");
 
-        TakeTestDto form = take(target);
-        QuestionTakeDto matching = form.getQuestions().getFirst();
-        QuestionTakeDto ordering = form.getQuestions().getLast();
-        mockMvc.perform(post("/subjects/submit-test").with(csrf()).with(student())
-                        .param("testAttemptId", form.getTestAttemptId().toString())
-                        .param("answers[0].answerId", matching.getAnswerId().toString())
-                        .param("answers[0].pairs[" + id(matching.getItems(), "HTTP") + "]", id(matching.getOptions(), "80"))
-                        .param("answers[0].pairs[" + id(matching.getItems(), "HTTPS") + "]", id(matching.getOptions(), "22"))
-                        .param("answers[0].pairs[extra]", "x")
-                        .param("answers[1].answerId", ordering.getAnswerId().toString())
-                        .param("answers[1].selectedOptionIds", id(ordering.getOptions(), "SYN"),
-                                id(ordering.getOptions(), "SYN-ACK"), id(ordering.getOptions(), "ACK")))
-                .andExpect(status().is3xxRedirection());
+        AttemptDto form = take(target);
+        AttemptQuestionDto matching = form.questions().getFirst();
+        AttemptQuestionDto ordering = form.questions().getLast();
+        submit(form,
+                pairs(form, 0, Map.of(id(matching.items(), "HTTP"), id(matching.options(), "80"),
+                        id(matching.items(), "HTTPS"), id(matching.options(), "22"), "extra", "x")),
+                choice(form, 1, id(ordering.options(), "SYN"), id(ordering.options(), "SYN-ACK"), id(ordering.options(), "ACK")));
         sync();
 
         List<StudentAnswer> answers = attempt(form).getStudentAnswers();
@@ -378,14 +382,8 @@ class TestAttemptFlowTest {
         mockMvc.perform(get("/course-content/test/question-edit").with(teacher())
                         .param("id", questions(target).getFirst().getId().toString()))
                 .andExpect(model().attribute("questionDto", hasProperty("forgiveTypos", is(true))));
-        TakeTestDto form = take(target);
-        mockMvc.perform(post("/subjects/submit-test").with(csrf()).with(student())
-                        .param("testAttemptId", form.getTestAttemptId().toString())
-                        .param("answers[0].answerId", form.getQuestions().getFirst().getAnswerId().toString())
-                        .param("answers[0].textAnswer", "чотертый")
-                        .param("answers[1].answerId", form.getQuestions().getLast().getAnswerId().toString())
-                        .param("answers[1].textAnswer", "чотертый"))
-                .andExpect(status().is3xxRedirection());
+        AttemptDto form = take(target);
+        submit(form, text(form, 0, "чотертый"), text(form, 1, "чотертый"));
         sync();
 
         assertThat(attempt(form).getStudentAnswers()).extracting(StudentAnswer::getPointsScored).containsExactly(5f, 0f);
@@ -425,7 +423,7 @@ class TestAttemptFlowTest {
         assertThat(questions(target)).extracting(Question::getType).containsExactly(QuestionType.values());
         mockMvc.perform(get("/course-content/test/questions").with(teacher()).param("testId", target.getId().toString()))
                 .andExpect(status().isOk());
-        assertThat(take(target).getQuestions()).hasSize(QuestionType.values().length);
+        assertThat(take(target).questions()).hasSize(QuestionType.values().length);
     }
 
     @Test
@@ -470,19 +468,9 @@ class TestAttemptFlowTest {
         mockMvc.perform(get("/course-content/test/question-edit").with(teacher())
                         .param("id", questions(target).getFirst().getId().toString()))
                 .andExpect(content().string(containsString("[[80]] у [[HTTP|http]]")));
-        start(target);
-        mockMvc.perform(get("/subjects/take-test").with(student()).param("testId", target.getId().toString()))
-                .andExpect(content().string(containsString("&lt;b&gt;Порт&lt;/b&gt;")))
-                .andExpect(content().string(not(containsString("HTTP"))));
-        sync();
-        TakeTestDto form = take(target);
-
-        mockMvc.perform(post("/subjects/submit-test").with(csrf()).with(student())
-                        .param("testAttemptId", form.getTestAttemptId().toString())
-                        .param("answers[0].answerId", form.getQuestions().getFirst().getAnswerId().toString())
-                        .param("answers[0].gaps[1]", "HTTP")
-                        .param("answers[0].gaps[7]", "лишний"))
-                .andExpect(status().is3xxRedirection());
+        AttemptDto form = take(target);
+        assertThat(form.questions().getFirst().fragments()).containsExactly("<b>Порт</b> ", " у ", "");
+        submit(form, gaps(form, 0, "", "HTTP", "лишний"));
         sync();
 
         StudentAnswer answer = attempt(form).getStudentAnswers().getFirst();
@@ -507,8 +495,8 @@ class TestAttemptFlowTest {
                 .with(csrf()).with(user));
     }
 
-    private static String id(List<AnswerOptionTakeDto> options, String text) {
-        return options.stream().filter(option -> option.getText().equals(text)).findFirst().orElseThrow().getId();
+    private static String id(List<OptionDto> options, String text) {
+        return options.stream().filter(option -> option.text().equals(text)).findFirst().orElseThrow().id();
     }
 
     private void create(com.project.models.Test target, String type, String... fields) throws Exception {
@@ -526,45 +514,44 @@ class TestAttemptFlowTest {
         return List.copyOf(em.find(com.project.models.Test.class, target.getId()).getQuestions());
     }
 
-    private TakeTestDto take() throws Exception {
+    private AttemptDto take() throws Exception {
         return take(test);
     }
 
-    private TakeTestDto take(com.project.models.Test target) throws Exception {
-        start(target);
-        var result = mockMvc.perform(get("/subjects/take-test").with(student()).param("testId", target.getId().toString()))
-                .andExpect(status().isOk())
-                .andReturn();
+    private AttemptDto take(com.project.models.Test target) throws Exception {
+        start(target).andExpect(status().isNoContent());
+        AttemptDto attempt = Answers.read(openAttempt(target).andExpect(status().isOk()).andReturn(), AttemptDto.class);
         sync();
-        return (TakeTestDto) result.getModelAndView().getModel().get("takeTestDto");
+        return attempt;
     }
 
     private ResultActions start(com.project.models.Test target) throws Exception {
-        ResultActions result = mockMvc.perform(post("/subjects/start-test").with(csrf()).with(student())
-                .param("testId", target.getId().toString()));
+        ResultActions result = mockMvc.perform(
+                post("/api/tests/" + target.getId() + "/attempt").with(csrf()).with(student()));
         sync();
         return result;
     }
 
-    private void submit(TakeTestDto form, String... optionIds) throws Exception {
-        var request = post("/subjects/submit-test").with(csrf()).with(student())
-                .param("testAttemptId", form.getTestAttemptId().toString());
-        for (int i = 0; i < optionIds.length; i++) {
-            QuestionTakeDto question = form.getQuestions().get(i);
-            request.param("answers[" + i + "].answerId", question.getAnswerId().toString());
-            request.param("answers[" + i + "].selectedOptionIds", optionIds[i]);
-        }
-        mockMvc.perform(request)
-                .andExpect(redirectedUrl("/subjects/test-result?attemptId=" + form.getTestAttemptId()));
+    private ResultActions openAttempt(com.project.models.Test target) throws Exception {
+        return mockMvc.perform(get("/api/tests/" + target.getId() + "/attempt").with(student()));
+    }
+
+    /**
+     * Отвечает на первые вопросы: по одному варианту на вопрос.
+     */
+    private void submit(AttemptDto form, String... optionIds) throws Exception {
+        submit(form, IntStream.range(0, optionIds.length).mapToObj(i -> choice(form, i, optionIds[i])).toArray(AnswerDto[]::new));
+    }
+
+    private void submit(AttemptDto form, AnswerDto... answers) throws Exception {
+        mockMvc.perform(post("/api/attempts/" + form.id() + "/result").with(csrf()).with(student())
+                        .contentType(MediaType.APPLICATION_JSON).content(Answers.json(answers)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(form.id()));
         sync();
     }
 
-    private String startPage() {
-        return "/subjects/start-test?testId=" + test.getId();
-    }
-
-    private ResultActions openStartPage() throws Exception {
-        return mockMvc.perform(get(startPage()).with(student()));
+    private ResultActions openTest() throws Exception {
+        return mockMvc.perform(get("/api/tests/" + test.getId()).with(student()));
     }
 
     private void change(Consumer<com.project.models.Test> change) {
@@ -581,8 +568,8 @@ class TestAttemptFlowTest {
         return em.createQuery("from TestAttempt", TestAttempt.class).getResultList();
     }
 
-    private TestAttempt attempt(TakeTestDto form) {
-        return em.find(TestAttempt.class, form.getTestAttemptId());
+    private TestAttempt attempt(AttemptDto form) {
+        return em.find(TestAttempt.class, form.id());
     }
 
     private com.project.models.Test createTest(ContentStatus status) {
