@@ -1,10 +1,15 @@
 import { useState } from 'react'
 import { Container, Modal, Nav, Navbar, NavDropdown } from 'react-bootstrap'
+import { useMatch } from 'react-router'
 import type { Session } from '../api/client'
+import { PAGES } from '../pages'
 import { buildMenu } from './menu'
+import { MenuEntry, PostItem } from './MenuEntry'
 
 export function Header({ session }: { session: Session }) {
   const [aboutOpen, setAboutOpen] = useState(false)
+  const course = useMatch(PAGES.course)
+  const courseId = course ? Number(course.params.id) : undefined
 
   return (
     <header>
@@ -19,17 +24,11 @@ export function Header({ session }: { session: Session }) {
           <Navbar.Collapse id="main-menu">
             <Nav className="flex-grow-1 ms-lg-3">
               <Nav.Link href="/">Главная</Nav.Link>
-              {buildMenu(session.role).map((group) => (
+              {buildMenu(session.role, courseId).map((group) => (
                 <NavDropdown key={group.title} title={group.title}>
-                  {group.items.map((item, index) =>
-                    item === 'divider' ? (
-                      <NavDropdown.Divider key={index} />
-                    ) : (
-                      <NavDropdown.Item key={index} href={item.href} disabled={!item.href}>
-                        {item.title}
-                      </NavDropdown.Item>
-                    ),
-                  )}
+                  {group.items.map((item, index) => (
+                    <MenuEntry key={index} item={item} csrf={session.csrf} />
+                  ))}
                 </NavDropdown>
               ))}
               <NavDropdown title="Справка">
@@ -41,12 +40,7 @@ export function Header({ session }: { session: Session }) {
             <Nav className="align-items-center">
               <NavDropdown title={<b>{session.email}</b>} align="end">
                 <NavDropdown.Item href="/account/password">Сменить пароль</NavDropdown.Item>
-                <form action="/logout" method="post">
-                  <input type="hidden" name={session.csrf.parameterName} value={session.csrf.token} />
-                  <NavDropdown.Item as="button" type="submit" className="text-danger">
-                    Выйти
-                  </NavDropdown.Item>
-                </form>
+                <PostItem title="Выйти" csrf={session.csrf} action="/logout" className="text-danger" />
               </NavDropdown>
             </Nav>
           </Navbar.Collapse>

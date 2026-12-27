@@ -6,12 +6,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 /**
  * Страницы, перенесённые на React. Адреса прежние, поэтому старые ссылки работают.
  * <p>
- * Перенёс страницу — добавь её адрес сюда и в {@code frontend/src/App.tsx}.
+ * Перенёс страницу — добавь её адрес сюда и в {@code frontend/src/pages.ts}.
  */
 @Controller
 public class FrontendController {
 
-    @GetMapping("/subjects")
+    @GetMapping({"/subjects", "/subjects/details/{id:\\d+}"})
     public String index() {
         return "forward:/app/index.html";
     }

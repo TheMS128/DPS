@@ -55,6 +55,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -144,8 +145,10 @@ class CourseSectionFlowTest {
         details(student()).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Лекция о маршрутах")))
                 .andExpect(content().string(containsString("Тест о протоколах")))
-                .andExpect(content().string(containsString("/subjects/lab?id=" + lab.getId())))
-                .andExpect(content().string(containsString("Не сдано")));
+                .andExpect(content().string(containsString("lecture.pdf")))
+                .andExpect(jsonPath("$.sections[2].items[0].lab.id").value(lab.getId()))
+                .andExpect(jsonPath("$.sections[2].items[0].lab.state").value("NOT_SUBMITTED"))
+                .andExpect(jsonPath("$.grade.missingWorks.length()").value(2));
         expectAccess(true, true, true);
     }
 
@@ -158,8 +161,11 @@ class CourseSectionFlowTest {
 
         details(student()).andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Лекция о маршрутах"))))
-                .andExpect(content().string(containsString("В курсе пока нет материалов")));
-        details(teacher()).andExpect(content().string(containsString("Лекция о маршрутах")));
+                .andExpect(jsonPath("$.sections").isEmpty());
+        details(teacher()).andExpect(jsonPath("$.sections[0].hidden").value(true))
+                .andExpect(jsonPath("$.sections[0].items[0].title").value("Лекция о маршрутах"))
+                .andExpect(jsonPath("$.sections[2].items[0].lab.state").isEmpty())
+                .andExpect(jsonPath("$.grade").isEmpty());
         expectAccess(false, false, false);
     }
 
@@ -225,6 +231,7 @@ class CourseSectionFlowTest {
 
         submitLab().andExpect(redirectedUrl("/subjects/lab?id=" + lab.getId()));
         sync();
+        details(student()).andExpect(jsonPath("$.sections[2].items[0].lab.state").value("ON_REVIEW"));
 
         mockMvc.perform(get("/subjects/lab").param("id", lab.getId().toString()).with(student()))
                 .andExpect(content().string(containsString("Отправлено на проверку")))
@@ -402,7 +409,7 @@ class CourseSectionFlowTest {
     }
 
     private ResultActions details(RequestPostProcessor user) throws Exception {
-        return mockMvc.perform(get("/subjects/details/{id}", subject.getId()).with(user));
+        return mockMvc.perform(get("/api/subjects/{id}", subject.getId()).with(user));
     }
 
     private ResultActions change(String path, Object... params) throws Exception {

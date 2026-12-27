@@ -1,30 +1,52 @@
 import type { Session } from '../api/client'
+import { coursePath, PAGES } from '../pages'
 
 type Role = Session['role']
 
-/** Пункт меню. Без адреса он выключен: ему нужен открытый курс, тест или работа. */
-export type MenuItem = { title: string; href?: string } | 'divider'
+/** Пункт меню: ссылка, форма или вложенное меню. Без них он выключен: ему нужен открытый курс, тест или работа. */
+export type MenuItem =
+  | { title: string; href?: string; form?: { action: string; fields: Record<string, string> }; items?: MenuItem[] }
+  | 'divider'
 
 export interface MenuGroup {
   title: string
   items: MenuItem[]
 }
 
-/** Меню повторяет templates/fragments/layout.html: пока часть страниц на Thymeleaf, правится в двух местах. */
-export function buildMenu(role: Role): MenuGroup[] {
+/**
+ * Меню повторяет templates/fragments/layout.html: пока часть страниц на Thymeleaf, правится в двух местах.
+ *
+ * @param courseId открытый курс
+ */
+export function buildMenu(role: Role, courseId?: number): MenuGroup[] {
   const admin = role === 'ROLE_ADMIN'
   const staff = admin || role === 'ROLE_TEACHER'
   const groups: MenuGroup[] = []
+
+  /** Страница управления открытым курсом. */
+  const course = (title: string, path: string, hash = ''): MenuItem =>
+    courseId === undefined ? { title } : { title, href: `/course-content${path}?subjectId=${courseId}${hash}` }
+  const submenu = (title: string, items: MenuItem[]): MenuItem => (courseId === undefined ? { title } : { title, items })
+  const status = (title: string, value: string): MenuItem => ({
+    title,
+    form: { action: '/course-content/change-subject-status', fields: { subjectId: String(courseId), status: value } },
+  })
 
   if (staff || role === 'ROLE_STUDENT') {
     groups.push({
       title: 'Курсы',
       items: [
-        admin ? { title: 'Все курсы', href: '/admin/subject/manage' } : { title: 'Мои курсы', href: '/subjects' },
+        admin ? { title: 'Все курсы', href: '/admin/subject/manage' } : { title: 'Мои курсы', href: PAGES.subjects },
         'divider',
-        ...(staff ? [{ title: 'Панель курса' }] : []),
-        { title: 'Страница курса' },
-        ...(staff ? (['divider', { title: 'Доступ групп…' }, { title: 'Статус' }] as const) : []),
+        ...(staff ? [course('Панель курса', '')] : []),
+        { title: 'Страница курса', href: courseId === undefined ? undefined : coursePath(courseId) },
+        ...(staff
+          ? ([
+              'divider',
+              course('Доступ групп…', '', '#groups'),
+              submenu('Статус', [status('Опубликован', 'PUBLISHED'), status('Скрыт', 'HIDDEN')]),
+            ] satisfies MenuItem[])
+          : []),
       ],
     })
   }
@@ -32,15 +54,20 @@ export function buildMenu(role: Role): MenuGroup[] {
     groups.push({
       title: 'Содержание',
       items: [
-        { title: 'Разделы' },
+        course('Разделы', '/sections'),
         'divider',
-        { title: 'Лекции' },
-        { title: 'Тесты' },
-        { title: 'Практика' },
+        course('Лекции', '/lectures'),
+        course('Тесты', '/tests'),
+        course('Практика', '/labs'),
         'divider',
         { title: 'Вопросы теста' },
         'divider',
-        { title: 'Создать' },
+        submenu('Создать', [
+          course('Лекцию…', '/lecture/create'),
+          course('Тест…', '/test/create'),
+          { title: 'Вопрос…' },
+          course('Работу…', '/lab/create'),
+        ]),
       ],
     })
     groups.push({
@@ -50,7 +77,7 @@ export function buildMenu(role: Role): MenuGroup[] {
         { title: 'Статистика теста' },
         { title: 'Выгрузить результаты' },
         'divider',
-        { title: 'Ведомость' },
+        course('Ведомость', '/gradebook'),
       ],
     })
   }

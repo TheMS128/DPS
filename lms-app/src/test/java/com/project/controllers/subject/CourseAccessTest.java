@@ -137,7 +137,7 @@ class CourseAccessTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/subjects/details/0", "/subjects/lab?id=0", "/subjects/start-test?testId=0",
+    @ValueSource(strings = {"/api/subjects/0", "/subjects/lab?id=0", "/subjects/start-test?testId=0",
             "/subjects/test-result?attemptId=0"})
     void missingRecordIsNotFound(String page) throws Exception {
         perform(page, OWNER).andExpect(status().isNotFound());
@@ -212,7 +212,7 @@ class CourseAccessTest {
     private record Course(Subject subject, Lecture lecture, com.project.models.Test test, LabWork lab) {
 
         List<String> pages() {
-            return List.of("/subjects/details/" + subject.getId(), "/subjects/lab?id=" + lab.getId(),
+            return List.of("/api/subjects/" + subject.getId(), "/subjects/lab?id=" + lab.getId(),
                     "/subjects/start-test?testId=" + test.getId(), "/subjects/take-test?testId=" + test.getId());
         }
 

@@ -1,8 +1,9 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { REACT_PAGE } from './src/pages'
 
 // Всё, кроме страниц на React и файлов самого Vite, в разработке отдаёт lms-app (другой адрес — в переменной LMS_URL).
-const backend = '^/(?!subjects/?(\\?.*)?$|@|src/|node_modules/)'
+const backend = `^(?!${REACT_PAGE}(\\?.*)?$|/(@|src/|node_modules/))`
 
 export default defineConfig(({ command }) => ({
   // Сборку lms-app отдаёт из /app, сервер разработки работает от корня.

@@ -2,6 +2,7 @@ package com.project.controllers.api;
 
 import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.util.Json;
+import io.swagger.v3.oas.models.media.JsonSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -78,15 +79,29 @@ class OpenApiContractTest {
                 if (record.isRecord() && schema != null) {
                     schema.setRequired(List.copyOf(schema.getProperties().keySet()));
                     for (RecordComponent component : record.getRecordComponents()) {
-                        Schema<?> property = schema.getProperties().get(component.getName());
                         if (component.getAnnotatedType().isAnnotationPresent(Nullable.class)) {
-                            property.setTypes(new TreeSet<>(property.getTypes()));
-                            property.getTypes().add("null");
+                            schema.getProperties().compute(component.getName(), (_, property) -> orNull(property));
                         }
                     }
                 }
                 return resolved;
             };
+        }
+
+        /**
+         * К простому типу null добавляется прямо, а ссылка на другую запись становится выбором из двух.
+         */
+        private static Schema<?> orNull(Schema<?> property) {
+            Schema<Object> nullable = new JsonSchema();
+            nullable.addType("null");
+            if (property.get$ref() != null) {
+                return new JsonSchema().anyOf(List.of(property, nullable));
+            }
+            if (property.getAnyOf() == null) {
+                property.setTypes(new TreeSet<>(property.getTypes()));
+                property.getTypes().add("null");
+            }
+            return property;
         }
 
         @Bean
