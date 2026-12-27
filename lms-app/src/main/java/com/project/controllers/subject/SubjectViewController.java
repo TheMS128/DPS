@@ -4,6 +4,7 @@ import com.project.controllers.FileDownloads;
 import com.project.dto.subjects.StudentGradeDto;
 import com.project.dto.subjects.SubjectDetailsDto;
 import com.project.models.LabWork;
+import com.project.services.gradebook.GradebookService;
 import com.project.services.lab.LabService;
 import com.project.services.subject.SubjectViewService;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ public class SubjectViewController {
 
     private final SubjectViewService subjectViewService;
     private final LabService labService;
+    private final GradebookService gradebookService;
 
     /**
      * Отображает детальную информацию по конкретному предмету.
@@ -63,7 +65,7 @@ public class SubjectViewController {
             model.addAttribute("mySubmissions", labService.getStudentSubmissionsMap(id, auth.getName()));
 
             if (dto.isStudent()) {
-                StudentGradeDto gradeInfo = subjectViewService.calculateStudentGrade(id, auth.getName());
+                StudentGradeDto gradeInfo = gradebookService.getStudentGrade(id, auth.getName());
                 model.addAttribute("gradeInfo", gradeInfo);
                 log.info("Calculated current grade for student [{}] in subject ID: {}", auth.getName(), id);
             }

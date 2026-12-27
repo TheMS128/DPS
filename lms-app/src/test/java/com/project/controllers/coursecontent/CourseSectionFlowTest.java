@@ -17,7 +17,7 @@ import com.project.models.enums.CourseItemType;
 import com.project.models.enums.Role;
 import com.project.services.admin.AdminSubjectService;
 import com.project.services.coursecontent.CourseSectionService;
-import com.project.services.subject.SubjectViewService;
+import com.project.services.gradebook.GradebookService;
 import com.project.storage.FileStorage;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -84,7 +84,7 @@ class CourseSectionFlowTest {
     private AdminSubjectService adminSubjectService;
 
     @Autowired
-    private SubjectViewService subjectViewService;
+    private GradebookService gradebookService;
 
     @MockitoBean
     private FileStorage fileStorage;
@@ -176,13 +176,16 @@ class CourseSectionFlowTest {
     }
 
     @Test
-    void hiddenMandatoryLabDoesNotBlockAdmission() {
-        assertThat(allMandatoryLabsDone()).isFalse();
+    void hiddenMandatoryWorksDoNotBlockGrade() {
+        assertThat(missingWorks()).containsExactly(lab.getTitle(), test.getTitle());
 
         sectionService.changeSectionStatus(section(2), ContentStatus.HIDDEN);
         sync();
+        assertThat(missingWorks()).containsExactly(test.getTitle());
 
-        assertThat(allMandatoryLabsDone()).isTrue();
+        sectionService.changeSectionStatus(section(1), ContentStatus.HIDDEN);
+        sync();
+        assertThat(missingWorks()).isEmpty();
     }
 
     @Test
@@ -388,8 +391,8 @@ class CourseSectionFlowTest {
         }
     }
 
-    private boolean allMandatoryLabsDone() {
-        return subjectViewService.calculateStudentGrade(subject.getId(), STUDENT).getIsAllMandatoryLabsSubmitted();
+    private List<String> missingWorks() {
+        return gradebookService.getStudentGrade(subject.getId(), STUDENT).missingWorks();
     }
 
     private ResultActions submitLab() throws Exception {

@@ -4,6 +4,7 @@ import com.project.dto.subjects.FileDownloadDto;
 import com.project.dto.subjects.StudentGradeDto;
 import com.project.dto.subjects.SubjectDetailsDto;
 import com.project.models.Subject;
+import com.project.services.gradebook.GradebookService;
 import com.project.services.lab.LabService;
 import com.project.services.subject.SubjectViewService;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.Collections;
+import java.util.List;
 
 import static com.project.models.enums.Role.ROLE_STUDENT;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,6 +46,9 @@ class SubjectViewControllerTest {
     @MockitoBean
     private LabService labService;
 
+    @MockitoBean
+    private GradebookService gradebookService;
+
     @Test
     void detailsReturnsViewForAuthorizedStudent() throws Exception {
         Long subjectId = 1L;
@@ -56,12 +61,9 @@ class SubjectViewControllerTest {
         when(subjectViewService.getSubjectDetails(eq(subjectId), eq(email), anyBoolean())).thenReturn(mockDto);
         when(labService.getStudentSubmissionsMap(eq(subjectId), eq(email))).thenReturn(Collections.emptyMap());
 
-        StudentGradeDto mockGrade = new StudentGradeDto();
-        mockGrade.setCurrentScore(0f);
-        mockGrade.setIsAllMandatoryLabsSubmitted(true);
-        mockGrade.setFinalGrade("2 (Неудовлетворительно)");
+        StudentGradeDto mockGrade = new StudentGradeDto(0, List.of(), "2 (Неудовл.)");
 
-        when(subjectViewService.calculateStudentGrade(eq(subjectId), eq(email))).thenReturn(mockGrade);
+        when(gradebookService.getStudentGrade(eq(subjectId), eq(email))).thenReturn(mockGrade);
 
         MvcResult result = mockMvc.perform(get("/subjects/details/{id}", subjectId)
                         .with(user(email).authorities(auth)))

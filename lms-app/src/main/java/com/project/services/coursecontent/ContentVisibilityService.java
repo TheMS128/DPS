@@ -38,9 +38,16 @@ public class ContentVisibilityService {
      */
     public boolean canViewItem(User user, Subject subject, CourseItemType type, Long itemId, ContentStatus status) {
         return managesSubject(user, subject)
-                || status == ContentStatus.PUBLISHED
-                && itemRepository.existsByTypeAndItemIdAndSectionStatus(type, itemId, ContentStatus.PUBLISHED)
+                || isPublished(type, itemId, status)
                 && canViewSubject(user, subject);
+    }
+
+    /**
+     * Опубликованы ли элемент и его раздел. Статус предмета и записанные группы не учитываются.
+     */
+    public boolean isPublished(CourseItemType type, Long itemId, ContentStatus status) {
+        return status == ContentStatus.PUBLISHED
+                && itemRepository.existsByTypeAndItemIdAndSectionStatus(type, itemId, ContentStatus.PUBLISHED);
     }
 
     private boolean managesSubject(User user, Subject subject) {

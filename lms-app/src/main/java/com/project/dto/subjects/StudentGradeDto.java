@@ -1,34 +1,13 @@
 package com.project.dto.subjects;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import java.util.List;
 
 /**
- * DTO для отображения текущей успеваемости в личном кабинете студента.
- * <p>
- * Используется для визуализации прогресса по конкретной дисциплине.
+ * Успеваемость студента на странице курса.
  *
- * @author Anonymous
- * @version 1.0
+ * @param score       накопленный балл, а после утверждения ведомости — итоговый
+ * @param missingWorks обязательные лабораторные без оценки и непройденные тесты; после утверждения список пуст
+ * @param finalGrade  итоговая оценка или null, пока преподаватель её не утвердил
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public class StudentGradeDto {
-
-    /**
-     * Текущий накопленный балл студента.
-     */
-    private Float currentScore;
-
-    /**
-     * Флаг выполнения всех обязательных лабораторных работ.
-     */
-    private Boolean isAllMandatoryLabsSubmitted;
-
-    /**
-     * Прогнозируемая или итоговая оценка строкой.
-     */
-    private String finalGrade;
+public record StudentGradeDto(float score, List<String> missingWorks, String finalGrade) {
 }

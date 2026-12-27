@@ -2,13 +2,11 @@ package com.project.services.gradebook;
 
 import com.project.dto.subjects.AdjustGradeDto;
 import com.project.dto.subjects.GradebookRowDto;
-import com.project.models.LabSubmission;
+import com.project.dto.subjects.StudentGradeDto;
 import com.project.models.Subject;
 import com.project.models.SubjectGrade;
-import com.project.models.TestAttempt;
 import com.project.models.User;
 import com.project.repositories.GroupRepository;
-import com.project.repositories.LabSubmissionRepository;
 import com.project.repositories.SubjectGradeRepository;
 import com.project.repositories.SubjectRepository;
 import com.project.repositories.UserRepository;
@@ -40,13 +38,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class GradebookService {
 
-    private static final float MAX_FINAL_SCORE = 100;
-
     private final SubjectRepository subjectRepository;
     private final UserRepository userRepository;
     private final GroupRepository groupRepository;
     private final SubjectGradeRepository subjectGradeRepository;
-    private final LabSubmissionRepository labSubmissionRepository;
+    private final CourseProgressService progressService;
 
     /**
      * Генерирует электронную ведомость для указанного учебного предмета.
@@ -78,26 +74,31 @@ public class GradebookService {
         Map<String, SubjectGrade> savedGrades = subjectGradeRepository.findAllBySubjectId(subjectId).stream()
                 .collect(Collectors.toMap(g -> g.getStudent().getId(), Function.identity()));
 
+        Map<String, CourseProgress> progress = progressService.calculate(subject, students.stream().map(User::getId).toList());
         List<GradebookRowDto> rows = new ArrayList<>();
 
         for (User student : students) {
             SubjectGrade savedGrade = savedGrades.get(student.getId());
 
-            float calculatedScore = calculateRawScore(subjectId, student.getId());
-            float activeScore = savedGrade != null && savedGrade.getManualScore() != null
-                    ? savedGrade.getManualScore() : calculatedScore;
-
-            String finalGradeText = mapScoreToGrade(activeScore, subject.getAssessmentType().name());
+            boolean signed = savedGrade != null && savedGrade.getIsSigned();
+            Float manualScore = savedGrade != null ? savedGrade.getManualScore() : null;
+            CourseProgress current = progress.get(student.getId());
+            // Утверждённая оценка показывается такой, какой её подписали, даже если баллы потом изменились.
+            float calculatedScore = signed ? savedGrade.getCalculatedScore() : current.score();
+            float activeScore = manualScore != null ? manualScore : calculatedScore;
 
             rows.add(GradebookRowDto.builder()
                     .studentId(student.getId())
                     .studentName(student.getFullName())
                     .groupName(student.getGroup() != null ? student.getGroup().getGroupName() : "Без группы")
                     .calculatedScore(calculatedScore)
-                    .manualScore(savedGrade != null ? savedGrade.getManualScore() : null)
-                    .finalGradeText(finalGradeText)
+                    .manualScore(manualScore)
+                    .finalGradeText(signed ? savedGrade.getFinalGradeText()
+                            : GradeScale.toText(activeScore, subject.getAssessmentType()))
+                    .passing(GradeScale.isPassing(activeScore, subject.getAssessmentType()))
+                    .missingWorks(signed || manualScore != null ? List.of() : current.missingWorks())
                     .teacherComment(savedGrade != null ? savedGrade.getTeacherComment() : null)
-                    .isSigned(savedGrade != null && savedGrade.getIsSigned())
+                    .isSigned(signed)
                     .build());
         }
 
@@ -124,7 +125,7 @@ public class GradebookService {
                 teacherEmail, dto.getStudentId(), dto.getSubjectId());
 
         // Условие записано от обратного, чтобы не пропустить NaN.
-        if (!(dto.getManualScore() >= 0 && dto.getManualScore() <= MAX_FINAL_SCORE)) {
+        if (!(dto.getManualScore() >= 0 && dto.getManualScore() <= GradeScale.MAX_SCORE)) {
             throw new IllegalArgumentException("Итоговый балл должен быть от 0 до 100.");
         }
 
@@ -154,10 +155,10 @@ public class GradebookService {
             throw new IllegalStateException("Оценка уже утверждена и не может быть изменена.");
         }
 
-        grade.setCalculatedScore(calculateRawScore(dto.getSubjectId(), dto.getStudentId()));
+        grade.setCalculatedScore(progressService.calculate(subject, dto.getStudentId()).score());
         grade.setManualScore(dto.getManualScore());
         grade.setTeacherComment(dto.getTeacherComment());
-        grade.setFinalGradeText(mapScoreToGrade(dto.getManualScore(), subject.getAssessmentType().name()));
+        grade.setFinalGradeText(GradeScale.toText(dto.getManualScore(), subject.getAssessmentType()));
 
         subjectGradeRepository.save(grade);
         log.info("Grade successfully adjusted manually to {} for student ID: {} in subject ID: {}",
@@ -171,13 +172,15 @@ public class GradebookService {
      * Устанавливает дату подписания, после чего оценка становится доступной студенту и
      * недоступной для дальнейшего редактирования.
      * <p>
-     * Блокирует подписание, если итоговая оценка является неудовлетворительной.
+     * Автоматический балл пересчитывается в момент подписания. Подписать нельзя неудовлетворительную оценку, уже
+     * подписанную и автоматическую без обязательных работ. Балл, выставленный вручную с обоснованием,
+     * обязательных работ не требует: так преподаватель засчитывает курс по своему решению.
      *
      * @param subjectId    идентификатор учебного предмета.
      * @param studentId    уникальный строковый идентификатор студента (UUID).
      * @param teacherEmail email преподавателя, подписывающего оценку.
      * @throws NoSuchElementException если преподаватель, предмет или студент не найдены в БД.
-     * @throws IllegalStateException если оценка ниже порогового значения (неудовлетворительно).
+     * @throws IllegalStateException если подписать оценку нельзя.
      */
     @Transactional
     public void signGrade(Long subjectId, String studentId, String teacherEmail) {
@@ -207,26 +210,28 @@ public class GradebookService {
                         .student(student)
                         .build());
 
-        if (grade.getCalculatedScore() == null) {
-            grade.setCalculatedScore(calculateRawScore(subjectId, studentId));
+        if (grade.getIsSigned()) {
+            log.warn("Blocked repeated signing for student ID: {} in subject ID: {}", studentId, subjectId);
+            throw new IllegalStateException("Оценка уже утверждена.");
         }
 
-        float activeScore = grade.getManualScore() != null ? grade.getManualScore() : grade.getCalculatedScore();
+        CourseProgress progress = progressService.calculate(subject, studentId);
+        if (grade.getManualScore() == null && !progress.missingWorks().isEmpty()) {
+            log.warn("Blocked signing without mandatory works for student ID: {} in subject ID: {}", studentId, subjectId);
+            throw new IllegalStateException("Невозможно утвердить оценку: не выполнены обязательные работы ("
+                    + String.join(", ", progress.missingWorks()) + ").");
+        }
 
-        boolean isCredit = "CREDIT".equalsIgnoreCase(subject.getAssessmentType().name());
-        boolean isFailingGrade = isCredit ? activeScore < 60 : activeScore <= 60;
-
-        if (isFailingGrade) {
+        float activeScore = grade.getManualScore() != null ? grade.getManualScore() : progress.score();
+        if (!GradeScale.isPassing(activeScore, subject.getAssessmentType())) {
             log.warn("Blocked attempt to sign a failing grade (score: {}) for student ID: {} in subject ID: {}",
                     activeScore, studentId, subjectId);
             throw new IllegalStateException(
                     "Невозможно утвердить неудовлетворительную оценку. Студент должен быть отправлен на пересдачу.");
         }
 
-        if (grade.getManualScore() == null) {
-            grade.setFinalGradeText(mapScoreToGrade(grade.getCalculatedScore(), subject.getAssessmentType().name()));
-        }
-
+        grade.setCalculatedScore(progress.score());
+        grade.setFinalGradeText(GradeScale.toText(activeScore, subject.getAssessmentType()));
         grade.setIsSigned(true);
         grade.setSignedAt(LocalDateTime.now());
         grade.setSignedByTeacher(teacher);
@@ -236,72 +241,26 @@ public class GradebookService {
                 studentId, subjectId, teacherEmail);
     }
 
+    /**
+     * Возвращает успеваемость студента для страницы курса: утверждённую оценку или накопленный на сегодня балл.
+     */
+    @Transactional(readOnly = true)
+    public StudentGradeDto getStudentGrade(Long subjectId, String email) {
+        User student = userRepository.findByEmail(email).orElseThrow();
+        SubjectGrade saved = subjectGradeRepository.findBySubjectIdAndStudentId(subjectId, student.getId()).orElse(null);
+        if (saved != null && saved.getIsSigned()) {
+            float score = saved.getManualScore() != null ? saved.getManualScore() : saved.getCalculatedScore();
+            return new StudentGradeDto(score, List.of(), saved.getFinalGradeText());
+        }
+
+        CourseProgress progress = progressService.calculate(subjectRepository.findById(subjectId).orElseThrow(), student.getId());
+        return new StudentGradeDto(progress.score(), progress.missingWorks(), null);
+    }
+
     private void checkEnrolled(User student, Subject subject) {
         if (!groupRepository.existsByStudentsContainingAndSubjectsContaining(student, subject)) {
             log.warn("Student ID: {} is not enrolled in subject ID: {}", student.getId(), subject.getId());
             throw new IllegalStateException("Студент не записан на этот предмет.");
-        }
-    }
-
-    /**
-     * Рассчитывает сырой автоматический балл студента на основе сданных работ.
-     * <p>
-     * Складывает баллы только за проверенные преподавателем лабораторные работы,
-     * а также добавляет максимальный балл среди завершенных попыток каждого теста.
-     *
-     * @param subjectId идентификатор предмета.
-     * @param studentId идентификатор студента.
-     * @return сумма баллов за лабораторные работы и тесты.
-     */
-    private float calculateRawScore(Long subjectId, String studentId) {
-        float score = 0f;
-
-        List<LabSubmission> submissions = labSubmissionRepository
-                .findAllByStudentIdAndLabWorkSubjectId(studentId, subjectId);
-        for (LabSubmission sub : submissions) {
-            if (sub.getScore() != null) {
-                score += sub.getScore();
-            }
-        }
-
-        User student = userRepository.findById(studentId).orElse(null);
-        if (student != null && student.getTestAttempts() != null) {
-            Map<Long, Float> maxTestScores = new java.util.HashMap<>();
-            for (TestAttempt ta : student.getTestAttempts()) {
-                if (ta.getTest().getSubject().getId().equals(subjectId) && Boolean.TRUE.equals(ta.getIsCompleted())
-                        && ta.getScore() != null) {
-                    maxTestScores.merge(ta.getTest().getId(), ta.getScore(), Math::max);
-                }
-            }
-            for (Float testScore : maxTestScores.values()) {
-                score += testScore;
-            }
-        }
-
-        return score;
-    }
-
-    /**
-     * Преобразует числовой балл в текстовое представление оценки согласно форме контроля.
-     *
-     * @param score          накопленный балл (0-100).
-     * @param assessmentType тип итоговой аттестации (CREDIT, DIFF_CREDIT, EXAM).
-     * @return строковое представление оценки.
-     */
-    private String mapScoreToGrade(float score, String assessmentType) {
-        if ("CREDIT".equalsIgnoreCase(assessmentType)) {
-            return score >= 60 ? "Зачтено" : "Не зачтено";
-        } else {
-            if (score <= 60) {
-                return "2 (Неудовл.)";
-            }
-            if (score <= 72) {
-                return "3 (Удовл.)";
-            }
-            if (score <= 90) {
-                return "4 (Хорошо)";
-            }
-            return "5 (Отлично)";
         }
     }
 }
