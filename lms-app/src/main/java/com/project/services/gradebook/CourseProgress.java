@@ -6,7 +6,8 @@ import java.util.List;
  * Успеваемость студента по предмету.
  *
  * @param score       сумма баллов, не больше {@link GradeScale#MAX_SCORE}
- * @param missingLabs названия обязательных лабораторных без оценки; пока список не пуст, автоматической оценки нет
+ * @param missingWorks названия обязательных лабораторных без оценки и обязательных тестов без завершённой попытки;
+ *                     пока список не пуст, автоматический балл утвердить нельзя
  */
-public record CourseProgress(float score, List<String> missingLabs) {
+public record CourseProgress(float score, List<String> missingWorks) {
 }

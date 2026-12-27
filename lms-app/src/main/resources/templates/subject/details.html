@@ -47,12 +47,12 @@
                            th:classappend="${gradeInfo.finalGrade != null} ? 'ei-trophy-fill' : 'ei-bar-chart-fill'"></i>
                         Ваша успеваемость
                     </h4>
-                    <p class="text-muted mb-0 small" th:if="${!gradeInfo.missingLabs.isEmpty()}">
-                        <i class="ei ei-info-circle"></i> Для итоговой оценки нужно сдать обязательные работы и дождаться их проверки:
-                        <span th:text="${#strings.listJoin(gradeInfo.missingLabs, ', ')}"></span>
+                    <p class="text-muted mb-0 small" th:if="${!gradeInfo.missingWorks.isEmpty()}">
+                        <i class="ei ei-info-circle"></i> Для итоговой оценки нужны все обязательные работы: лабораторные с оценкой и пройденные тесты. Осталось:
+                        <span th:text="${#strings.listJoin(gradeInfo.missingWorks, ', ')}"></span>
                     </p>
-                    <p class="text-success fw-bold mb-0 small" th:if="${gradeInfo.missingLabs.isEmpty()}">
-                        <i class="ei ei-check-circle-fill"></i> <span th:text="${gradeInfo.finalGrade != null ? 'Итоговая оценка утверждена.' : 'Все обязательные работы зачтены.'}"></span>
+                    <p class="text-success fw-bold mb-0 small" th:if="${gradeInfo.missingWorks.isEmpty()}">
+                        <i class="ei ei-check-circle-fill"></i> <span th:text="${gradeInfo.finalGrade != null ? 'Итоговая оценка утверждена.' : 'Все обязательные работы выполнены.'}"></span>
                     </p>
                 </div>
                 <div class="text-md-end text-start">

@@ -64,7 +64,7 @@
                     </tr>
 
                     <tr th:unless="${#lists.isEmpty(rows)}" th:each="row : ${rows}" class="grade-row" th:data-group="${row.groupName}"
-                        th:with="isFailing=${!row.passing}, noLabs=${!row.missingLabs.isEmpty()}">
+                        th:with="isFailing=${!row.passing}, unfinished=${!row.missingWorks.isEmpty()}">
 
                         <td class="px-4 fw-bold">
                             <i class="ei ei-person-circle text-secondary me-2"></i>
@@ -95,9 +95,9 @@
 
                         <td class="text-center">
                             <span th:if="${row.isSigned}" class="badge bg-success"><i class="ei ei-lock-fill"></i> Утверждено</span>
-                            <span th:if="${!row.isSigned and !isFailing and !noLabs}" class="badge bg-warning text-dark"><i class="ei ei-unlock-fill"></i> В процессе</span>
-                            <span th:if="${!row.isSigned and !isFailing and noLabs}" class="badge bg-warning text-dark"><i class="ei ei-exclamation-triangle"></i> Нет обязательных работ</span>
-                            <div th:if="${!row.isSigned and noLabs}" class="small text-muted mt-1" th:text="|Не зачтены: ${#strings.listJoin(row.missingLabs, ', ')}|"></div>
+                            <span th:if="${!row.isSigned and !isFailing and !unfinished}" class="badge bg-warning text-dark"><i class="ei ei-unlock-fill"></i> В процессе</span>
+                            <span th:if="${!row.isSigned and !isFailing and unfinished}" class="badge bg-warning text-dark"><i class="ei ei-exclamation-triangle"></i> Нет обязательных работ</span>
+                            <div th:if="${!row.isSigned and unfinished}" class="small text-muted mt-1" th:text="|Не выполнены: ${#strings.listJoin(row.missingWorks, ', ')}|"></div>
                             <span th:if="${!row.isSigned and isFailing}" class="badge bg-danger"><i class="ei ei-exclamation-triangle"></i> На пересдачу</span>
                         </td>
 
@@ -109,7 +109,7 @@
                                     <i class="ei ei-pencil"></i>
                                 </button>
 
-                                <form th:if="${!row.isSigned and !isFailing and !noLabs}" th:action="@{/course-content/gradebook/sign}" method="post" class="m-0 p-0" data-confirm="После утверждения оценку нельзя будет изменить. Продолжить?">
+                                <form th:if="${!row.isSigned and !isFailing and !unfinished}" th:action="@{/course-content/gradebook/sign}" method="post" class="m-0 p-0" data-confirm="После утверждения оценку нельзя будет изменить. Продолжить?">
                                     <input type="hidden" name="subjectId" th:value="${subject.id}"/>
                                     <input type="hidden" name="studentId" th:value="${row.studentId}"/>
                                     <button type="submit" class="btn btn-sm btn-success rounded-start-0" title="Утвердить оценку">
@@ -117,10 +117,10 @@
                                     </button>
                                 </form>
 
-                                <button th:if="${!row.isSigned and (isFailing or noLabs)}" type="button"
+                                <button th:if="${!row.isSigned and (isFailing or unfinished)}" type="button"
                                         class="btn btn-sm btn-outline-danger rounded-start-0"
                                         th:data-alert="${isFailing ? 'Невозможно утвердить неудовлетворительную оценку. Студент должен сдать недостающие работы или отправиться на пересдачу.'
-                                                : 'Не зачтены обязательные работы. Проверьте их или выставьте балл вручную с пояснением.'}"
+                                                : 'Не выполнены обязательные работы. Проверьте сданное или выставьте балл вручную с пояснением.'}"
                                         title="Утверждение заблокировано">
                                     <i class="ei ei-slash-circle"></i>
                                 </button>

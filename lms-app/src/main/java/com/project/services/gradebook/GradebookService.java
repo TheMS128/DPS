@@ -96,7 +96,7 @@ public class GradebookService {
                     .finalGradeText(signed ? savedGrade.getFinalGradeText()
                             : GradeScale.toText(activeScore, subject.getAssessmentType()))
                     .passing(GradeScale.isPassing(activeScore, subject.getAssessmentType()))
-                    .missingLabs(signed || manualScore != null ? List.of() : current.missingLabs())
+                    .missingWorks(signed || manualScore != null ? List.of() : current.missingWorks())
                     .teacherComment(savedGrade != null ? savedGrade.getTeacherComment() : null)
                     .isSigned(signed)
                     .build());
@@ -173,7 +173,7 @@ public class GradebookService {
      * недоступной для дальнейшего редактирования.
      * <p>
      * Автоматический балл пересчитывается в момент подписания. Подписать нельзя неудовлетворительную оценку, уже
-     * подписанную и автоматическую без обязательных лабораторных. Балл, выставленный вручную с обоснованием,
+     * подписанную и автоматическую без обязательных работ. Балл, выставленный вручную с обоснованием,
      * обязательных работ не требует: так преподаватель засчитывает курс по своему решению.
      *
      * @param subjectId    идентификатор учебного предмета.
@@ -216,10 +216,10 @@ public class GradebookService {
         }
 
         CourseProgress progress = progressService.calculate(subject, studentId);
-        if (grade.getManualScore() == null && !progress.missingLabs().isEmpty()) {
-            log.warn("Blocked signing without mandatory labs for student ID: {} in subject ID: {}", studentId, subjectId);
-            throw new IllegalStateException("Невозможно утвердить оценку: не зачтены обязательные работы ("
-                    + String.join(", ", progress.missingLabs()) + ").");
+        if (grade.getManualScore() == null && !progress.missingWorks().isEmpty()) {
+            log.warn("Blocked signing without mandatory works for student ID: {} in subject ID: {}", studentId, subjectId);
+            throw new IllegalStateException("Невозможно утвердить оценку: не выполнены обязательные работы ("
+                    + String.join(", ", progress.missingWorks()) + ").");
         }
 
         float activeScore = grade.getManualScore() != null ? grade.getManualScore() : progress.score();
@@ -254,7 +254,7 @@ public class GradebookService {
         }
 
         CourseProgress progress = progressService.calculate(subjectRepository.findById(subjectId).orElseThrow(), student.getId());
-        return new StudentGradeDto(progress.score(), progress.missingLabs(), null);
+        return new StudentGradeDto(progress.score(), progress.missingWorks(), null);
     }
 
     private void checkEnrolled(User student, Subject subject) {

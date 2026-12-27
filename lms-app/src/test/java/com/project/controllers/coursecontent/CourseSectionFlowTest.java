@@ -176,13 +176,16 @@ class CourseSectionFlowTest {
     }
 
     @Test
-    void hiddenMandatoryLabDoesNotBlockAdmission() {
-        assertThat(allMandatoryLabsDone()).isFalse();
+    void hiddenMandatoryWorksDoNotBlockGrade() {
+        assertThat(missingWorks()).containsExactly(lab.getTitle(), test.getTitle());
 
         sectionService.changeSectionStatus(section(2), ContentStatus.HIDDEN);
         sync();
+        assertThat(missingWorks()).containsExactly(test.getTitle());
 
-        assertThat(allMandatoryLabsDone()).isTrue();
+        sectionService.changeSectionStatus(section(1), ContentStatus.HIDDEN);
+        sync();
+        assertThat(missingWorks()).isEmpty();
     }
 
     @Test
@@ -388,8 +391,8 @@ class CourseSectionFlowTest {
         }
     }
 
-    private boolean allMandatoryLabsDone() {
-        return gradebookService.getStudentGrade(subject.getId(), STUDENT).missingLabs().isEmpty();
+    private List<String> missingWorks() {
+        return gradebookService.getStudentGrade(subject.getId(), STUDENT).missingWorks();
     }
 
     private ResultActions submitLab() throws Exception {

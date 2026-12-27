@@ -68,7 +68,7 @@ public class GradebookRowDto {
     private boolean passing;
 
     /**
-     * Обязательные лабораторные без оценки, из-за которых итог нельзя утвердить.
+     * Обязательные лабораторные без оценки и непройденные тесты, из-за которых итог нельзя утвердить.
      */
-    private List<String> missingLabs;
+    private List<String> missingWorks;
 }

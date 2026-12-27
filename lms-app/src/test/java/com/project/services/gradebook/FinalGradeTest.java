@@ -84,7 +84,7 @@ class FinalGradeTest {
         assertThat(row(student)).returns(70.5f, GradebookRowDto::getCalculatedScore)
                 .returns("3 (Удовл.)", GradebookRowDto::getFinalGradeText).returns(true, GradebookRowDto::isPassing);
         assertThat(row(classmate)).returns(45f, GradebookRowDto::getCalculatedScore)
-                .returns(List.of("ЛР 1"), GradebookRowDto::getMissingLabs).returns(false, GradebookRowDto::isPassing);
+                .returns(List.of("ЛР 1"), GradebookRowDto::getMissingWorks).returns(false, GradebookRowDto::isPassing);
     }
 
     @Test
@@ -105,13 +105,32 @@ class FinalGradeTest {
         sync();
 
         assertThat(studentGrade()).isEqualTo(new StudentGradeDto(95f, List.of("ЛР 1"), null));
-        assertThat(row(student).getMissingLabs()).containsExactly("ЛР 1");
+        assertThat(row(student).getMissingWorks()).containsExactly("ЛР 1");
         assertThatThrownBy(this::sign).isInstanceOf(IllegalStateException.class).hasMessageContaining("(ЛР 1)");
 
         em.find(LabWork.class, required.getId()).setIsMandatory(false);
         sync();
         sign();
         assertThat(studentGrade().finalGrade()).isEqualTo("5 (Отлично)");
+    }
+
+    @Test
+    void gradeIsNotSignedWithoutRequiredTest() {
+        submit(required, student, 95f);
+        createTest("Скрытый", true, ContentStatus.HIDDEN);
+        createTest("Дополнительный", false, ContentStatus.PUBLISHED);
+        com.project.models.Test test = createTest("Итоговый", true, ContentStatus.PUBLISHED);
+        attempt(test, student, 5f, false);
+        sync();
+
+        assertThat(studentGrade().missingWorks()).containsExactly("Итоговый");
+        assertThat(row(classmate).getMissingWorks()).containsExactly("ЛР 1", "Итоговый");
+        assertThatThrownBy(this::sign).isInstanceOf(IllegalStateException.class).hasMessageContaining("(Итоговый)");
+
+        attempt(test, student, 0f, true);
+        sync();
+        sign();
+        assertThat(studentGrade()).isEqualTo(new StudentGradeDto(95f, List.of(), "5 (Отлично)"));
     }
 
     @Test
@@ -133,7 +152,7 @@ class FinalGradeTest {
         gradebookService.adjustGrade(dto, TEACHER);
         sync();
 
-        assertThat(row(student).getMissingLabs()).isEmpty();
+        assertThat(row(student).getMissingWorks()).isEmpty();
         sign();
         assertThat(studentGrade()).isEqualTo(new StudentGradeDto(80f, List.of(), "4 (Хорошо)"));
     }
@@ -176,7 +195,14 @@ class FinalGradeTest {
     }
 
     private com.project.models.Test createTest() {
-        return persist(com.project.models.Test.builder().title("Тест").status(ContentStatus.PUBLISHED).subject(subject).build());
+        return createTest("Тест", false, ContentStatus.PUBLISHED);
+    }
+
+    private com.project.models.Test createTest(String title, boolean mandatory, ContentStatus status) {
+        com.project.models.Test test = persist(com.project.models.Test.builder().title(title).isMandatory(mandatory)
+                .status(status).subject(subject).build());
+        sectionService.placeItem(subject, null, CourseItemType.TEST, test.getId());
+        return test;
     }
 
     private LabSubmission submit(LabWork lab, User author, Float score) {
