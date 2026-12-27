@@ -164,13 +164,23 @@ class FinalGradeTest {
         sync();
         sign();
 
-        em.find(LabSubmission.class, submission.getId()).setScore(1f);
+        em.find(LabSubmission.class, submission.getId()).getVersions().getLast().setScore(1f);
         sync();
 
         assertThat(studentGrade()).isEqualTo(new StudentGradeDto(95f, List.of(), "5 (Отлично)"));
         assertThat(row(student)).returns(95f, GradebookRowDto::getCalculatedScore)
                 .returns("5 (Отлично)", GradebookRowDto::getFinalGradeText);
         assertThatThrownBy(this::sign).hasMessage("Оценка уже утверждена.");
+    }
+
+    @Test
+    void lastGradedVersionCounts() {
+        LabSubmission submission = submit(required, student, 90f);
+        submission.addVersion(LocalDateTime.now(), false).setScore(60f);
+        submission.addVersion(LocalDateTime.now(), false);
+        sync();
+
+        assertThat(studentGrade()).isEqualTo(new StudentGradeDto(60f, List.of(), null));
     }
 
     private void sign() {
@@ -206,8 +216,9 @@ class FinalGradeTest {
     }
 
     private LabSubmission submit(LabWork lab, User author, Float score) {
-        return persist(LabSubmission.builder().labWork(lab).student(author).score(score)
-                .submissionTime(LocalDateTime.now()).isLate(false).build());
+        LabSubmission submission = LabSubmission.builder().labWork(lab).student(author).build();
+        submission.addVersion(LocalDateTime.now(), false).setScore(score);
+        return persist(submission);
     }
 
     private void attempt(com.project.models.Test test, User author, float score, boolean completed) {

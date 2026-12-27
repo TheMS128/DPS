@@ -1,73 +1,28 @@
 package com.project.dto.course.labs;
 
-import lombok.Data;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
+import com.project.dto.api.LabVersionDto;
+
 import java.util.List;
 
 /**
- * DTO с подробной информацией о сдаче лабораторной работы студентом.
- * <p>
- * Объединяет данные о студенте, времени сдачи и прикрепленных файлах решения.
+ * Решение студента для страницы проверки.
  *
- * @author Anonymous
- * @version 1.0
+ * @param versions версии, начиная с последней; хотя бы одна есть всегда
  */
-@Data
-public class LabSubmissionDto {
+public record LabSubmissionDto(String studentName, String groupName, List<LabVersionDto> versions) {
+
+    public LabVersionDto latest() {
+        return versions.getFirst();
+    }
+
+    public List<LabVersionDto> previous() {
+        return versions.subList(1, versions.size());
+    }
 
     /**
-     * Идентификатор попытки сдачи.
+     * Последняя версия не проверена, хотя одна из прежних уже оценена.
      */
-    private Long id;
-
-    /**
-     * Идентификатор самой лабораторной работы.
-     */
-    private Long labWorkId;
-
-    /**
-     * UUID студента.
-     */
-    private String studentId;
-
-    /**
-     * ФИО студента.
-     */
-    private String studentName;
-
-    /**
-     * Группа студента.
-     */
-    private String groupName;
-
-    /**
-     * Точное время загрузки решения на сервер.
-     */
-    private LocalDateTime submissionTime;
-
-    /**
-     * Признак того, что работа сдана после дедлайна.
-     */
-    private Boolean isLate;
-
-    /**
-     * Текущий балл за работу (если проверена).
-     */
-    private Float score;
-
-    /**
-     * Отзыв преподавателя.
-     */
-    private String teacherComment;
-
-    /**
-     * Файлы заменены уже после оценки.
-     */
-    private boolean changedAfterGrading;
-
-    /**
-     * Список файлов, отправленных студентом.
-     */
-    private List<LabAttachmentDto> files = new ArrayList<>();
+    public boolean changedAfterGrading() {
+        return latest().score() == null && previous().stream().anyMatch(version -> version.score() != null);
+    }
 }

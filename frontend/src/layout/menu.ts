@@ -13,12 +13,16 @@ export interface MenuGroup {
   items: MenuItem[]
 }
 
+/** То, что открыто на странице: от этого зависят пункты меню. */
+export interface OpenItem {
+  courseId?: number
+  labId?: number
+}
+
 /**
  * Меню повторяет templates/fragments/layout.html: пока часть страниц на Thymeleaf, правится в двух местах.
- *
- * @param courseId открытый курс
  */
-export function buildMenu(role: Role, courseId?: number): MenuGroup[] {
+export function buildMenu(role: Role, { courseId, labId }: OpenItem): MenuGroup[] {
   const admin = role === 'ROLE_ADMIN'
   const staff = admin || role === 'ROLE_TEACHER'
   const groups: MenuGroup[] = []
@@ -73,7 +77,7 @@ export function buildMenu(role: Role, courseId?: number): MenuGroup[] {
     groups.push({
       title: 'Оценивание',
       items: [
-        { title: 'Сданные работы' },
+        { title: 'Сданные работы', href: labId === undefined ? undefined : `/labs/${labId}/submissions` },
         { title: 'Статистика теста' },
         { title: 'Выгрузить результаты' },
         'divider',

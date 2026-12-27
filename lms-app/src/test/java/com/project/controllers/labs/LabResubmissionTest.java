@@ -1,7 +1,7 @@
 package com.project.controllers.labs;
 
 import com.project.models.Group;
-import com.project.models.LabSubmission;
+import com.project.models.LabSubmissionVersion;
 import com.project.models.LabWork;
 import com.project.models.Subject;
 import com.project.models.User;
@@ -26,9 +26,11 @@ import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
@@ -45,9 +47,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Замена файлов решения: до оценки свободно, после — только с разрешения преподавателя.
+ * Версии решения: до оценки студент отправляет их свободно, после — только с разрешения преподавателя.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -91,66 +95,89 @@ class LabResubmissionTest {
     }
 
     @Test
-    void filesCanBeReplacedBeforeGrading() throws Exception {
-        submit("first.docx").andExpect(flash().attributeExists("successMessage"));
-        submit("second.docx").andExpect(flash().attributeExists("successMessage"));
+    void everySubmissionBecomesNewVersion() throws Exception {
+        submit("first.docx").andExpect(status().isOk());
+        submit("second.docx").andExpect(status().isOk())
+                .andExpect(jsonPath("$.versions[*].number").value(contains(2, 1)))
+                .andExpect(jsonPath("$.versions[*].files[0].name").value(contains("second.docx", "first.docx")));
 
-        expectSubmission("second.docx", null, false);
-        verify(fileStorage).delete("key-first.docx");
-    }
-
-    @Test
-    void gradedFilesCannotBeReplacedByDefault() throws Exception {
-        submit("first.docx");
-        grade();
-
-        submit("second.docx").andExpect(flash().attribute("errorMessage", containsString("уже оценена")));
-
-        expectSubmission("first.docx", 8f, false);
         verify(fileStorage, never()).delete(anyString());
-        verify(fileStorage, never()).store(anyString(), eq("second.docx"), any(), anyLong());
-        studentPage().andExpect(content().string(not(containsString("labSubmitForm"))));
+        assertThat(versions()).hasSize(2);
     }
 
     @Test
-    void teacherCanAllowChangesAndSeesThem() throws Exception {
+    void gradedLabRejectsNewVersionByDefault() throws Exception {
         submit("first.docx");
-        grade();
+        grade(1, "8");
+
+        submit("second.docx").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("уже оценена")));
+
+        assertThat(versions()).hasSize(1);
+        verify(fileStorage, never()).store(anyString(), eq("second.docx"), any(), anyLong());
+        studentPage().andExpect(jsonPath("$.canSubmit").value(false)).andExpect(jsonPath("$.score").value(8));
+    }
+
+    @Test
+    void eachVersionKeepsItsGrade() throws Exception {
+        submit("first.docx");
+        grade(1, "8");
         saveLab(true);
-        studentPage().andExpect(content().string(containsString("labSubmitForm")));
 
-        submit("second.docx").andExpect(flash().attributeExists("successMessage"));
+        submit("second.docx").andExpect(status().isOk())
+                .andExpect(jsonPath("$.score").value(8))
+                .andExpect(jsonPath("$.versions[0].score").isEmpty())
+                .andExpect(jsonPath("$.versions[1].score").value(8));
+        submissionsPage().andExpect(content().string(containsString(MARK)))
+                .andExpect(content().string(containsString("first.docx")));
 
-        expectSubmission("second.docx", 8f, true);
-        submissionsPage().andExpect(content().string(containsString(MARK)));
-
-        grade();
-        expectSubmission("second.docx", 8f, false);
+        grade(2, "5");
+        studentPage().andExpect(jsonPath("$.score").value(5))
+                .andExpect(jsonPath("$.versions[1].score").value(8))
+                .andExpect(jsonPath("$.versions[1].teacherComment").value("Комментарий 1"));
         submissionsPage().andExpect(content().string(not(containsString(MARK))));
 
         saveLab(false);
-        submit("third.docx").andExpect(flash().attributeExists("errorMessage"));
-        expectSubmission("second.docx", 8f, false);
+        submit("third.docx").andExpect(status().isConflict());
     }
 
-    private void expectSubmission(String file, Float score, boolean changed) {
-        LabSubmission submission = em.createQuery("from LabSubmission", LabSubmission.class).getSingleResult();
-        assertThat(submission.getFiles()).extracting("originalFileName").containsExactly(file);
-        assertThat(submission.getScore()).isEqualTo(score);
-        assertThat(submission.isChangedAfterGrading()).isEqualTo(changed);
-        em.clear();
+    @Test
+    void olderVersionIsNotGradedAfterNewer() throws Exception {
+        submit("first.docx");
+        submit("second.docx");
+        grade(2, "7");
+
+        grade(1, "9").andExpect(flash().attribute("errorMessage", containsString("более новая")));
+
+        assertThat(versions()).extracting(LabSubmissionVersion::getScore).containsExactly(null, 7f);
+    }
+
+    @Test
+    void emptyFilesAreRejected() throws Exception {
+        perform(multipart("/api/labs/{id}/submissions", lab.getId())
+                .file(new MockMultipartFile("files", "empty.docx", null, new byte[0]))
+                .with(csrf()).with(as(STUDENT, Role.ROLE_STUDENT)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Прикрепите хотя бы один файл."));
+
+        assertThat(versions()).isEmpty();
+    }
+
+    private List<LabSubmissionVersion> versions() {
+        return em.createQuery("from LabSubmissionVersion order by number", LabSubmissionVersion.class).getResultList();
     }
 
     private ResultActions submit(String file) throws Exception {
-        return perform(multipart("/labs/submit")
+        return perform(multipart("/api/labs/{id}/submissions", lab.getId())
                 .file(new MockMultipartFile("files", file, "application/octet-stream", new byte[]{1}))
-                .param("labId", lab.getId().toString()).with(csrf()).with(as(STUDENT, Role.ROLE_STUDENT)));
+                .with(csrf()).with(as(STUDENT, Role.ROLE_STUDENT)));
     }
 
-    private void grade() throws Exception {
-        Long id = em.createQuery("select id from LabSubmission", Long.class).getSingleResult();
-        perform(post("/labs/grade").param("submissionId", id.toString()).param("score", "8")
-                .with(csrf()).with(teacher()));
+    private ResultActions grade(int number, String score) throws Exception {
+        Long id = versions().get(number - 1).getId();
+        em.clear();
+        return perform(post("/labs/grade").param("versionId", id.toString()).param("score", score)
+                .param("teacherComment", "Комментарий " + number).with(csrf()).with(teacher()));
     }
 
     private void saveLab(boolean allowed) throws Exception {
@@ -166,7 +193,7 @@ class LabResubmissionTest {
     }
 
     private ResultActions studentPage() throws Exception {
-        return perform(get("/subjects/lab").param("id", lab.getId().toString()).with(as(STUDENT, Role.ROLE_STUDENT)));
+        return perform(get("/api/labs/{id}", lab.getId()).with(as(STUDENT, Role.ROLE_STUDENT)));
     }
 
     private ResultActions submissionsPage() throws Exception {

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { Course } from '../api/client'
 import { formatDate, formatDateTime, formatScore } from '../format'
 import { AppLink } from '../layout/AppLink'
+import { labPath } from '../pages'
 
 type Section = Course['sections'][number]
 type Item = Section['items'][number]
@@ -69,7 +70,7 @@ function CourseItem({ item }: { item: Item }) {
       <div className="d-flex flex-wrap align-items-center gap-2">
         <div className="me-auto">
           <ItemTitle item={item} icon="ei-beaker text-info">
-            <AppLink className="fw-bold" href={`/subjects/lab?id=${lab.id}`}>
+            <AppLink className="fw-bold" href={labPath(lab.id)}>
               {item.title}
             </AppLink>
           </ItemTitle>
@@ -107,7 +108,11 @@ function LabState({ lab }: { lab: Lab }) {
     case 'NOT_SUBMITTED':
       return <span className="badge bg-secondary">Не сдано</span>
     case 'ON_REVIEW':
-      return <span className="badge bg-primary">На проверке</span>
+      return (
+        <span className="badge bg-primary">
+          На проверке{lab.score !== null && `, пока ${formatScore(lab.score)} из ${lab.maxScore}`}
+        </span>
+      )
     case 'GRADED':
       return (
         <span className="badge bg-success">

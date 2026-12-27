@@ -72,7 +72,10 @@ class UploadFileNameTest {
 
     @Test
     void namesAreCleanedOnUpload() throws Exception {
-        upload("/labs/submit", "files", "labId", lab.getId().toString());
+        mockMvc.perform(multipart("/api/labs/{id}/submissions", lab.getId())
+                .file(new MockMultipartFile("files", CLIENT_NAME, null, new byte[]{1})).with(csrf()).with(admin()))
+                .andExpect(status().isOk());
+        sync();
         upload("/course-content/lab/create", "newAttachments",
                 "subjectId", subject.getId().toString(), "title", "Новая", "maxScore", "10");
         upload("/course-content/lecture/create", "newFiles",

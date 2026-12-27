@@ -1,6 +1,7 @@
 package com.project.services.subject;
 
 import com.project.dto.api.CourseDto;
+import com.project.dto.api.FileDto;
 import com.project.dto.subjects.CourseItemDto;
 import com.project.dto.subjects.CourseSectionDto;
 import com.project.models.LabSubmission;
@@ -56,7 +57,7 @@ public class CourseViewService {
         boolean student = user.getRole() == Role.ROLE_STUDENT;
         Map<Long, LabSubmission> submissions = student
                 ? submissionRepository.findAllByStudentIdAndLabWorkSubjectId(user.getId(), subjectId).stream()
-                        .collect(Collectors.toMap(submission -> submission.getLabWork().getId(), Function.identity(), (_, last) -> last))
+                        .collect(Collectors.toMap(submission -> submission.getLabWork().getId(), Function.identity()))
                 : Map.of();
         return new CourseDto(subject.getId(), subject.getTitle(), subject.getDescription(), subject.getSubjectType(),
                 subject.getAssessmentType(), student ? gradebookService.getStudentGrade(subjectId, email) : null,
@@ -80,7 +81,7 @@ public class CourseViewService {
 
     private static CourseDto.LectureDto toDto(Lecture lecture) {
         return new CourseDto.LectureDto(lecture.getId(), lecture.getDateAdded(), lecture.getAttachments().stream()
-                .map(file -> new CourseDto.FileDto(file.getId(), file.getOriginalFileName()))
+                .map(file -> new FileDto(file.getId(), file.getOriginalFileName()))
                 .toList());
     }
 
@@ -98,6 +99,7 @@ public class CourseViewService {
         if (submission == null) {
             return CourseDto.SubmissionState.NOT_SUBMITTED;
         }
-        return submission.getScore() == null ? CourseDto.SubmissionState.ON_REVIEW : CourseDto.SubmissionState.GRADED;
+        Float score = submission.getVersions().getLast().getScore();
+        return score == null ? CourseDto.SubmissionState.ON_REVIEW : CourseDto.SubmissionState.GRADED;
     }
 }

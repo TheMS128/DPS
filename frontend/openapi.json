@@ -5,6 +5,85 @@
     "version" : "v0"
   },
   "paths" : {
+    "/api/labs/{id}" : {
+      "get" : {
+        "operationId" : "getLab",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabPageDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "403" : {
+            "description" : "Forbidden"
+          }
+        },
+        "tags" : [ "lab-api-controller" ]
+      }
+    },
+    "/api/labs/{id}/submissions" : {
+      "post" : {
+        "operationId" : "submitLab",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "files" : {
+                    "type" : "array",
+                    "items" : {
+                      "type" : "string",
+                      "format" : "binary"
+                    }
+                  }
+                },
+                "required" : [ "files" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabPageDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "403" : {
+            "description" : "Forbidden"
+          }
+        },
+        "tags" : [ "lab-api-controller" ]
+      }
+    },
     "/api/session" : {
       "get" : {
         "operationId" : "getSession",
@@ -204,6 +283,99 @@
           }
         },
         "required" : [ "deadline", "id", "mandatory", "maxScore", "score", "state" ]
+      },
+      "LabPageDto" : {
+        "type" : "object",
+        "properties" : {
+          "accept" : {
+            "type" : "string"
+          },
+          "attachments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FileDto"
+            }
+          },
+          "canSubmit" : {
+            "type" : "boolean"
+          },
+          "deadline" : {
+            "type" : [ "null", "string" ],
+            "format" : "date-time"
+          },
+          "description" : {
+            "type" : [ "null", "string" ]
+          },
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "mandatory" : {
+            "type" : "boolean"
+          },
+          "maxScore" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "score" : {
+            "type" : [ "null", "number" ],
+            "format" : "float"
+          },
+          "subjectId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "subjectTitle" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "versions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabVersionDto"
+            }
+          }
+        },
+        "required" : [ "accept", "attachments", "canSubmit", "deadline", "description", "hidden", "id", "mandatory", "maxScore", "score", "subjectId", "subjectTitle", "title", "versions" ]
+      },
+      "LabVersionDto" : {
+        "type" : "object",
+        "properties" : {
+          "files" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FileDto"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "late" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "score" : {
+            "type" : [ "null", "number" ],
+            "format" : "float"
+          },
+          "submissionTime" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "teacherComment" : {
+            "type" : [ "null", "string" ]
+          }
+        },
+        "required" : [ "files", "id", "late", "number", "score", "submissionTime", "teacherComment" ]
       },
       "LectureDto" : {
         "type" : "object",

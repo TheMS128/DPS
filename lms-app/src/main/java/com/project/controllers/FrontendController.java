@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class FrontendController {
 
-    @GetMapping({"/subjects", "/subjects/details/{id:\\d+}"})
+    @GetMapping({"/subjects", "/subjects/details/{id:\\d+}", "/subjects/lab"})
     public String index() {
         return "forward:/app/index.html";
     }

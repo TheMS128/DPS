@@ -3,6 +3,7 @@ import { useSession } from './api/client'
 import { CoursePage } from './course/CoursePage'
 import { Header } from './layout/Header'
 import { LoadError, Loading } from './layout/LoadState'
+import { LabPage } from './lab/LabPage'
 import { PAGES } from './pages'
 import { SubjectsPage } from './subjects/SubjectsPage'
 
@@ -23,6 +24,7 @@ export function App() {
           <Routes>
             <Route path={PAGES.subjects} element={<SubjectsPage role={session.data.role} />} />
             <Route path={PAGES.course} element={<CoursePage />} />
+            <Route path={PAGES.lab} element={<LabPage csrf={session.data.csrf} />} />
           </Routes>
         </div>
       </main>
