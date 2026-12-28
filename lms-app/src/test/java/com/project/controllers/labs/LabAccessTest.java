@@ -22,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -36,7 +37,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -45,8 +45,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -135,10 +136,14 @@ class LabAccessTest {
 
     @Test
     void strangerCannotSeeOrGradeSubmissions() throws Exception {
-        perform(get("/labs/{id}/submissions", lab.getId()), STRANGER).andExpect(status().isForbidden());
+        perform(get("/api/labs/{id}/review", lab.getId()), STRANGER).andExpect(status().isForbidden());
         perform(downloadRequest(), STRANGER).andExpect(status().isForbidden()).andExpect(content().string(""));
-        // Подставленная в запрос своя работа доступа не даёт.
-        perform(gradeRequest().param("labId", id(strangerLab.getId())), STRANGER).andExpect(status().isForbidden());
+        for (MockHttpServletRequestBuilder request : List.of(gradeRequest("5"),
+                put("/api/labs/{id}/requirements", lab.getId()).contentType(MediaType.APPLICATION_JSON).content("{\"requirements\":[]}"),
+                post("/api/lab-versions/{id}/draft", version.getId()),
+                post("/api/lab-versions/{id}/draft/rejection", version.getId()))) {
+            perform(request, STRANGER).andExpect(status().isForbidden());
+        }
 
         assertThat(em.find(LabSubmission.class, submission.getId()).getScore()).isNull();
     }
@@ -175,13 +180,11 @@ class LabAccessTest {
     @ParameterizedTest
     @ValueSource(strings = {OWNER, ADMIN})
     void ownerAndAdminGradeSubmission(String email) throws Exception {
-        String submissions = "/labs/" + lab.getId() + "/submissions";
-
-        perform(get(submissions), email).andExpect(status().isOk())
-                .andExpect(content().string(containsString("report.docx")))
-                .andExpect(content().string(not(containsString("name=\"labId\""))));
+        perform(get("/api/labs/{id}/review", lab.getId()), email).andExpect(status().isOk())
+                .andExpect(jsonPath("$.submissions[0].versions[0].files[0].name").value("report.docx"));
         perform(downloadRequest(), email).andExpect(status().isOk()).andExpect(content().string("data"));
-        perform(gradeRequest(), email).andExpect(redirectedUrl(submissions));
+        perform(gradeRequest("5"), email).andExpect(status().isOk())
+                .andExpect(jsonPath("$.submissions[0].versions[0].score").value(5));
 
         assertThat(em.find(LabSubmission.class, submission.getId()).getScore()).isEqualTo(5f);
     }
@@ -199,11 +202,10 @@ class LabAccessTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"-1", "10.5", "NaN", "Infinity"})
+    @ValueSource(strings = {"-1", "10.5", "\"NaN\"", "1e99", "null"})
     void scoreOutOfRangeIsRejected(String score) throws Exception {
-        perform(post("/labs/grade").param("versionId", id(version.getId())).param("score", score), OWNER)
-                .andExpect(redirectedUrl("/labs/" + lab.getId() + "/submissions"))
-                .andExpect(flash().attributeExists("errorMessage"));
+        perform(gradeRequest(score), OWNER).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("максимального балла")));
 
         assertThat(em.find(LabSubmission.class, submission.getId()).getScore()).isNull();
     }
@@ -220,8 +222,9 @@ class LabAccessTest {
         return get("/labs/submission-file").param("fileId", id(file.getId()));
     }
 
-    private MockHttpServletRequestBuilder gradeRequest() {
-        return post("/labs/grade").param("versionId", id(version.getId())).param("score", "5");
+    private MockHttpServletRequestBuilder gradeRequest(String score) {
+        return put("/api/lab-versions/{id}/grade", version.getId()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"score\":" + score + ",\"comment\":null,\"fromDraft\":false}");
     }
 
     private ResultActions perform(MockHttpServletRequestBuilder request, String email) throws Exception {

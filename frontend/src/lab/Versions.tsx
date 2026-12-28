@@ -39,7 +39,7 @@ function VersionView({ version, maxScore, latest }: { version: Version; maxScore
           <VersionState version={version} maxScore={maxScore} latest={latest} />
         </span>
       </div>
-      {version.teacherComment && <p className="fst-italic mt-2 mb-0">«{version.teacherComment}»</p>}
+      {version.teacherComment && <p className="fst-italic mt-2 mb-0" style={{ whiteSpace: 'pre-line' }}>«{version.teacherComment}»</p>}
       <ul className="list-unstyled mt-2 mb-0">
         {version.files.length === 0 && <li className="text-muted small">Файлы не сохранились.</li>}
         {version.files.map((file) => (

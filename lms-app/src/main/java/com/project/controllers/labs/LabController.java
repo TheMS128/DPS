@@ -1,10 +1,7 @@
 package com.project.controllers.labs;
 
 import com.project.controllers.FileDownloads;
-import com.project.dto.course.labs.GradeLabDto;
-import com.project.dto.course.labs.LabSubmissionDto;
 import com.project.services.lab.LabService;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
@@ -15,22 +12,15 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
-import java.util.List;
 
 /**
  * Веб-контроллер для управления модулем лабораторных работ.
  * <p>
- * Обрабатывает запросы на загрузку решений студентами
- * и проверку работ преподавателями.
+ * Отдаёт файлы решений и удаляет методические материалы. Проверка решений — в LabReviewApiController.
  *
  * @author Anonymous
  * @version 1.0
@@ -42,32 +32,6 @@ import java.util.List;
 public class LabController {
 
     private final LabService labService;
-
-    /**
-     * Отображает страницу со списком всех сданных решений для преподавателя.
-     * <p>
-     *
-     * @param labId идентификатор лабораторной работы.
-     * @param model модель для передачи данных в шаблон.
-     * @param auth  объект текущей сессии.
-     * @return имя представления со списком решений.
-     */
-    @GetMapping("/{id}/submissions")
-    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
-    public String viewSubmissions(@PathVariable("id") Long labId, Model model, Authentication auth) {
-        log.info("User [{}] requested submissions list for lab ID: {}", auth.getName(), labId);
-
-        if (!hasAccess(labId, auth)) {
-            throw new AccessDeniedException("Нет прав на этот раздел");
-        }
-
-        List<LabSubmissionDto> submissions = labService.getSubmissionsForLab(labId);
-        model.addAttribute("submissions", submissions);
-        model.addAttribute("labId", labId);
-        model.addAttribute("gradeDto", new GradeLabDto());
-
-        return "course-content/lab/submissions";
-    }
 
     /**
      * Скачивание файла из решения: своего или студента своего предмета.
@@ -88,39 +52,6 @@ public class LabController {
             log.warn("Submission file download failed for user [{}]: {}", auth.getName(), e.getMessage());
             return ResponseEntity.notFound().build();
         }
-    }
-
-    /**
-     * Обрабатывает выставление оценки и комментария преподавателем.
-     * <p>
-     *
-     * @param dto  объект с оценкой.
-     * @param ra   атрибуты для уведомлений.
-     * @param auth объект текущей сессии.
-     * @return редирект на страницу со списком решений.
-     */
-    @PostMapping("/grade")
-    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
-    public String gradeLab(@Valid @ModelAttribute("gradeDto") GradeLabDto dto,
-                           RedirectAttributes ra,
-                           Authentication auth) {
-        log.info("User [{}] initiated grading for version ID: {}", auth.getName(), dto.getVersionId());
-
-        Long labId = labService.getLabIdByVersion(dto.getVersionId());
-        if (!hasAccess(labId, auth)) {
-            throw new AccessDeniedException("Нет прав на этот раздел");
-        }
-
-        try {
-            labService.gradeLab(dto);
-            ra.addFlashAttribute("successMessage", "Оценка успешно выставлена.");
-            log.info("User [{}] successfully graded version ID: {}", auth.getName(), dto.getVersionId());
-        } catch (IllegalArgumentException e) {
-            log.warn("Grading failed for version ID: {}. Reason: {}", dto.getVersionId(), e.getMessage());
-            ra.addFlashAttribute("errorMessage", e.getMessage());
-        }
-
-        return "redirect:/labs/" + labId + "/submissions";
     }
 
     /**

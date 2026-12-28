@@ -106,6 +106,97 @@
         "tags" : [ "test-api-controller" ]
       }
     },
+    "/api/lab-versions/{id}/draft" : {
+      "post" : {
+        "operationId" : "prepareDraftAgain",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabReviewDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lab-review-api-controller" ]
+      }
+    },
+    "/api/lab-versions/{id}/draft/rejection" : {
+      "post" : {
+        "operationId" : "rejectDraft",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabReviewDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lab-review-api-controller" ]
+      }
+    },
+    "/api/lab-versions/{id}/grade" : {
+      "put" : {
+        "operationId" : "gradeVersion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GradeDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabReviewDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lab-review-api-controller" ]
+      }
+    },
     "/api/labs/{id}" : {
       "get" : {
         "operationId" : "getLab",
@@ -134,6 +225,70 @@
           }
         },
         "tags" : [ "lab-api-controller" ]
+      }
+    },
+    "/api/labs/{id}/requirements" : {
+      "put" : {
+        "operationId" : "saveRequirements",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RequirementsDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabReviewDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lab-review-api-controller" ]
+      }
+    },
+    "/api/labs/{id}/review" : {
+      "get" : {
+        "operationId" : "getReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabReviewDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lab-review-api-controller" ]
       }
     },
     "/api/labs/{id}/submissions" : {
@@ -335,6 +490,18 @@
   },
   "components" : {
     "schemas" : {
+      "Alert" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "quote" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "kind", "quote" ]
+      },
       "AnswerDto" : {
         "type" : "object",
         "properties" : {
@@ -528,6 +695,37 @@
         },
         "required" : [ "headerName", "parameterName", "token" ]
       },
+      "DraftDto" : {
+        "type" : "object",
+        "properties" : {
+          "comment" : {
+            "type" : [ "null", "string" ]
+          },
+          "content" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ReviewDraft"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "decision" : {
+            "type" : [ "null", "string" ],
+            "enum" : [ "ACCEPTED", "EDITED", "REJECTED" ]
+          },
+          "problem" : {
+            "type" : [ "null", "string" ]
+          },
+          "score" : {
+            "type" : [ "null", "number" ],
+            "format" : "float"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "WAITING", "READY", "FAILED" ]
+          }
+        },
+        "required" : [ "comment", "content", "decision", "problem", "score", "status" ]
+      },
       "FileDto" : {
         "type" : "object",
         "properties" : {
@@ -540,6 +738,22 @@
           }
         },
         "required" : [ "id", "name" ]
+      },
+      "GradeDto" : {
+        "type" : "object",
+        "properties" : {
+          "comment" : {
+            "type" : [ "null", "string" ]
+          },
+          "fromDraft" : {
+            "type" : "boolean"
+          },
+          "score" : {
+            "type" : [ "null", "number" ],
+            "format" : "float"
+          }
+        },
+        "required" : [ "comment", "fromDraft", "score" ]
       },
       "ItemDto" : {
         "type" : "object",
@@ -666,6 +880,84 @@
         },
         "required" : [ "accept", "attachments", "canSubmit", "deadline", "description", "hidden", "id", "mandatory", "maxScore", "score", "subjectId", "subjectTitle", "title", "versions" ]
       },
+      "LabRequirement" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "weight" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "text", "weight" ]
+      },
+      "LabReviewDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "maxScore" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "requirements" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabRequirement"
+            }
+          },
+          "subjectId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "subjectTitle" : {
+            "type" : "string"
+          },
+          "submissions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabSubmissionDto"
+            }
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "maxScore", "requirements", "subjectId", "subjectTitle", "submissions", "title" ]
+      },
+      "LabSubmissionDto" : {
+        "type" : "object",
+        "properties" : {
+          "draft" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/DraftDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "groupName" : {
+            "type" : [ "null", "string" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "studentName" : {
+            "type" : "string"
+          },
+          "versions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabVersionDto"
+            }
+          }
+        },
+        "required" : [ "draft", "groupName", "id", "studentName", "versions" ]
+      },
       "LabVersionDto" : {
         "type" : "object",
         "properties" : {
@@ -731,6 +1023,145 @@
           }
         },
         "required" : [ "id", "text" ]
+      },
+      "Origin" : {
+        "type" : "object",
+        "properties" : {
+          "inputTokens" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "model" : {
+            "type" : "string"
+          },
+          "modelDigest" : {
+            "type" : "string"
+          },
+          "outputTokens" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rulesVersion" : {
+            "type" : "string"
+          },
+          "seconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "inputTokens", "model", "modelDigest", "outputTokens", "rulesVersion", "seconds" ]
+      },
+      "Remark" : {
+        "type" : "object",
+        "properties" : {
+          "consequence" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "place" : {
+            "type" : "string"
+          },
+          "quote" : {
+            "type" : "string"
+          },
+          "severity" : {
+            "type" : "string",
+            "enum" : [ "ERROR", "DEFECT", "STYLE" ]
+          }
+        },
+        "required" : [ "consequence", "description", "place", "quote", "severity" ]
+      },
+      "RequirementCheck" : {
+        "type" : "object",
+        "properties" : {
+          "comment" : {
+            "type" : "string"
+          },
+          "evidence" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "MET", "PARTIAL", "NOT_MET", "NOT_VISIBLE" ]
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "weight" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "comment", "evidence", "id", "status", "text", "weight" ]
+      },
+      "RequirementsDto" : {
+        "type" : "object",
+        "properties" : {
+          "requirements" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabRequirement"
+            }
+          }
+        },
+        "required" : [ "requirements" ]
+      },
+      "ReviewDraft" : {
+        "type" : "object",
+        "properties" : {
+          "alerts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Alert"
+            }
+          },
+          "origin" : {
+            "$ref" : "#/components/schemas/Origin"
+          },
+          "questions" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "remarks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Remark"
+            }
+          },
+          "requirements" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RequirementCheck"
+            }
+          },
+          "share" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "toCheck" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "unreadFiles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "alerts", "origin", "questions", "remarks", "requirements", "share", "summary", "toCheck", "unreadFiles" ]
       },
       "SectionDto" : {
         "type" : "object",

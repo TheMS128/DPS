@@ -9,6 +9,8 @@ dependencies {
     implementation project(':grading-contract')
     runtimeOnly project(':grading')
     implementation project(':file-storage')
+    // Задания и черновики, которыми приложение обменивается с сервисом ai-review через очередь в базе.
+    implementation project(':review-contract')
     // Собранный интерфейс на React: приложение отдаёт его само, из /app.
     runtimeOnly project(':frontend')
 

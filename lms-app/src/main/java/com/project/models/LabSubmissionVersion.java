@@ -1,5 +1,6 @@
 package com.project.models;
 
+import com.project.models.enums.DraftDecision;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -51,6 +52,19 @@ public class LabSubmissionVersion {
 
     @Column(name = "teacher_comment", columnDefinition = "TEXT")
     private String teacherComment;
+
+    /**
+     * Что преподаватель сделал с черновиком проверки; {@code null}, если черновиком не пользовался.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "draft_decision")
+    private DraftDecision draftDecision;
+
+    /**
+     * Балл, который предлагал черновик на момент решения.
+     */
+    @Column(name = "draft_score")
+    private Float draftScore;
 
     @OneToMany(mappedBy = "version", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")

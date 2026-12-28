@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Container, Modal, Nav, Navbar, NavDropdown } from 'react-bootstrap'
 import { useMatch, useSearchParams } from 'react-router'
-import { useLab, useResult, useTest, type Session } from '../api/client'
+import { useLab, useLabReview, useResult, useTest, type Session } from '../api/client'
 import { PAGES } from '../pages'
 import { buildMenu, type OpenItem } from './menu'
 import { MenuEntry, PostItem } from './MenuEntry'
@@ -67,13 +67,18 @@ export function Header({ session }: { session: Session }) {
 function useOpenItem(): OpenItem {
   const course = useMatch(PAGES.course)
   const lab = useLab(useOpenId(PAGES.lab, 'id')).data
+  const reviewed = useMatch(PAGES.labReview)
+  const review = useLabReview(reviewed ? Number(reviewed.params.id) : undefined).data
   const test = useTest(useOpenId(PAGES.test, 'testId')).data
   const result = useResult(useOpenId(PAGES.testResult, 'attemptId')).data
 
   if (course) {
     return { courseId: Number(course.params.id) }
   }
-  return { courseId: lab?.subjectId ?? test?.subjectId ?? result?.subjectId, labId: lab?.id }
+  return {
+    courseId: lab?.subjectId ?? review?.subjectId ?? test?.subjectId ?? result?.subjectId,
+    labId: lab?.id ?? review?.id,
+  }
 }
 
 /** Идентификатор из параметра адреса, если открыта указанная страница. */

@@ -1,0 +1,36 @@
+// Сервис черновиков проверки: берёт задания из очереди в базе, читает файлы работ, спрашивает локальную модель.
+// Плагин Spring Boot не подключён: иначе ./gradlew bootRun запускал бы оба приложения.
+plugins {
+    id 'lms.spring-conventions'
+    id 'application'
+}
+
+dependencies {
+    implementation project(':review-contract')
+    implementation project(':file-storage')
+    implementation project(':docx-text')
+
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-jackson'
+    runtimeOnly 'org.postgresql:postgresql'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    // Очередь создают миграции приложения; тест накатывает их сам.
+    testImplementation 'org.springframework.boot:spring-boot-starter-flyway'
+    testRuntimeOnly 'org.flywaydb:flyway-database-postgresql'
+    testImplementation libs.poi.ooxml
+}
+
+application {
+    mainClass = 'com.project.aireview.AiReviewApplication'
+}
+
+// Каталог uploads и пути к миграциям — от корня репозитория.
+tasks.named('run') {
+    workingDir = rootDir
+}
+
+tasks.withType(Test).configureEach {
+    workingDir = rootDir
+    inputs.dir(rootProject.file('lms-app/src/main/resources/db/migration')).withPropertyName('migrations')
+}
