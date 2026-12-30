@@ -155,6 +155,27 @@
         "tags" : [ "token-api-controller" ]
       }
     },
+    "/api/deadlines" : {
+      "get" : {
+        "operationId" : "getDeadlines",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DeadlineDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "deadline-api-controller" ]
+      }
+    },
     "/api/lab-versions/{id}/draft" : {
       "post" : {
         "operationId" : "prepareDraftAgain",
@@ -785,6 +806,37 @@
         },
         "required" : [ "headerName", "parameterName", "token" ]
       },
+      "DeadlineDto" : {
+        "type" : "object",
+        "properties" : {
+          "deadline" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "TEST", "LAB" ]
+          },
+          "mandatory" : {
+            "type" : "boolean"
+          },
+          "subjectId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "subjectTitle" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "deadline", "id", "kind", "mandatory", "subjectId", "subjectTitle", "title" ]
+      },
       "DraftDto" : {
         "type" : "object",
         "properties" : {
@@ -1385,6 +1437,13 @@
           "description" : {
             "type" : [ "null", "string" ]
           },
+          "grade" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/StudentGradeDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "groupCount" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
@@ -1412,7 +1471,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "assessmentType", "description", "groupCount", "id", "lectureCount", "published", "subjectType", "testCount", "title" ]
+        "required" : [ "assessmentType", "description", "grade", "groupCount", "id", "lectureCount", "published", "subjectType", "testCount", "title" ]
       },
       "TestDto" : {
         "type" : "object",

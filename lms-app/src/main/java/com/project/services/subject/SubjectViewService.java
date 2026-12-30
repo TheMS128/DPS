@@ -3,6 +3,7 @@ package com.project.services.subject;
 import com.project.dto.api.SubjectCardDto;
 import com.project.dto.subjects.CourseItemDto;
 import com.project.dto.subjects.FileDownloadDto;
+import com.project.dto.subjects.StudentGradeDto;
 import com.project.models.LabAttachment;
 import com.project.models.LabWork;
 import com.project.models.Lecture;
@@ -17,6 +18,7 @@ import com.project.repositories.SubjectRepository;
 import com.project.repositories.UserRepository;
 import com.project.services.coursecontent.ContentVisibilityService;
 import com.project.services.coursecontent.CourseSectionService;
+import com.project.services.gradebook.GradebookService;
 import com.project.storage.FileStorage;
 import com.project.storage.StoredFileNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +51,7 @@ public class SubjectViewService {
     private final FileStorage fileStorage;
     private final CourseSectionService sectionService;
     private final ContentVisibilityService visibilityService;
+    private final GradebookService gradebookService;
 
     /**
      * Возвращает карточки предметов: администратору — всех, преподавателю — своих,
@@ -63,7 +66,7 @@ public class SubjectViewService {
             case ROLE_ADMIN -> toStaffCards(subjectRepository.findAllByOrderByTitleAsc());
             case ROLE_TEACHER -> toStaffCards(subjectRepository.findByTeachersContainingOrderByTitleAsc(user));
             default -> subjectRepository.findStudentSubjects(user.getGroup(), ContentStatus.PUBLISHED).stream()
-                    .map(this::toStudentCard)
+                    .map(subject -> toStudentCard(subject, email))
                     .toList();
         };
     }
@@ -71,26 +74,27 @@ public class SubjectViewService {
     private static List<SubjectCardDto> toStaffCards(List<Subject> subjects) {
         return subjects.stream()
                 .map(subject -> toCard(subject, subject.getLectures().size(), subject.getTests().size(),
-                        subject.getEnrolledGroups().size()))
+                        subject.getEnrolledGroups().size(), null))
                 .toList();
     }
 
     /**
      * Считает только видимое студенту: иначе число выдало бы, что в курсе есть скрытые материалы.
      */
-    private SubjectCardDto toStudentCard(Subject subject) {
+    private SubjectCardDto toStudentCard(Subject subject, String email) {
         List<CourseItemType> visible = sectionService.getSections(subject, true).stream()
                 .flatMap(section -> section.items().stream())
                 .map(CourseItemDto::type)
                 .toList();
         return toCard(subject, Collections.frequency(visible, CourseItemType.LECTURE),
-                Collections.frequency(visible, CourseItemType.TEST), null);
+                Collections.frequency(visible, CourseItemType.TEST), null, gradebookService.getStudentGrade(subject.getId(), email));
     }
 
-    private static SubjectCardDto toCard(Subject subject, int lectureCount, int testCount, Integer groupCount) {
+    private static SubjectCardDto toCard(Subject subject, int lectureCount, int testCount, Integer groupCount,
+            StudentGradeDto grade) {
         return new SubjectCardDto(subject.getId(), subject.getTitle(), subject.getDescription(),
                 subject.getStatus() == ContentStatus.PUBLISHED, subject.getSubjectType(), subject.getAssessmentType(),
-                lectureCount, testCount, groupCount);
+                lectureCount, testCount, groupCount, grade);
     }
 
     /**

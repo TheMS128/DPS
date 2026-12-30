@@ -14,6 +14,7 @@ const subject: SubjectCard = {
   lectureCount: 3,
   testCount: 2,
   groupCount: 4,
+  grade: null,
 }
 
 const course: Course = {
