@@ -1,5 +1,7 @@
 package com.project.services.coursecontent;
 
+import com.project.dto.api.QuestionEditDto;
+import com.project.dto.api.QuestionFormDto;
 import com.project.dto.course.tests.AnswerOptionDto;
 import com.project.dto.course.tests.QuestionDto;
 import com.project.models.Question;
@@ -32,6 +34,8 @@ import java.util.NoSuchElementException;
 @Service
 @RequiredArgsConstructor
 public class CourseQuestionService {
+
+    private static final int MAX_POINTS = 100;
 
     private final QuestionRepository questionRepository;
     private final TestRepository testRepository;
@@ -193,6 +197,57 @@ public class CourseQuestionService {
         log.info("Question ID: {} was permanently removed from test ID: {}", questionId, testId);
 
         return testId;
+    }
+
+    /**
+     * Вопрос для формы приложения.
+     *
+     * @throws NoSuchElementException если вопроса нет.
+     */
+    @Transactional(readOnly = true)
+    public QuestionEditDto getQuestion(Long questionId) {
+        QuestionDto dto = getQuestionEditDto(questionId);
+        return new QuestionEditDto(dto.getId(), dto.getTestId(), formMapper.toApiForm(dto));
+    }
+
+    /**
+     * Создаёт вопрос из формы приложения.
+     *
+     * @return идентификатор нового вопроса.
+     * @throws IllegalArgumentException если вопрос заполнен неверно; сообщение можно показать пользователю.
+     */
+    @Transactional
+    public Long createQuestion(Long testId, QuestionFormDto form) {
+        QuestionDto dto = toCheckedDto(form);
+        return questionRepository.save(toQuestion(dto, testRepository.findById(testId).orElseThrow())).getId();
+    }
+
+    /**
+     * Сохраняет вопрос из формы приложения.
+     *
+     * @throws IllegalArgumentException если вопрос заполнен неверно; сообщение можно показать пользователю.
+     */
+    @Transactional
+    public void updateQuestion(Long questionId, QuestionFormDto form) {
+        QuestionDto dto = toCheckedDto(form);
+        dto.setId(questionId);
+        updateQuestion(dto);
+    }
+
+    private QuestionDto toCheckedDto(QuestionFormDto form) {
+        List<String> errors = new ArrayList<>();
+        if (form.text() == null || form.text().isBlank()) {
+            errors.add("Введите текст вопроса.");
+        }
+        if (form.points() < 1 || form.points() > MAX_POINTS) {
+            errors.add("Баллы должны быть от 1 до " + MAX_POINTS + ".");
+        }
+        QuestionDto dto = formMapper.toWebForm(form);
+        errors.addAll(validateQuestionDto(dto));
+        if (!errors.isEmpty()) {
+            throw new IllegalArgumentException(String.join(" ", errors));
+        }
+        return dto;
     }
 
     private Question toQuestion(QuestionDto dto, Test test) {

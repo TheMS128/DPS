@@ -21,4 +21,11 @@ public final class ApiTime {
     public static @Nullable Instant toInstant(@Nullable LocalDateTime time) {
         return time == null ? null : time.atZone(ZoneId.systemDefault()).toInstant();
     }
+
+    /**
+     * Обратное преобразование: момент из запроса по часам сервера.
+     */
+    public static @Nullable LocalDateTime toLocal(@Nullable Instant time) {
+        return time == null ? null : LocalDateTime.ofInstant(time, ZoneId.systemDefault());
+    }
 }

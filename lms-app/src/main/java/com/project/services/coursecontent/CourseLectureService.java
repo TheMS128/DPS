@@ -41,8 +41,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CourseLectureService {
 
-    private static final int MAX_TITLE_LENGTH = 255;
-
     private final LectureRepository lectureRepository;
     private final SubjectRepository subjectRepository;
     private final CourseDashboardService courseDashboardService;
@@ -182,15 +180,8 @@ public class CourseLectureService {
     }
 
     private static LectureDto toDto(LectureFormDto form) {
-        String title = form.title() == null ? "" : form.title().strip();
-        if (title.isEmpty()) {
-            throw new IllegalArgumentException("Введите название лекции.");
-        }
-        if (title.length() > MAX_TITLE_LENGTH) {
-            throw new IllegalArgumentException("Название лекции должно быть не длиннее " + MAX_TITLE_LENGTH + " символов.");
-        }
         LectureDto dto = new LectureDto();
-        dto.setTitle(title);
+        dto.setTitle(MaterialTitle.check(form.title(), "лекции"));
         dto.setStatus(form.published() ? ContentStatus.PUBLISHED : ContentStatus.HIDDEN);
         dto.setNewFiles(form.files() == null ? List.of() : form.files());
         return dto;
