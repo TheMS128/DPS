@@ -70,4 +70,14 @@ public interface LabSubmissionRepository extends JpaRepository<LabSubmission, Lo
               and not exists (select 1 from LabSubmissionVersion newer
                               where newer.submission = s and newer.score is not null and newer.number > v.number)""")
     List<ItemScore> findScores(@Param("subjectId") Long subjectId, @Param("studentIds") Collection<String> studentIds);
+
+    /**
+     * Считает решения указанных студентов, последняя версия которых ещё не проверена.
+     */
+    @Query("""
+            select count(v) from LabSubmissionVersion v join v.submission s
+            where s.labWork.id in :labIds and s.student.id in :studentIds and v.score is null
+              and not exists (select 1 from LabSubmissionVersion newer
+                              where newer.submission = s and newer.number > v.number)""")
+    long countUnchecked(@Param("labIds") Collection<Long> labIds, @Param("studentIds") Collection<String> studentIds);
 }

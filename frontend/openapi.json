@@ -476,6 +476,33 @@
         "tags" : [ "subject-api-controller" ]
       }
     },
+    "/api/subjects/{id}/course-statistics" : {
+      "get" : {
+        "operationId" : "getCourseStatistics",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubjectStatisticsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "subject-api-controller" ]
+      }
+    },
     "/api/subjects/{id}/statistics" : {
       "get" : {
         "operationId" : "getStatistics",
@@ -1319,6 +1346,24 @@
         },
         "required" : [ "finishedAt", "score" ]
       },
+      "ScoreRangeDto" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "students" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "to" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "from", "students", "to" ]
+      },
       "SectionDto" : {
         "type" : "object",
         "properties" : {
@@ -1472,6 +1517,41 @@
           }
         },
         "required" : [ "assessmentType", "description", "grade", "groupCount", "id", "lectureCount", "published", "subjectType", "testCount", "title" ]
+      },
+      "SubjectStatisticsDto" : {
+        "type" : "object",
+        "properties" : {
+          "failingPercent" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "failingStudents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "ranges" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ScoreRangeDto"
+            }
+          },
+          "students" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "subjectId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "subjectTitle" : {
+            "type" : "string"
+          },
+          "uncheckedLabs" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "failingPercent", "failingStudents", "ranges", "students", "subjectId", "subjectTitle", "uncheckedLabs" ]
       },
       "TestDto" : {
         "type" : "object",
