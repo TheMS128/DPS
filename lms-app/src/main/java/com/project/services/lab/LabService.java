@@ -1,9 +1,7 @@
 package com.project.services.lab;
 
-import com.project.dto.api.LabVersionDto;
-import com.project.dto.course.labs.GradeLabDto;
+import com.project.dto.api.GradeDto;
 import com.project.dto.course.labs.LabAttachmentDto;
-import com.project.dto.course.labs.LabSubmissionDto;
 import com.project.dto.course.labs.LabWorkDto;
 import com.project.dto.subjects.FileDownloadDto;
 import com.project.models.LabAttachment;
@@ -67,6 +65,7 @@ public class LabService {
     private final ContentVisibilityService visibilityService;
     private final CourseDashboardService courseDashboardService;
     private final UploadPolicy uploadPolicy;
+    private final ReviewDraftService draftService;
 
     /**
      * Проверяет, что лабораторная работа относится к предмету преподавателя.
@@ -179,26 +178,29 @@ public class LabService {
                     .version(version)
                     .build());
         }
-        labSubmissionRepository.save(submission);
+        // Черновик ссылается на версию, поэтому нужна уже сохранённая: у повторной отправки это другой объект.
+        draftService.enqueue(labSubmissionRepository.saveAndFlush(submission).getVersions().getLast());
         log.info("Student [{}] submitted version {} of lab ID: {}, late: {}", email, version.getNumber(), labId, version.isLate());
     }
 
     /**
      * Выставляет оценку и комментарий версии решения.
      *
-     * @param dto версия, оценка и комментарий преподавателя.
+     * @param versionId идентификатор версии.
+     * @param dto       оценка и комментарий преподавателя.
      * @throws IllegalArgumentException если балл вне допустимых границ или уже оценена более новая версия.
      * @throws NoSuchElementException   если версии нет.
      */
     @Transactional
-    public void gradeLab(GradeLabDto dto) {
-        LabSubmissionVersion version = versionRepository.findById(dto.getVersionId()).orElseThrow();
+    public void gradeLab(Long versionId, GradeDto dto) {
+        LabSubmissionVersion version = versionRepository.findById(versionId).orElseThrow();
         LabSubmission submission = version.getSubmission();
+        Float score = dto.score();
 
         // Условие записано от обратного, чтобы не пропустить NaN.
-        if (!(dto.getScore() >= 0 && dto.getScore() <= submission.getLabWork().getMaxScore())) {
+        if (score == null || !(score >= 0 && score <= submission.getLabWork().getMaxScore())) {
             log.warn("Attempt to assign score {} outside of 0..{} for version ID: {}",
-                    dto.getScore(), submission.getLabWork().getMaxScore(), dto.getVersionId());
+                    score, submission.getLabWork().getMaxScore(), versionId);
             throw new IllegalArgumentException("Оценка должна быть от 0 до максимального балла за работу.");
         }
         if (submission.getVersions().stream()
@@ -206,24 +208,10 @@ public class LabService {
             throw new IllegalArgumentException("Уже оценена более новая версия решения.");
         }
 
-        version.setScore(dto.getScore());
-        version.setTeacherComment(dto.getTeacherComment());
-        log.info("Graded version ID: {} with score: {}", dto.getVersionId(), dto.getScore());
-    }
-
-    /**
-     * Возвращает решения студентов по лабораторной работе со всеми версиями.
-     */
-    @Transactional(readOnly = true)
-    public List<LabSubmissionDto> getSubmissionsForLab(Long labId) {
-        return labSubmissionRepository.findAllByLabWorkId(labId).stream()
-                .map(submission -> {
-                    User student = submission.getStudent();
-                    return new LabSubmissionDto(student.getFullName(),
-                            student.getGroup() != null ? student.getGroup().getGroupName() : "Без группы",
-                            LabVersionDto.newestFirst(submission.getVersions()));
-                })
-                .toList();
+        version.setScore(score);
+        version.setTeacherComment(dto.comment());
+        draftService.recordUse(version, dto.fromDraft());
+        log.info("Graded version ID: {} with score: {}", versionId, score);
     }
 
     /**

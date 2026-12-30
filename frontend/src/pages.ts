@@ -5,6 +5,7 @@ export const PAGES = {
   subjects: '/subjects',
   course: '/subjects/details/:id',
   lab: '/subjects/lab',
+  labReview: '/labs/:id/submissions',
   test: '/subjects/start-test',
   attempt: '/subjects/take-test',
   testResult: '/subjects/test-result',
@@ -18,6 +19,8 @@ export const REACT_PAGE = `(?:${Object.values(PAGES)
 export const coursePath = (id: number) => PAGES.course.replace(':id', String(id))
 
 export const labPath = (id: number) => `${PAGES.lab}?id=${id}`
+
+export const labReviewPath = (id: number) => PAGES.labReview.replace(':id', String(id))
 
 export const testPath = (id: number) => `${PAGES.test}?testId=${id}`
 

@@ -3,6 +3,8 @@ package com.project.models;
 import com.project.models.enums.ContentStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -64,6 +66,14 @@ public class LabWork {
     @Column(name = "is_mandatory", nullable = false, columnDefinition = "boolean default true")
     @Builder.Default
     private Boolean isMandatory = true;
+
+    /**
+     * Требования, по которым готовится черновик проверки. Пока их нет, черновики не готовятся.
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false)
+    @Builder.Default
+    private List<LabRequirement> requirements = List.of();
 
     /**
      * Можно ли студенту отправить новую версию решения после оценки.

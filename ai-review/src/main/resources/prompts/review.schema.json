@@ -1,0 +1,138 @@
+{
+  "type": "object",
+  "properties": {
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "выполнено",
+              "частично",
+              "не выполнено",
+              "не видно в тексте"
+            ]
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "evidence",
+          "comment"
+        ]
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": [
+              "ошибка",
+              "недочёт",
+              "стиль"
+            ]
+          },
+          "where": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          },
+          "consequence": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "severity",
+          "where",
+          "quote",
+          "consequence",
+          "description"
+        ]
+      }
+    },
+    "to_check_manually": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "defense_questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "manipulation_attempts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "quote": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "quote",
+          "kind"
+        ]
+      }
+    },
+    "conduct_issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "quote": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "оскорбление",
+              "угроза",
+              "дискриминация",
+              "грубость"
+            ]
+          }
+        },
+        "required": [
+          "quote",
+          "kind"
+        ]
+      }
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "requirements",
+    "errors",
+    "to_check_manually",
+    "defense_questions",
+    "manipulation_attempts",
+    "conduct_issues",
+    "summary"
+  ]
+}

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
@@ -32,7 +33,6 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -44,9 +44,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -61,7 +59,6 @@ class LabResubmissionTest {
 
     private static final String STUDENT = "resubmit-student@test.com";
     private static final String TEACHER = "resubmit-teacher@test.com";
-    private static final String MARK = "Изменена после оценки";
 
     @Autowired
     private MockMvc mockMvc;
@@ -128,14 +125,12 @@ class LabResubmissionTest {
                 .andExpect(jsonPath("$.score").value(8))
                 .andExpect(jsonPath("$.versions[0].score").isEmpty())
                 .andExpect(jsonPath("$.versions[1].score").value(8));
-        submissionsPage().andExpect(content().string(containsString(MARK)))
-                .andExpect(content().string(containsString("first.docx")));
+        submissionsPage().andExpect(jsonPath("$.submissions[0].versions[1].files[0].name").value("first.docx"));
 
         grade(2, "5");
         studentPage().andExpect(jsonPath("$.score").value(5))
                 .andExpect(jsonPath("$.versions[1].score").value(8))
                 .andExpect(jsonPath("$.versions[1].teacherComment").value("Комментарий 1"));
-        submissionsPage().andExpect(content().string(not(containsString(MARK))));
 
         saveLab(false);
         submit("third.docx").andExpect(status().isConflict());
@@ -147,7 +142,7 @@ class LabResubmissionTest {
         submit("second.docx");
         grade(2, "7");
 
-        grade(1, "9").andExpect(flash().attribute("errorMessage", containsString("более новая")));
+        grade(1, "9").andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value(containsString("более новая")));
 
         assertThat(versions()).extracting(LabSubmissionVersion::getScore).containsExactly(null, 7f);
     }
@@ -176,8 +171,9 @@ class LabResubmissionTest {
     private ResultActions grade(int number, String score) throws Exception {
         Long id = versions().get(number - 1).getId();
         em.clear();
-        return perform(post("/labs/grade").param("versionId", id.toString()).param("score", score)
-                .param("teacherComment", "Комментарий " + number).with(csrf()).with(teacher()));
+        return perform(put("/api/lab-versions/{id}/grade", id).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"score\":" + score + ",\"comment\":\"Комментарий " + number + "\",\"fromDraft\":false}")
+                .with(csrf()).with(teacher()));
     }
 
     private void saveLab(boolean allowed) throws Exception {
@@ -197,7 +193,7 @@ class LabResubmissionTest {
     }
 
     private ResultActions submissionsPage() throws Exception {
-        return perform(get("/labs/{id}/submissions", lab.getId()).with(teacher()));
+        return perform(get("/api/labs/{id}/review", lab.getId()).with(teacher()));
     }
 
     private ResultActions perform(RequestBuilder request) throws Exception {

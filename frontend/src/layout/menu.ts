@@ -1,5 +1,5 @@
 import type { Session } from '../api/client'
-import { coursePath, PAGES } from '../pages'
+import { coursePath, labReviewPath, PAGES } from '../pages'
 
 type Role = Session['role']
 
@@ -77,7 +77,7 @@ export function buildMenu(role: Role, { courseId, labId }: OpenItem): MenuGroup[
     groups.push({
       title: 'Оценивание',
       items: [
-        { title: 'Сданные работы', href: labId === undefined ? undefined : `/labs/${labId}/submissions` },
+        { title: 'Сданные работы', href: labId === undefined ? undefined : labReviewPath(labId) },
         { title: 'Статистика теста' },
         { title: 'Выгрузить результаты' },
         'divider',

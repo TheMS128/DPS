@@ -5,6 +5,11 @@ import type { components, paths } from './schema'
 export type Session = components['schemas']['SessionDto']
 export type Course = components['schemas']['CourseDto']
 export type Lab = components['schemas']['LabPageDto']
+export type LabReview = components['schemas']['LabReviewDto']
+export type Submission = components['schemas']['LabSubmissionDto']
+export type Draft = components['schemas']['ReviewDraft']
+export type Requirement = components['schemas']['LabRequirement']
+export type Grade = components['schemas']['GradeDto']
 export type Test = components['schemas']['TestPageDto']
 export type Attempt = components['schemas']['AttemptDto']
 export type Question = components['schemas']['AttemptQuestionDto']
@@ -107,6 +112,64 @@ export function useSubmitLab(id: number, csrf: Session['csrf']) {
     onSuccess: (lab) => {
       queryClient.setQueryData(['lab', id], lab)
       void queryClient.invalidateQueries({ queryKey: ['course', lab.subjectId] })
+    },
+  })
+}
+
+const DRAFT_POLL_INTERVAL = 15_000
+
+/** @param id без него запрос не отправляется */
+export function useLabReview(id: number | undefined) {
+  return useQuery({
+    queryKey: ['review', id],
+    queryFn:
+      id === undefined ? skipToken : () => data(client.GET('/api/labs/{id}/review', { params: { path: { id } } })),
+    // Пока черновики готовятся, страница сама узнаёт о новых.
+    refetchInterval: ({ state }) =>
+      state.data?.submissions.some(({ draft }) => draft?.status === 'WAITING') ? DRAFT_POLL_INTERVAL : false,
+  })
+}
+
+/** Действие преподавателя на странице проверки. Ответ на любое из них — обновлённая страница. */
+export type ReviewAction =
+  | { kind: 'requirements'; requirements: Requirement[] }
+  | { kind: 'grade'; versionId: number; grade: Grade }
+  | { kind: 'reject' | 'prepare'; versionId: number }
+
+export function useReviewAction(labId: number, csrf: Session['csrf']) {
+  const queryClient = useQueryClient()
+  const headers = withToken(csrf)
+  return useMutation({
+    mutationFn: (action: ReviewAction) => {
+      switch (action.kind) {
+        case 'requirements':
+          return data(
+            client.PUT('/api/labs/{id}/requirements', {
+              params: { path: { id: labId } },
+              headers,
+              body: { requirements: action.requirements },
+            }),
+          )
+        case 'grade':
+          return data(
+            client.PUT('/api/lab-versions/{id}/grade', {
+              params: { path: { id: action.versionId } },
+              headers,
+              body: action.grade,
+            }),
+          )
+        case 'reject':
+          return data(
+            client.POST('/api/lab-versions/{id}/draft/rejection', { params: { path: { id: action.versionId } }, headers }),
+          )
+        case 'prepare':
+          return data(client.POST('/api/lab-versions/{id}/draft', { params: { path: { id: action.versionId } }, headers }))
+      }
+    },
+    onSuccess: async (review) => {
+      // Опрос, начатый до действия, вернул бы прежнее состояние.
+      await queryClient.cancelQueries({ queryKey: ['review', labId] })
+      queryClient.setQueryData(['review', labId], review)
     },
   })
 }

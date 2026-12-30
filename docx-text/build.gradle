@@ -1,0 +1,28 @@
+// Преобразование отчётов .docx в Markdown для языковой модели: текст, листинги кода,
+// нумерация, таблицы, формулы Word в линейной записи, заглушки на месте изображений.
+// Чистая Java без Spring: модуль понадобится и lms-app, и сервису ИИ-проверки.
+plugins {
+    id 'lms.java-conventions'
+    id 'java-library'
+    id 'application'
+}
+
+dependencies {
+    implementation libs.poi.ooxml
+
+    testImplementation platform(libs.spring.boot.dependencies)
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.assertj:assertj-core'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Пакетное преобразование: ./gradlew :docx-text:run --args="<файл или папка> <папка для .md>"
+application {
+    mainClass = 'com.project.docxtext.DocxTextCli'
+}
+
+// Пути в аргументах — от корня репозитория; вывод в консоль — в UTF-8.
+tasks.named('run', JavaExec) {
+    workingDir = rootProject.projectDir
+    jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
+}

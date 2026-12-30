@@ -1,0 +1,44 @@
+{
+  "type": "object",
+  "properties": {
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "подтверждено",
+              "снять",
+              "в вопрос"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "ошибка",
+              "недочёт",
+              "стиль"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "decision",
+          "severity",
+          "reason"
+        ]
+      }
+    }
+  },
+  "required": [
+    "decisions"
+  ]
+}

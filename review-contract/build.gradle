@@ -1,0 +1,5 @@
+// Что приложение и сервис ai-review передают друг другу через очередь. Чистая Java без Spring.
+plugins {
+    id 'lms.java-conventions'
+    id 'java-library'
+}
