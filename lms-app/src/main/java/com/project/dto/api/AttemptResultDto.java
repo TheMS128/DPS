@@ -1,6 +1,6 @@
 package com.project.dto.api;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 /**
  * Результат завершённой попытки.
@@ -9,6 +9,6 @@ public record AttemptResultDto(Long id,
         Long testId,
         String testTitle,
         Long subjectId,
-        LocalDateTime finishedAt,
+        Instant finishedAt,
         float score) {
 }

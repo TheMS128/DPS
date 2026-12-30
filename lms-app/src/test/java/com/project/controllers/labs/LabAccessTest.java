@@ -37,6 +37,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -187,6 +188,17 @@ class LabAccessTest {
                 .andExpect(jsonPath("$.submissions[0].versions[0].score").value(5));
 
         assertThat(em.find(LabSubmission.class, submission.getId()).getScore()).isEqualTo(5f);
+    }
+
+    @Test
+    void timeIsSentWithZone() throws Exception {
+        em.find(LabWork.class, lab.getId()).setDeadline(LocalDateTime.of(2027, 1, 25, 18, 0));
+        sync();
+
+        perform(get("/api/labs/{id}", lab.getId()), OWNER).andExpect(status().isOk())
+                .andExpect(jsonPath("$.deadline").value(endsWith("Z")));
+        perform(get("/api/labs/{id}/review", lab.getId()), OWNER).andExpect(status().isOk())
+                .andExpect(jsonPath("$.submissions[0].versions[0].submissionTime").value(endsWith("Z")));
     }
 
     @Test

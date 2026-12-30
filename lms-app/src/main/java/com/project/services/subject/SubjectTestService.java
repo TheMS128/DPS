@@ -1,6 +1,7 @@
 package com.project.services.subject;
 
 import com.project.dto.api.AnswerDto;
+import com.project.dto.api.ApiTime;
 import com.project.dto.api.AttemptDto;
 import com.project.dto.api.AttemptResultDto;
 import com.project.dto.api.TestPageDto;
@@ -98,7 +99,7 @@ public class SubjectTestService {
         log.info("Successfully compiled start info for test ID: {} requested by user [{}]", testId, email);
         return new TestPageDto(test.getId(), subject.getId(), subject.getTitle(), test.getTitle(),
                 test.getStatus() == ContentStatus.HIDDEN,
-                test.getTimeLimitMinutes(), test.getMaxAttempts(), test.getDeadline(),
+                test.getTimeLimitMinutes(), test.getMaxAttempts(), ApiTime.toInstant(test.getDeadline()),
                 attemptsUsed, canTake, hasActiveAttempt, results);
     }
 
@@ -299,7 +300,7 @@ public class SubjectTestService {
     private static AttemptResultDto toResult(TestAttempt attempt) {
         com.project.models.Test test = attempt.getTest();
         return new AttemptResultDto(attempt.getId(), test.getId(), test.getTitle(), test.getSubject().getId(),
-                attempt.getEndTime(), attempt.getScore());
+                ApiTime.toInstant(attempt.getEndTime()), attempt.getScore());
     }
 
     /**

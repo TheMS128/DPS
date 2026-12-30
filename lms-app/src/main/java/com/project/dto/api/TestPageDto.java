@@ -2,7 +2,7 @@ package com.project.dto.api;
 
 import org.jspecify.annotations.Nullable;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -19,7 +19,7 @@ public record TestPageDto(Long id,
         boolean hidden,
         @Nullable Integer timeLimitMinutes,
         @Nullable Integer maxAttempts,
-        @Nullable LocalDateTime deadline,
+        @Nullable Instant deadline,
         int attemptsUsed,
         boolean canTake,
         boolean hasActiveAttempt,

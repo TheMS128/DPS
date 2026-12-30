@@ -5,7 +5,7 @@ import com.project.models.enums.AssessmentType;
 import com.project.models.enums.SubjectType;
 import org.jspecify.annotations.Nullable;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -43,14 +43,14 @@ public record CourseDto(Long id,
             @Nullable LabDto lab) {
     }
 
-    public record LectureDto(Long id, @Nullable LocalDateTime dateAdded, List<FileDto> files) {
+    public record LectureDto(Long id, @Nullable Instant dateAdded, List<FileDto> files) {
     }
 
     public record TestDto(Long id,
             boolean mandatory,
             @Nullable Integer timeLimitMinutes,
             @Nullable Integer maxAttempts,
-            @Nullable LocalDateTime deadline) {
+            @Nullable Instant deadline) {
     }
 
     /**
@@ -62,7 +62,7 @@ public record CourseDto(Long id,
     public record LabDto(Long id,
             boolean mandatory,
             int maxScore,
-            @Nullable LocalDateTime deadline,
+            @Nullable Instant deadline,
             @Nullable SubmissionState state,
             @Nullable Float score) {
     }

@@ -17,7 +17,7 @@ const testPage: Test = {
   attemptsUsed: 1,
   canTake: true,
   hasActiveAttempt: false,
-  results: [{ id: 90, testId: 22, testTitle: 'Протоколы', subjectId: 7, finishedAt: '2026-09-10T12:30:00', score: 4.5 }],
+  results: [{ id: 90, testId: 22, testTitle: 'Протоколы', subjectId: 7, finishedAt: '2026-09-10T09:30:00Z', score: 4.5 }],
 }
 
 const result: AttemptResult = { ...testPage.results[0]!, id: 91, score: 13 }
