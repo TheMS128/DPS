@@ -268,6 +268,24 @@
       }
     },
     "/api/labs/{id}" : {
+      "delete" : {
+        "operationId" : "deleteLab",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "lab-editor-api-controller" ]
+      },
       "get" : {
         "operationId" : "getLab",
         "parameters" : [ {
@@ -359,6 +377,67 @@
           }
         },
         "tags" : [ "lab-review-api-controller" ]
+      }
+    },
+    "/api/labs/{id}/settings" : {
+      "get" : {
+        "operationId" : "getSettings_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabSettingsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lab-editor-api-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateSettings_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabFormDto"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabSettingsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lab-editor-api-controller" ]
       }
     },
     "/api/labs/{id}/submissions" : {
@@ -724,6 +803,42 @@
           }
         },
         "tags" : [ "subject-access-api-controller" ]
+      }
+    },
+    "/api/subjects/{id}/labs" : {
+      "post" : {
+        "operationId" : "createLab",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabFormDto"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabSettingsDto"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "lab-editor-api-controller" ]
       }
     },
     "/api/subjects/{id}/lectures" : {
@@ -1453,6 +1568,53 @@
         },
         "required" : [ "deadline", "id", "mandatory", "maxScore", "score", "state" ]
       },
+      "LabFormDto" : {
+        "type" : "object",
+        "properties" : {
+          "allowChangesAfterGrading" : {
+            "type" : "boolean"
+          },
+          "deadline" : {
+            "type" : [ "null", "string" ],
+            "format" : "date-time"
+          },
+          "description" : {
+            "type" : [ "null", "string" ]
+          },
+          "files" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "binary"
+            }
+          },
+          "mandatory" : {
+            "type" : "boolean"
+          },
+          "maxScore" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "published" : {
+            "type" : "boolean"
+          },
+          "removedFileIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "sectionId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : [ "null", "string" ]
+          }
+        },
+        "required" : [ "allowChangesAfterGrading", "deadline", "description", "files", "mandatory", "maxScore", "published", "removedFileIds", "sectionId", "title" ]
+      },
       "LabPageDto" : {
         "type" : "object",
         "properties" : {
@@ -1560,6 +1722,53 @@
           }
         },
         "required" : [ "id", "maxScore", "requirements", "subjectId", "subjectTitle", "submissions", "title" ]
+      },
+      "LabSettingsDto" : {
+        "type" : "object",
+        "properties" : {
+          "allowChangesAfterGrading" : {
+            "type" : "boolean"
+          },
+          "deadline" : {
+            "type" : [ "null", "string" ],
+            "format" : "date-time"
+          },
+          "description" : {
+            "type" : [ "null", "string" ]
+          },
+          "files" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FileDto"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "mandatory" : {
+            "type" : "boolean"
+          },
+          "maxScore" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "published" : {
+            "type" : "boolean"
+          },
+          "sectionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "subjectId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "allowChangesAfterGrading", "deadline", "description", "files", "id", "mandatory", "maxScore", "published", "sectionId", "subjectId", "title" ]
       },
       "LabSubmissionDto" : {
         "type" : "object",

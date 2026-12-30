@@ -105,11 +105,12 @@ public class LabService {
      * после чего делегирует сохранение файлов вспомогательному приватному методу.
      *
      * @param dto объект передачи данных для создания лабораторной работы.
+     * @return идентификатор новой работы.
      * @throws IOException            при ошибках чтения загруженных файлов.
      * @throws NoSuchElementException если указанный учебный предмет не найден в базе данных.
      */
     @Transactional
-    public void createLabWork(LabWorkDto dto) throws IOException {
+    public Long createLabWork(LabWorkDto dto) throws IOException {
         log.info("Initiating creation of new lab work '{}' for subject ID: {}", dto.getTitle(), dto.getSubjectId());
         Subject subject = subjectRepository.findById(dto.getSubjectId()).orElseThrow();
 
@@ -127,6 +128,7 @@ public class LabService {
         labWorkRepository.save(labWork);
         sectionService.placeItem(subject, dto.getSectionId(), CourseItemType.LAB, labWork.getId());
         log.info("Successfully created lab work ID: {}", labWork.getId());
+        return labWork.getId();
     }
 
     /**

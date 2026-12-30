@@ -5,7 +5,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Общее правило для названий разделов и материалов курса.
  */
-final class MaterialTitle {
+public final class MaterialTitle {
 
     private static final int MAX_LENGTH = 255;
 
@@ -18,7 +18,7 @@ final class MaterialTitle {
      * @param owner чьё это название, в родительном падеже: «лекции», «теста»
      * @throws IllegalArgumentException если название не подходит; сообщение можно показать пользователю
      */
-    static String check(@Nullable String title, String owner) {
+    public static String check(@Nullable String title, String owner) {
         String result = title == null ? "" : title.strip();
         if (result.isEmpty()) {
             throw new IllegalArgumentException("Введите название " + owner + ".");
