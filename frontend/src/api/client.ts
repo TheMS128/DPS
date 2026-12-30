@@ -2,7 +2,9 @@ import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/reac
 import createClient from 'openapi-fetch'
 import type { components, paths } from './schema'
 
-export type Session = components['schemas']['SessionDto']
+type Csrf = components['schemas']['CsrfDto']
+/** В браузере CSRF-токен есть всегда: без него отвечает только вход мобильного приложения. */
+export type Session = components['schemas']['SessionDto'] & { csrf: Csrf }
 export type Course = components['schemas']['CourseDto']
 export type Lab = components['schemas']['LabPageDto']
 export type LabReview = components['schemas']['LabReviewDto']
@@ -69,8 +71,16 @@ function detailOf(error: unknown) {
   return undefined
 }
 
+async function loadSession(): Promise<Session> {
+  const session = await data(client.GET('/api/session'))
+  if (session.csrf === null) {
+    throw new Error('Сервер не прислал CSRF-токен')
+  }
+  return { ...session, csrf: session.csrf }
+}
+
 export function useSession() {
-  return useQuery({ queryKey: ['session'], queryFn: () => data(client.GET('/api/session')), staleTime: Infinity })
+  return useQuery({ queryKey: ['session'], queryFn: loadSession, staleTime: Infinity })
 }
 
 export function useSubjects() {

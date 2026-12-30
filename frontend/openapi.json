@@ -106,6 +106,55 @@
         "tags" : [ "test-api-controller" ]
       }
     },
+    "/api/auth/token" : {
+      "delete" : {
+        "operationId" : "logout",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "description" : "Unauthorized"
+          },
+          "429" : {
+            "description" : "Too Many Requests"
+          }
+        },
+        "tags" : [ "token-api-controller" ]
+      },
+      "post" : {
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TokenRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "401" : {
+            "description" : "Unauthorized"
+          },
+          "429" : {
+            "description" : "Too Many Requests"
+          }
+        },
+        "tags" : [ "token-api-controller" ]
+      }
+    },
     "/api/lab-versions/{id}/draft" : {
       "post" : {
         "operationId" : "prepareDraftAgain",
@@ -1189,7 +1238,11 @@
         "type" : "object",
         "properties" : {
           "csrf" : {
-            "$ref" : "#/components/schemas/CsrfDto"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CsrfDto"
+            }, {
+              "type" : "null"
+            } ]
           },
           "email" : {
             "type" : "string"
@@ -1197,12 +1250,15 @@
           "fullName" : {
             "type" : "string"
           },
+          "group" : {
+            "type" : [ "null", "string" ]
+          },
           "role" : {
             "type" : "string",
             "enum" : [ "ROLE_STUDENT", "ROLE_TEACHER", "ROLE_DEANERY", "ROLE_ADMIN" ]
           }
         },
-        "required" : [ "csrf", "email", "fullName", "role" ]
+        "required" : [ "csrf", "email", "fullName", "group", "role" ]
       },
       "StudentGradeDto" : {
         "type" : "object",
@@ -1337,6 +1393,33 @@
           }
         },
         "required" : [ "attemptsUsed", "canTake", "deadline", "hasActiveAttempt", "hidden", "id", "maxAttempts", "results", "subjectId", "subjectTitle", "timeLimitMinutes", "title" ]
+      },
+      "TokenDto" : {
+        "type" : "object",
+        "properties" : {
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "expiresAt", "token" ]
+      },
+      "TokenRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "password" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "email", "password" ]
       }
     }
   }
