@@ -55,6 +55,13 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         log.info("User [{}] successfully retrieved from database. Role: {}", login, user.getRole().name());
 
+        return toUserDetails(user);
+    }
+
+    /**
+     * Представляет пользователя для Spring Security. Заблокированный помечается как отключённый.
+     */
+    static UserDetails toUserDetails(User user) {
         return new org.springframework.security.core.userdetails.User(
                 user.getEmail(),
                 user.getPassword(),

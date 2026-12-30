@@ -1,5 +1,6 @@
 package com.project;
 
+import com.project.dto.api.TokenDto;
 import com.project.repositories.UserRepository;
 import com.project.services.CustomUserDetailsService;
 import org.junit.jupiter.api.Test;
@@ -13,7 +14,9 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.support.PropertiesLoaderUtils;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -39,13 +42,17 @@ class LogSafetyTest {
             if (BeanUtils.getPropertyDescriptor(type, "password") == null) {
                 continue;
             }
-            Object form = BeanUtils.instantiateClass(type);
-            PropertyAccessorFactory.forBeanPropertyAccess(form).setPropertyValue("password", "secret-pw");
+            Object form = type.isRecord() ? recordWithPassword(type) : beanWithPassword(type);
             assertThat(form.toString()).as(type.getSimpleName()).doesNotContain("secret-pw");
             checked.add(type.getSimpleName());
         }
         assertThat(checked).contains("CreateStudentDto", "EditStudentDto", "CreateTeacherDto",
-                "EditTeacherDto", "CreateDeaneryDto", "EditDeaneryDto");
+                "EditTeacherDto", "CreateDeaneryDto", "EditDeaneryDto", "TokenRequestDto");
+    }
+
+    @Test
+    void accessTokenIsNotPrinted() {
+        assertThat(new TokenDto("secret-token", Instant.now()).toString()).doesNotContain("secret-token");
     }
 
     @Test
@@ -67,5 +74,17 @@ class LogSafetyTest {
                 .isInstanceOf(UsernameNotFoundException.class);
 
         assertThat(output.getOut()).contains("x__forged record").doesNotContain("y".repeat(200));
+    }
+
+    private static Object beanWithPassword(Class<?> type) {
+        Object form = BeanUtils.instantiateClass(type);
+        PropertyAccessorFactory.forBeanPropertyAccess(form).setPropertyValue("password", "secret-pw");
+        return form;
+    }
+
+    private static Object recordWithPassword(Class<?> type) throws Exception {
+        Object[] values = Arrays.stream(type.getRecordComponents())
+                .map(component -> component.getName().equals("password") ? "secret-pw" : null).toArray();
+        return type.getDeclaredConstructors()[0].newInstance(values);
     }
 }

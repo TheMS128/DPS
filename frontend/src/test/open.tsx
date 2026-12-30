@@ -11,6 +11,7 @@ export function session(role: Session['role']): Session {
     email: 'user@test.com',
     fullName: 'Пользователь',
     role,
+    group: null,
     csrf: { headerName: 'X-CSRF-TOKEN', parameterName: '_csrf', token: 'secret' },
   }
 }

@@ -1,17 +1,29 @@
 package com.project.configs;
 
+import com.project.services.AccessTokenService;
 import com.project.services.LoginAttemptService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
+import org.springframework.security.oauth2.server.resource.authentication.BearerTokenAuthenticationToken;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
@@ -42,6 +54,9 @@ public class SecurityConfig {
      */
     private static final RequestMatcher API = PathPatternRequestMatcher.withDefaults().matcher("/api/**");
 
+    private static final RequestMatcher TOKEN_LOGIN = PathPatternRequestMatcher.withDefaults()
+            .matcher(HttpMethod.POST, "/api/auth/token");
+
     private final Environment environment;
 
     // Внедряем Environment, чтобы читать текущие активные профили
@@ -65,6 +80,55 @@ public class SecurityConfig {
     @Bean
     public HttpSessionEventPublisher httpSessionEventPublisher() {
         return new HttpSessionEventPublisher();
+    }
+
+    /**
+     * Проверка почты и пароля для {@link AccessTokenService}. Та же, что у страницы входа.
+     */
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) {
+        return configuration.getAuthenticationManager();
+    }
+
+    /**
+     * Мобильное приложение: вход по токену в заголовке, без сеанса и CSRF.
+     * <p>
+     * Чужой сайт не может добавить к запросу этот заголовок, поэтому защита от CSRF здесь не нужна. Cookie сеанса эта
+     * цепочка не читает. Токену доступны только данные и файлы, страниц сайта он не открывает.
+     */
+    @Bean
+    @Order(1)
+    public SecurityFilterChain tokenFilterChain(HttpSecurity http, AccessTokenService tokenService) throws Exception {
+        DefaultBearerTokenResolver header = new DefaultBearerTokenResolver();
+        // Без ProviderManager: он сообщил бы об истёкшем токене как о неудачном входе, и адрес попал бы под LoginAttemptService.
+        AuthenticationManager tokens = request -> tokenService.authenticate(((BearerTokenAuthenticationToken) request).getToken())
+                .map(user -> UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities()))
+                .orElseThrow(() -> new InvalidBearerTokenException("Token is not active"));
+
+        http.securityMatcher(request -> TOKEN_LOGIN.matches(request) || hasBearerToken(request))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(TOKEN_LOGIN).permitAll()
+                        .requestMatchers("/error").permitAll()
+                        .requestMatchers("/api/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/subjects/download-lecture", "/subjects/download-lab-attachment",
+                                "/labs/submission-file").authenticated()
+                        .anyRequest().denyAll()
+                )
+                .oauth2ResourceServer(server -> server
+                        // Старый токен в заголовке не мешает войти заново.
+                        .bearerTokenResolver(request -> TOKEN_LOGIN.matches(request) ? null : header.resolve(request))
+                        .authenticationManagerResolver(_ -> tokens)
+                )
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(csrf -> csrf.disable())
+                .logout(logout -> logout.disable())
+                .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY)));
+        return http.build();
+    }
+
+    private static boolean hasBearerToken(HttpServletRequest request) {
+        String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
+        return authorization != null && authorization.regionMatches(true, 0, "Bearer", 0, "Bearer".length());
     }
 
     @Bean

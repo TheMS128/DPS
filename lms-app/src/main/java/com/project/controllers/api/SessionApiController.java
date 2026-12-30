@@ -4,6 +4,7 @@ import com.project.dto.api.SessionDto;
 import com.project.models.User;
 import com.project.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,9 +22,10 @@ public class SessionApiController {
     private final UserRepository userRepository;
 
     @GetMapping
-    public SessionDto getSession(Authentication auth, CsrfToken csrf) {
+    public SessionDto getSession(Authentication auth, @Nullable CsrfToken csrf) {
         User user = userRepository.findByEmail(auth.getName()).orElseThrow();
         return new SessionDto(user.getEmail(), user.getFullName(), user.getRole(),
-                new SessionDto.CsrfDto(csrf.getHeaderName(), csrf.getParameterName(), csrf.getToken()));
+                user.getGroup() == null ? null : user.getGroup().getGroupName(),
+                csrf == null ? null : new SessionDto.CsrfDto(csrf.getHeaderName(), csrf.getParameterName(), csrf.getToken()));
     }
 }
