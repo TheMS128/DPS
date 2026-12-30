@@ -555,6 +555,33 @@
         "tags" : [ "subject-api-controller" ]
       }
     },
+    "/api/subjects/{id}/access" : {
+      "get" : {
+        "operationId" : "getAccess",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubjectAccessDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "subject-access-api-controller" ]
+      }
+    },
     "/api/subjects/{id}/course-statistics" : {
       "get" : {
         "operationId" : "getCourseStatistics",
@@ -580,6 +607,43 @@
           }
         },
         "tags" : [ "subject-api-controller" ]
+      }
+    },
+    "/api/subjects/{id}/groups" : {
+      "put" : {
+        "operationId" : "setGroups",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GroupSelectionDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubjectAccessDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "subject-access-api-controller" ]
       }
     },
     "/api/subjects/{id}/lectures" : {
@@ -643,6 +707,43 @@
           }
         },
         "tags" : [ "subject-api-controller" ]
+      }
+    },
+    "/api/subjects/{id}/status" : {
+      "put" : {
+        "operationId" : "setStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublicationDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubjectAccessDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "subject-access-api-controller" ]
       }
     },
     "/api/tests/{id}" : {
@@ -1039,6 +1140,19 @@
         },
         "required" : [ "comment", "fromDraft", "score" ]
       },
+      "GroupSelectionDto" : {
+        "type" : "object",
+        "properties" : {
+          "groupIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        },
+        "required" : [ "groupIds" ]
+      },
       "ItemDto" : {
         "type" : "object",
         "properties" : {
@@ -1395,6 +1509,15 @@
         },
         "required" : [ "inputTokens", "model", "modelDigest", "outputTokens", "rulesVersion", "seconds" ]
       },
+      "PublicationDto" : {
+        "type" : "object",
+        "properties" : {
+          "published" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "published" ]
+      },
       "Remark" : {
         "type" : "object",
         "properties" : {
@@ -1647,6 +1770,34 @@
         },
         "required" : [ "attempts", "groupAverage", "labs", "progress", "requiredScore", "score", "subjectId", "subjectTitle", "tests" ]
       },
+      "SubjectAccessDto" : {
+        "type" : "object",
+        "properties" : {
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SubjectGroupDto"
+            }
+          },
+          "problems" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "published" : {
+            "type" : "boolean"
+          },
+          "subjectId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "subjectTitle" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "groups", "problems", "published", "subjectId", "subjectTitle" ]
+      },
       "SubjectCardDto" : {
         "type" : "object",
         "properties" : {
@@ -1692,6 +1843,22 @@
           }
         },
         "required" : [ "assessmentType", "description", "grade", "groupCount", "id", "lectureCount", "published", "subjectType", "testCount", "title" ]
+      },
+      "SubjectGroupDto" : {
+        "type" : "object",
+        "properties" : {
+          "enrolled" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "enrolled", "id", "name" ]
       },
       "SubjectStatisticsDto" : {
         "type" : "object",
