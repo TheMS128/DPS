@@ -56,6 +56,11 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> 
     List<TestAttempt> findByTestIdAndStudentIdAndIsCompletedTrueOrderByEndTimeDesc(Long testId, String studentId);
 
     /**
+     * Возвращает завершённые попытки студента по всем тестам предмета, начиная с первой.
+     */
+    List<TestAttempt> findByTestSubjectIdAndStudentIdAndIsCompletedTrueOrderByEndTimeAscIdAsc(Long subjectId, String studentId);
+
+    /**
      * Находит попытку по ID и UUID студента для обеспечения безопасности данных.
      * <p>
      *

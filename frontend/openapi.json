@@ -455,6 +455,33 @@
         "tags" : [ "subject-api-controller" ]
       }
     },
+    "/api/subjects/{id}/statistics" : {
+      "get" : {
+        "operationId" : "getStatistics",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StudentStatisticsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "subject-api-controller" ]
+      }
+    },
     "/api/tests/{id}" : {
       "get" : {
         "operationId" : "getTest",
@@ -691,6 +718,20 @@
           }
         },
         "required" : [ "finishedAt", "id", "score", "subjectId", "testId", "testTitle" ]
+      },
+      "CompletionDto" : {
+        "type" : "object",
+        "properties" : {
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "done", "total" ]
       },
       "CourseDto" : {
         "type" : "object",
@@ -1212,6 +1253,20 @@
         },
         "required" : [ "alerts", "origin", "questions", "remarks", "requirements", "share", "summary", "toCheck", "unreadFiles" ]
       },
+      "ScoreDto" : {
+        "type" : "object",
+        "properties" : {
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "score" : {
+            "type" : "number",
+            "format" : "float"
+          }
+        },
+        "required" : [ "finishedAt", "score" ]
+      },
       "SectionDto" : {
         "type" : "object",
         "properties" : {
@@ -1278,6 +1333,47 @@
           }
         },
         "required" : [ "finalGrade", "missingWorks", "score" ]
+      },
+      "StudentStatisticsDto" : {
+        "type" : "object",
+        "properties" : {
+          "attempts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TestScoresDto"
+            }
+          },
+          "groupAverage" : {
+            "type" : "number",
+            "format" : "float"
+          },
+          "labs" : {
+            "$ref" : "#/components/schemas/CompletionDto"
+          },
+          "progress" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "requiredScore" : {
+            "type" : "number",
+            "format" : "float"
+          },
+          "score" : {
+            "type" : "number",
+            "format" : "float"
+          },
+          "subjectId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "subjectTitle" : {
+            "type" : "string"
+          },
+          "tests" : {
+            "$ref" : "#/components/schemas/CompletionDto"
+          }
+        },
+        "required" : [ "attempts", "groupAverage", "labs", "progress", "requiredScore", "score", "subjectId", "subjectTitle", "tests" ]
       },
       "SubjectCardDto" : {
         "type" : "object",
@@ -1393,6 +1489,29 @@
           }
         },
         "required" : [ "attemptsUsed", "canTake", "deadline", "hasActiveAttempt", "hidden", "id", "maxAttempts", "results", "subjectId", "subjectTitle", "timeLimitMinutes", "title" ]
+      },
+      "TestScoresDto" : {
+        "type" : "object",
+        "properties" : {
+          "maxScore" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scores" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ScoreDto"
+            }
+          },
+          "testId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "maxScore", "scores", "testId", "title" ]
       },
       "TokenDto" : {
         "type" : "object",
