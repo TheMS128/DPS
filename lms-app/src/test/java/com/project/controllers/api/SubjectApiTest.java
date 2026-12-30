@@ -91,7 +91,9 @@ class SubjectApiTest {
                 .andExpect(jsonPath("$[0].title").value("Открытый"))
                 .andExpect(jsonPath("$[0].lectureCount").value(1))
                 .andExpect(jsonPath("$[0].testCount").value(0))
-                .andExpect(jsonPath("$[0].groupCount").isEmpty());
+                .andExpect(jsonPath("$[0].groupCount").isEmpty())
+                .andExpect(jsonPath("$[0].grade.score").value(0.0))
+                .andExpect(jsonPath("$[0].grade.finalGrade").isEmpty());
     }
 
     @Test
@@ -101,6 +103,7 @@ class SubjectApiTest {
                 .andExpect(jsonPath("$[0].title").value("Открытый"))
                 .andExpect(jsonPath("$[0].lectureCount").value(3))
                 .andExpect(jsonPath("$[0].groupCount").value(1))
+                .andExpect(jsonPath("$[0].grade").isEmpty())
                 .andExpect(jsonPath("$[1].published").value(false));
     }
 

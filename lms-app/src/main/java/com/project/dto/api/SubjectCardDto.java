@@ -1,5 +1,6 @@
 package com.project.dto.api;
 
+import com.project.dto.subjects.StudentGradeDto;
 import com.project.models.enums.AssessmentType;
 import com.project.models.enums.SubjectType;
 import org.jspecify.annotations.Nullable;
@@ -12,6 +13,7 @@ import org.jspecify.annotations.Nullable;
  * @param lectureCount число лекций; для студента — только видимых ему
  * @param testCount    число тестов; для студента — только видимых ему
  * @param groupCount   число записанных групп; студенту не сообщается
+ * @param grade        успеваемость студента; остальным не приходит
  */
 public record SubjectCardDto(Long id,
         String title,
@@ -21,5 +23,6 @@ public record SubjectCardDto(Long id,
         AssessmentType assessmentType,
         int lectureCount,
         int testCount,
-        @Nullable Integer groupCount) {
+        @Nullable Integer groupCount,
+        @Nullable StudentGradeDto grade) {
 }
