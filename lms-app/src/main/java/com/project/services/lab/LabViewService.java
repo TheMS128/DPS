@@ -1,5 +1,6 @@
 package com.project.services.lab;
 
+import com.project.dto.api.ApiTime;
 import com.project.dto.api.FileDto;
 import com.project.dto.api.LabPageDto;
 import com.project.dto.api.LabVersionDto;
@@ -40,7 +41,7 @@ public class LabViewService {
         LabSubmission submission = submissionRepository.findByLabWorkIdAndStudentEmail(labId, email)
                 .orElseGet(LabSubmission::new);
         return new LabPageDto(labId, subject.getId(), subject.getTitle(), lab.getTitle(), lab.getDescription(),
-                lab.getStatus() != ContentStatus.PUBLISHED, lab.getIsMandatory(), lab.getMaxScore(), lab.getDeadline(),
+                lab.getStatus() != ContentStatus.PUBLISHED, lab.getIsMandatory(), lab.getMaxScore(), ApiTime.toInstant(lab.getDeadline()),
                 lab.getAttachments().stream().map(file -> new FileDto(file.getId(), file.getOriginalFileName())).toList(),
                 lab.acceptsNewVersion(submission), uploadPolicy.getAccept(), submission.getScore(),
                 LabVersionDto.newestFirst(submission.getVersions()));

@@ -22,5 +22,7 @@ export default defineConfig(({ command }) => ({
   test: {
     environment: 'jsdom',
     setupFiles: 'src/test/setup.ts',
+    // Время показывается по местному поясу, поэтому в тестах он всегда один.
+    env: { TZ: 'Europe/Moscow' },
   },
 }))

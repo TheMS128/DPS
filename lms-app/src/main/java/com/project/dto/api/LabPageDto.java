@@ -2,7 +2,7 @@ package com.project.dto.api;
 
 import org.jspecify.annotations.Nullable;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -22,7 +22,7 @@ public record LabPageDto(Long id,
         boolean hidden,
         boolean mandatory,
         int maxScore,
-        @Nullable LocalDateTime deadline,
+        @Nullable Instant deadline,
         List<FileDto> attachments,
         boolean canSubmit,
         String accept,

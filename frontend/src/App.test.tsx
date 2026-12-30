@@ -33,7 +33,7 @@ const course: Course = {
           id: 11,
           title: 'Модели данных',
           hidden: false,
-          lecture: { id: 21, dateAdded: '2026-09-01T10:00:00', files: [{ id: 31, name: 'lecture.pdf' }] },
+          lecture: { id: 21, dateAdded: '2026-09-01T07:00:00Z', files: [{ id: 31, name: 'lecture.pdf' }] },
           test: null,
           lab: null,
         },
@@ -42,7 +42,7 @@ const course: Course = {
           title: 'Входной тест',
           hidden: false,
           lecture: null,
-          test: { id: 22, mandatory: false, timeLimitMinutes: 20, maxAttempts: null, deadline: '2026-09-10T23:59:00' },
+          test: { id: 22, mandatory: false, timeLimitMinutes: 20, maxAttempts: null, deadline: '2026-09-10T20:59:00Z' },
           lab: null,
         },
         {
@@ -76,7 +76,7 @@ const lab: Lab = {
     {
       id: 52,
       number: 2,
-      submissionTime: '2026-09-12T09:05:00',
+      submissionTime: '2026-09-12T06:05:00Z',
       late: true,
       score: null,
       teacherComment: null,
@@ -85,7 +85,7 @@ const lab: Lab = {
     {
       id: 51,
       number: 1,
-      submissionTime: '2026-09-10T10:00:00',
+      submissionTime: '2026-09-10T07:00:00Z',
       late: false,
       score: 8.5,
       teacherComment: 'Нет индексов',

@@ -3,7 +3,7 @@ package com.project.dto.api;
 import com.project.models.LabSubmissionVersion;
 import org.jspecify.annotations.Nullable;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -14,7 +14,7 @@ import java.util.List;
  */
 public record LabVersionDto(Long id,
         int number,
-        LocalDateTime submissionTime,
+        Instant submissionTime,
         boolean late,
         @Nullable Float score,
         @Nullable String teacherComment,
@@ -28,7 +28,7 @@ public record LabVersionDto(Long id,
     }
 
     private static LabVersionDto of(LabSubmissionVersion version) {
-        return new LabVersionDto(version.getId(), version.getNumber(), version.getSubmissionTime(), version.isLate(),
+        return new LabVersionDto(version.getId(), version.getNumber(), ApiTime.toInstant(version.getSubmissionTime()), version.isLate(),
                 version.getScore(), version.getTeacherComment(), version.getFiles().stream()
                         .map(file -> new FileDto(file.getId(), file.getOriginalFileName()))
                         .toList());

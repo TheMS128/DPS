@@ -47,7 +47,7 @@ function review(draft: Submission['draft'], score: number | null = null): LabRev
           {
             id: 5,
             number: 2,
-            submissionTime: '2026-12-20T10:00:00',
+            submissionTime: '2026-12-20T07:00:00Z',
             late: true,
             score,
             teacherComment: null,
@@ -56,7 +56,7 @@ function review(draft: Submission['draft'], score: number | null = null): LabRev
           {
             id: 4,
             number: 1,
-            submissionTime: '2026-12-19T10:00:00',
+            submissionTime: '2026-12-19T07:00:00Z',
             late: false,
             score: 5,
             teacherComment: 'Доработать',

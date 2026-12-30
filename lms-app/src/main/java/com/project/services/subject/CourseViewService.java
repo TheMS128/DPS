@@ -1,5 +1,6 @@
 package com.project.services.subject;
 
+import com.project.dto.api.ApiTime;
 import com.project.dto.api.CourseDto;
 import com.project.dto.api.FileDto;
 import com.project.dto.subjects.CourseItemDto;
@@ -80,18 +81,18 @@ public class CourseViewService {
     }
 
     private static CourseDto.LectureDto toDto(Lecture lecture) {
-        return new CourseDto.LectureDto(lecture.getId(), lecture.getDateAdded(), lecture.getAttachments().stream()
+        return new CourseDto.LectureDto(lecture.getId(), ApiTime.toInstant(lecture.getDateAdded()), lecture.getAttachments().stream()
                 .map(file -> new FileDto(file.getId(), file.getOriginalFileName()))
                 .toList());
     }
 
     private static CourseDto.TestDto toDto(Test test) {
         return new CourseDto.TestDto(test.getId(), test.getIsMandatory(), test.getTimeLimitMinutes(), test.getMaxAttempts(),
-                test.getDeadline());
+                ApiTime.toInstant(test.getDeadline()));
     }
 
     private static CourseDto.LabDto toDto(LabWork lab, boolean student, LabSubmission submission) {
-        return new CourseDto.LabDto(lab.getId(), lab.getIsMandatory(), lab.getMaxScore(), lab.getDeadline(),
+        return new CourseDto.LabDto(lab.getId(), lab.getIsMandatory(), lab.getMaxScore(), ApiTime.toInstant(lab.getDeadline()),
                 student ? toState(submission) : null, submission == null ? null : submission.getScore());
     }
 
