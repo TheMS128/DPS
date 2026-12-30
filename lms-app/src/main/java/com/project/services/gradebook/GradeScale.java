@@ -2,6 +2,8 @@ package com.project.services.gradebook;
 
 import com.project.models.enums.AssessmentType;
 
+import java.util.List;
+
 /**
  * Шкала итоговых оценок: перевод баллов в оценку и проходной балл.
  */
@@ -15,6 +17,11 @@ public final class GradeScale {
     private static final float PASS_SCORE = 60;
     private static final float GOOD_SCORE = 72;
     private static final float EXCELLENT_SCORE = 90;
+
+    /**
+     * Верхние границы интервалов шкалы. Каждая граница входит в свой интервал.
+     */
+    static final List<Integer> RANGE_ENDS = List.of((int) PASS_SCORE, (int) GOOD_SCORE, (int) EXCELLENT_SCORE, (int) MAX_SCORE);
 
     private GradeScale() {
     }
