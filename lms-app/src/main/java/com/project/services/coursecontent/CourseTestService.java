@@ -107,7 +107,7 @@ public class CourseTestService {
      * @throws NoSuchElementException если предмет не найден.
      */
     @Transactional
-    public void createTest(TestDto dto) {
+    public Long createTest(TestDto dto) {
         log.debug("Initializing test creation for subject ID: {}", dto.getSubjectId());
         Test test = Test.builder()
                 .title(dto.getTitle())
@@ -123,6 +123,7 @@ public class CourseTestService {
         sectionService.placeItem(test.getSubject(), dto.getSectionId(), CourseItemType.TEST, test.getId());
         log.info("New test '{}' created and hidden for subject ID: {}. Mandatory status: {}",
                 dto.getTitle(), dto.getSubjectId(), test.getIsMandatory());
+        return test.getId();
     }
 
     /**
@@ -300,7 +301,7 @@ public class CourseTestService {
      * @param deadline  установленный дедлайн.
      * @return список ошибок валидации (если есть).
      */
-    private List<String> checkTestPublishingRules(List<Question> questions, LocalDateTime deadline) {
+    List<String> checkTestPublishingRules(List<Question> questions, LocalDateTime deadline) {
         List<String> errors = new ArrayList<>();
 
         if (questions.isEmpty()) {

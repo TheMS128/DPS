@@ -37,8 +37,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CourseSectionService {
 
-    private static final int MAX_TITLE_LENGTH = 255;
-
     private final CourseSectionRepository sectionRepository;
     private final CourseItemRepository itemRepository;
     private final SubjectRepository subjectRepository;
@@ -106,7 +104,7 @@ public class CourseSectionService {
      */
     @Transactional
     public void createSection(Long subjectId, String title) {
-        append(subjectRepository.findById(subjectId).orElseThrow(), checkTitle(title));
+        append(subjectRepository.findById(subjectId).orElseThrow(), MaterialTitle.check(title, "раздела"));
         log.info("Section created in subject ID: {}", subjectId);
     }
 
@@ -117,7 +115,7 @@ public class CourseSectionService {
      */
     @Transactional
     public void renameSection(Long sectionId, String title) {
-        section(sectionId).setTitle(checkTitle(title));
+        section(sectionId).setTitle(MaterialTitle.check(title, "раздела"));
     }
 
     @Transactional
@@ -258,17 +256,6 @@ public class CourseSectionService {
     private int endOf(CourseSection section) {
         List<CourseItem> items = itemRepository.findBySectionIdOrderByPositionAscIdAsc(section.getId());
         return items.isEmpty() ? 0 : items.getLast().getPosition() + 1;
-    }
-
-    private static String checkTitle(String title) {
-        String result = title == null ? "" : title.strip();
-        if (result.isEmpty()) {
-            throw new IllegalArgumentException("Введите название раздела.");
-        }
-        if (result.length() > MAX_TITLE_LENGTH) {
-            throw new IllegalArgumentException("Название раздела должно быть не длиннее " + MAX_TITLE_LENGTH + " символов.");
-        }
-        return result;
     }
 
     private static <T> List<T> swap(List<T> ordered, T element, boolean up) {

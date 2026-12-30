@@ -108,4 +108,9 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, Long> 
               and a.isCompleted = true and a.score is not null
             group by a.student.id, a.test.id""")
     List<ItemScore> findBestScores(@Param("subjectId") Long subjectId, @Param("studentIds") Collection<String> studentIds);
+
+    /**
+     * Начинал ли кто-нибудь этот тест. Незавершённые попытки тоже учитываются.
+     */
+    boolean existsByTestId(Long testId);
 }

@@ -489,6 +489,86 @@
         "tags" : [ "lecture-api-controller" ]
       }
     },
+    "/api/questions/{id}" : {
+      "delete" : {
+        "operationId" : "deleteQuestion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "test-editor-api-controller" ]
+      },
+      "get" : {
+        "operationId" : "getQuestion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionEditDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "test-editor-api-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateQuestion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuestionFormDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionEditDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "test-editor-api-controller" ]
+      }
+    },
     "/api/session" : {
       "get" : {
         "operationId" : "getSession",
@@ -746,7 +826,62 @@
         "tags" : [ "subject-access-api-controller" ]
       }
     },
+    "/api/subjects/{id}/tests" : {
+      "post" : {
+        "operationId" : "createTest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TestFormDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestSettingsDto"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "test-editor-api-controller" ]
+      }
+    },
     "/api/tests/{id}" : {
+      "delete" : {
+        "operationId" : "deleteTest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "test-editor-api-controller" ]
+      },
       "get" : {
         "operationId" : "getTest",
         "parameters" : [ {
@@ -825,6 +960,105 @@
           }
         },
         "tags" : [ "test-api-controller" ]
+      }
+    },
+    "/api/tests/{id}/questions" : {
+      "post" : {
+        "operationId" : "createQuestion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuestionFormDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionEditDto"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "test-editor-api-controller" ]
+      }
+    },
+    "/api/tests/{id}/settings" : {
+      "get" : {
+        "operationId" : "getSettings",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestSettingsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "test-editor-api-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateSettings",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TestFormDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestSettingsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "test-editor-api-controller" ]
       }
     }
   },
@@ -1482,6 +1716,18 @@
         },
         "required" : [ "id", "text" ]
       },
+      "OptionFormDto" : {
+        "type" : "object",
+        "properties" : {
+          "correct" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : [ "null", "string" ]
+          }
+        },
+        "required" : [ "correct", "text" ]
+      },
       "Origin" : {
         "type" : "object",
         "properties" : {
@@ -1509,6 +1755,18 @@
         },
         "required" : [ "inputTokens", "model", "modelDigest", "outputTokens", "rulesVersion", "seconds" ]
       },
+      "PairFormDto" : {
+        "type" : "object",
+        "properties" : {
+          "left" : {
+            "type" : [ "null", "string" ]
+          },
+          "right" : {
+            "type" : [ "null", "string" ]
+          }
+        },
+        "required" : [ "left", "right" ]
+      },
       "PublicationDto" : {
         "type" : "object",
         "properties" : {
@@ -1517,6 +1775,103 @@
           }
         },
         "required" : [ "published" ]
+      },
+      "QuestionEditDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "question" : {
+            "$ref" : "#/components/schemas/QuestionFormDto"
+          },
+          "testId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "id", "question", "testId" ]
+      },
+      "QuestionFormDto" : {
+        "type" : "object",
+        "properties" : {
+          "acceptedAnswers" : {
+            "type" : [ "null", "string" ]
+          },
+          "caseSensitive" : {
+            "type" : "boolean"
+          },
+          "correctAnswer" : {
+            "type" : "boolean"
+          },
+          "forgiveTypos" : {
+            "type" : "boolean"
+          },
+          "gapText" : {
+            "type" : [ "null", "string" ]
+          },
+          "numericTolerance" : {
+            "type" : [ "null", "string" ]
+          },
+          "numericValue" : {
+            "type" : [ "null", "string" ]
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OptionFormDto"
+            }
+          },
+          "orderedItems" : {
+            "type" : [ "null", "string" ]
+          },
+          "pairs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PairFormDto"
+            }
+          },
+          "partialCredit" : {
+            "type" : "boolean"
+          },
+          "points" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "referenceAnswer" : {
+            "type" : [ "null", "string" ]
+          },
+          "text" : {
+            "type" : [ "null", "string" ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "SINGLE", "MULTIPLE", "TRUE_FALSE", "SHORT_ANSWER", "NUMERIC", "MATCHING", "ORDERING", "GAP_FILL", "OPEN" ]
+          }
+        },
+        "required" : [ "acceptedAnswers", "caseSensitive", "correctAnswer", "forgiveTypos", "gapText", "numericTolerance", "numericValue", "options", "orderedItems", "pairs", "partialCredit", "points", "referenceAnswer", "text", "type" ]
+      },
+      "QuestionSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "points" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "SINGLE", "MULTIPLE", "TRUE_FALSE", "SHORT_ANSWER", "NUMERIC", "MATCHING", "ORDERING", "GAP_FILL", "OPEN" ]
+          }
+        },
+        "required" : [ "id", "points", "text", "type" ]
       },
       "Remark" : {
         "type" : "object",
@@ -1920,6 +2275,37 @@
         },
         "required" : [ "deadline", "id", "mandatory", "maxAttempts", "timeLimitMinutes" ]
       },
+      "TestFormDto" : {
+        "type" : "object",
+        "properties" : {
+          "deadline" : {
+            "type" : [ "null", "string" ],
+            "format" : "date-time"
+          },
+          "mandatory" : {
+            "type" : "boolean"
+          },
+          "maxAttempts" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "published" : {
+            "type" : "boolean"
+          },
+          "sectionId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "timeLimitMinutes" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : [ "null", "string" ]
+          }
+        },
+        "required" : [ "deadline", "mandatory", "maxAttempts", "published", "sectionId", "timeLimitMinutes", "title" ]
+      },
       "TestPageDto" : {
         "type" : "object",
         "properties" : {
@@ -1993,6 +2379,57 @@
           }
         },
         "required" : [ "maxScore", "scores", "testId", "title" ]
+      },
+      "TestSettingsDto" : {
+        "type" : "object",
+        "properties" : {
+          "deadline" : {
+            "type" : [ "null", "string" ],
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "mandatory" : {
+            "type" : "boolean"
+          },
+          "maxAttempts" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "problems" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "published" : {
+            "type" : "boolean"
+          },
+          "questions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuestionSummaryDto"
+            }
+          },
+          "sectionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "subjectId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "timeLimitMinutes" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "deadline", "id", "mandatory", "maxAttempts", "problems", "published", "questions", "sectionId", "subjectId", "timeLimitMinutes", "title" ]
       },
       "TokenDto" : {
         "type" : "object",

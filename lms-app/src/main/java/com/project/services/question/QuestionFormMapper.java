@@ -3,6 +3,7 @@ package com.project.services.question;
 import com.project.dto.api.AnswerDto;
 import com.project.dto.api.AttemptQuestionDto;
 import com.project.dto.api.OptionDto;
+import com.project.dto.api.QuestionFormDto;
 import com.project.dto.course.tests.AnswerOptionDto;
 import com.project.dto.course.tests.MatchingPairDto;
 import com.project.dto.course.tests.QuestionDto;
@@ -64,6 +65,50 @@ public class QuestionFormMapper {
                     form.getGapText(), form.isCaseSensitive(), form.isForgiveTypos(), form.isPartialCredit());
             case OPEN -> new OpenContent(form.getReferenceAnswer());
         };
+    }
+
+    /**
+     * Переносит поля формы приложения в форму веб-версии: дальше у них общие правила.
+     */
+    public QuestionDto toWebForm(QuestionFormDto form) {
+        QuestionDto dto = new QuestionDto();
+        dto.setType(form.type());
+        dto.setText(form.text());
+        dto.setPoints(form.points());
+        dto.setAnswers(form.options().stream().map(option -> {
+            AnswerOptionDto answer = new AnswerOptionDto();
+            answer.setText(option.text());
+            answer.setCorrect(option.correct());
+            return answer;
+        }).toList());
+        dto.setCorrectAnswer(form.correctAnswer());
+        dto.setAcceptedAnswers(form.acceptedAnswers());
+        dto.setNumericValue(form.numericValue());
+        dto.setNumericTolerance(form.numericTolerance());
+        dto.setPairs(form.pairs().stream().map(pair -> toPairForm(pair.left(), pair.right())).toList());
+        dto.setOrderedItems(form.orderedItems());
+        dto.setGapText(form.gapText());
+        dto.setReferenceAnswer(form.referenceAnswer());
+        dto.setPartialCredit(form.partialCredit());
+        dto.setCaseSensitive(form.caseSensitive());
+        dto.setForgiveTypos(form.forgiveTypos());
+        return dto;
+    }
+
+    /**
+     * Обратное преобразование: заполненная форма веб-версии для приложения.
+     */
+    public QuestionFormDto toApiForm(QuestionDto dto) {
+        return new QuestionFormDto(dto.getType(), dto.getText(), dto.getPoints(),
+                dto.getAnswers().stream()
+                        .map(answer -> new QuestionFormDto.OptionFormDto(answer.getText(), answer.isCorrect()))
+                        .toList(),
+                dto.isCorrectAnswer(), dto.getAcceptedAnswers(), dto.getNumericValue(), dto.getNumericTolerance(),
+                dto.getPairs().stream()
+                        .map(pair -> new QuestionFormDto.PairFormDto(pair.getLeft(), pair.getRight()))
+                        .toList(),
+                dto.getOrderedItems(), dto.getGapText(), dto.getReferenceAnswer(),
+                dto.isPartialCredit(), dto.isCaseSensitive(), dto.isForgiveTypos());
     }
 
     /**
