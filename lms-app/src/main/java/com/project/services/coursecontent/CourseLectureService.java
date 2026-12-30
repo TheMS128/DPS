@@ -1,5 +1,8 @@
 package com.project.services.coursecontent;
 
+import com.project.dto.api.FileDto;
+import com.project.dto.api.LectureEditDto;
+import com.project.dto.api.LectureFormDto;
 import com.project.dto.course.lectures.LectureDto;
 import com.project.models.Lecture;
 import com.project.models.LectureAttachment;
@@ -20,6 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 
@@ -36,6 +40,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class CourseLectureService {
+
+    private static final int MAX_TITLE_LENGTH = 255;
 
     private final LectureRepository lectureRepository;
     private final SubjectRepository subjectRepository;
@@ -83,11 +89,12 @@ public class CourseLectureService {
      * каждый приложенный файл на диск и в БД.
      *
      * @param dto данные новой лекции из веб-формы.
+     * @return идентификатор новой лекции.
      * @throws IOException            при ошибках записи файлов на диск.
      * @throws NoSuchElementException если предмет не найден.
      */
     @Transactional
-    public void createLecture(LectureDto dto) throws IOException {
+    public Long createLecture(LectureDto dto) throws IOException {
         uploadPolicy.check(dto.getNewFiles());
         log.debug("Initializing lecture creation for subject ID: {}", dto.getSubjectId());
         Subject subject = subjectRepository.findById(dto.getSubjectId()).orElseThrow();
@@ -112,6 +119,81 @@ public class CourseLectureService {
         sectionService.placeItem(subject, dto.getSectionId(), CourseItemType.LECTURE, lecture.getId());
         log.info("New lecture '{}' created with {} files for subject ID: {}",
                 dto.getTitle(), lecture.getAttachments().size(), dto.getSubjectId());
+        return lecture.getId();
+    }
+
+    /**
+     * Лекция для формы приложения.
+     *
+     * @throws NoSuchElementException если лекция не найдена.
+     */
+    @Transactional(readOnly = true)
+    public LectureEditDto getLecture(Long lectureId) {
+        Lecture lecture = lectureRepository.findById(lectureId).orElseThrow();
+        return new LectureEditDto(lecture.getId(), lecture.getSubject().getId(),
+                sectionService.getSectionId(CourseItemType.LECTURE, lectureId),
+                lecture.getTitle(), lecture.getStatus() == ContentStatus.PUBLISHED,
+                lecture.getAttachments().stream()
+                        .map(file -> new FileDto(file.getId(), file.getOriginalFileName()))
+                        .toList());
+    }
+
+    /**
+     * Создаёт лекцию из формы приложения. В отличие от веб-формы её можно сразу опубликовать.
+     *
+     * @return идентификатор новой лекции.
+     * @throws IllegalArgumentException если название не подходит или нет файлов; сообщение можно показать пользователю.
+     */
+    @Transactional
+    public Long createLecture(Long subjectId, LectureFormDto form) throws IOException {
+        LectureDto dto = toDto(form);
+        if (dto.getNewFiles().stream().allMatch(MultipartFile::isEmpty)) {
+            throw new IllegalArgumentException("Прикрепите хотя бы один файл.");
+        }
+        dto.setSubjectId(subjectId);
+        dto.setSectionId(form.sectionId());
+        Long lectureId = createLecture(dto);
+        changeLectureStatus(lectureId, dto.getStatus());
+        return lectureId;
+    }
+
+    /**
+     * Сохраняет форму приложения целиком: поля, раздел, новые и удалённые файлы.
+     *
+     * @throws IllegalArgumentException если название не подходит; сообщение можно показать пользователю.
+     * @throws NoSuchElementException   если нет лекции, раздела или удаляемого файла.
+     */
+    @Transactional
+    public void updateLecture(Long lectureId, LectureFormDto form) throws IOException {
+        LectureDto dto = toDto(form);
+        dto.setId(lectureId);
+        List<Long> removed = form.removedFileIds() == null ? List.of() : form.removedFileIds().stream().distinct().toList();
+        // Удаление из хранилища не откатывается, поэтому сначала проверяется весь список.
+        if (!getLecture(lectureId).files().stream().map(FileDto::id).toList().containsAll(removed)) {
+            throw new NoSuchElementException("Some files do not belong to lecture ID " + lectureId);
+        }
+        if (form.sectionId() != null) {
+            sectionService.changeSection(CourseItemType.LECTURE, lectureId, form.sectionId());
+        }
+        updateLecture(dto);
+        for (Long fileId : removed) {
+            deleteLectureAttachment(fileId, lectureId);
+        }
+    }
+
+    private static LectureDto toDto(LectureFormDto form) {
+        String title = form.title() == null ? "" : form.title().strip();
+        if (title.isEmpty()) {
+            throw new IllegalArgumentException("Введите название лекции.");
+        }
+        if (title.length() > MAX_TITLE_LENGTH) {
+            throw new IllegalArgumentException("Название лекции должно быть не длиннее " + MAX_TITLE_LENGTH + " символов.");
+        }
+        LectureDto dto = new LectureDto();
+        dto.setTitle(title);
+        dto.setStatus(form.published() ? ContentStatus.PUBLISHED : ContentStatus.HIDDEN);
+        dto.setNewFiles(form.files() == null ? List.of() : form.files());
+        return dto;
     }
 
     /**

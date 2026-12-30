@@ -410,6 +410,85 @@
         "tags" : [ "lab-api-controller" ]
       }
     },
+    "/api/lectures/{id}" : {
+      "delete" : {
+        "operationId" : "deleteLecture",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "lecture-api-controller" ]
+      },
+      "get" : {
+        "operationId" : "getLecture",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LectureEditDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lecture-api-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateLecture",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LectureFormDto"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LectureEditDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lecture-api-controller" ]
+      }
+    },
     "/api/session" : {
       "get" : {
         "operationId" : "getSession",
@@ -501,6 +580,42 @@
           }
         },
         "tags" : [ "subject-api-controller" ]
+      }
+    },
+    "/api/subjects/{id}/lectures" : {
+      "post" : {
+        "operationId" : "createLecture",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LectureFormDto"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LectureEditDto"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "lecture-api-controller" ]
       }
     },
     "/api/subjects/{id}/statistics" : {
@@ -1180,6 +1295,66 @@
           }
         },
         "required" : [ "dateAdded", "files", "id" ]
+      },
+      "LectureEditDto" : {
+        "type" : "object",
+        "properties" : {
+          "files" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FileDto"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "published" : {
+            "type" : "boolean"
+          },
+          "sectionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "subjectId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "files", "id", "published", "sectionId", "subjectId", "title" ]
+      },
+      "LectureFormDto" : {
+        "type" : "object",
+        "properties" : {
+          "files" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "binary"
+            }
+          },
+          "published" : {
+            "type" : "boolean"
+          },
+          "removedFileIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "sectionId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : [ "null", "string" ]
+          }
+        },
+        "required" : [ "files", "published", "removedFileIds", "sectionId", "title" ]
       },
       "OptionDto" : {
         "type" : "object",

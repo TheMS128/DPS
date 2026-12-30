@@ -175,6 +175,24 @@ public class CourseSectionService {
     }
 
     /**
+     * Идентификатор раздела, в котором лежит лекция, тест или лабораторная.
+     */
+    @Transactional(readOnly = true)
+    public Long getSectionId(CourseItemType type, Long itemId) {
+        return itemRepository.findByTypeAndItemId(type, itemId).orElseThrow().getSection().getId();
+    }
+
+    /**
+     * Переносит лекцию, тест или лабораторную в конец другого раздела того же предмета.
+     *
+     * @throws NoSuchElementException если раздела нет или он принадлежит другому предмету
+     */
+    @Transactional
+    public void changeSection(CourseItemType type, Long itemId, Long sectionId) {
+        moveItemToSection(itemRepository.findByTypeAndItemId(type, itemId).orElseThrow().getId(), sectionId);
+    }
+
+    /**
      * Убирает удалённую лекцию, тест или лабораторную из раздела.
      */
     @Transactional
