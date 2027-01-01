@@ -5,6 +5,452 @@
     "version" : "v0"
   },
   "paths" : {
+    "/api/admin/groups" : {
+      "get" : {
+        "operationId" : "getGroups",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GroupCardDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-api-controller" ]
+      },
+      "post" : {
+        "operationId" : "createGroup",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GroupFormDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GroupDetailsDto"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "admin-api-controller" ]
+      }
+    },
+    "/api/admin/groups/{id}" : {
+      "delete" : {
+        "operationId" : "deleteGroup",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "admin-api-controller" ]
+      },
+      "get" : {
+        "operationId" : "getGroup",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GroupDetailsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-api-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateGroup",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GroupFormDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GroupDetailsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-api-controller" ]
+      }
+    },
+    "/api/admin/subjects" : {
+      "get" : {
+        "operationId" : "getSubjectRecords",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SubjectRecordDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-api-controller" ]
+      },
+      "post" : {
+        "operationId" : "createSubject",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SubjectFormDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubjectRecordDto"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "admin-api-controller" ]
+      }
+    },
+    "/api/admin/subjects/{id}" : {
+      "delete" : {
+        "operationId" : "deleteSubject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "admin-api-controller" ]
+      },
+      "get" : {
+        "operationId" : "getSubject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubjectRecordDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-api-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateSubject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SubjectFormDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubjectRecordDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-api-controller" ]
+      }
+    },
+    "/api/admin/users" : {
+      "get" : {
+        "operationId" : "getUsers",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "role",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "ROLE_STUDENT", "ROLE_TEACHER", "ROLE_DEANERY", "ROLE_ADMIN" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AccountDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-api-controller" ]
+      },
+      "post" : {
+        "operationId" : "createUser",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AccountFormDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountDto"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "admin-api-controller" ]
+      }
+    },
+    "/api/admin/users/{id}" : {
+      "delete" : {
+        "operationId" : "deleteUser",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "admin-api-controller" ]
+      },
+      "get" : {
+        "operationId" : "getUser",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-api-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateUser",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AccountFormDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-api-controller" ]
+      }
+    },
+    "/api/admin/users/{id}/blocked" : {
+      "put" : {
+        "operationId" : "setUserBlocked",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BlockingDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-api-controller" ]
+      }
+    },
     "/api/attempts/{id}/answers" : {
       "patch" : {
         "operationId" : "saveAnswers",
@@ -1387,6 +1833,90 @@
   },
   "components" : {
     "schemas" : {
+      "AccountDto" : {
+        "type" : "object",
+        "properties" : {
+          "blocked" : {
+            "type" : "boolean"
+          },
+          "description" : {
+            "type" : [ "null", "string" ]
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "groupId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "groupName" : {
+            "type" : [ "null", "string" ]
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "ROLE_STUDENT", "ROLE_TEACHER", "ROLE_DEANERY", "ROLE_ADMIN" ]
+          },
+          "subjects" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AccountSubjectDto"
+            }
+          }
+        },
+        "required" : [ "blocked", "description", "email", "fullName", "groupId", "groupName", "id", "role", "subjects" ]
+      },
+      "AccountFormDto" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : [ "null", "string" ]
+          },
+          "email" : {
+            "type" : [ "null", "string" ]
+          },
+          "fullName" : {
+            "type" : [ "null", "string" ]
+          },
+          "groupId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "password" : {
+            "type" : [ "null", "string" ]
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "ROLE_STUDENT", "ROLE_TEACHER", "ROLE_DEANERY", "ROLE_ADMIN" ]
+          },
+          "subjectIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        },
+        "required" : [ "description", "email", "fullName", "groupId", "password", "role", "subjectIds" ]
+      },
+      "AccountSubjectDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "title" ]
+      },
       "Alert" : {
         "type" : "object",
         "properties" : {
@@ -1441,6 +1971,31 @@
           }
         },
         "required" : [ "answers" ]
+      },
+      "AssignedGroupDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "AssignedTeacherDto" : {
+        "type" : "object",
+        "properties" : {
+          "fullName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fullName", "id" ]
       },
       "AttemptDto" : {
         "type" : "object",
@@ -1539,6 +2094,15 @@
           }
         },
         "required" : [ "finishedAt", "id", "score", "subjectId", "testId", "testTitle" ]
+      },
+      "BlockingDto" : {
+        "type" : "object",
+        "properties" : {
+          "blocked" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "blocked" ]
       },
       "CompletionDto" : {
         "type" : "object",
@@ -1773,6 +2337,72 @@
           }
         },
         "required" : [ "calculatedScore", "comment", "grade", "groupName", "manualScore", "missingWorks", "passing", "signed", "studentId", "studentName" ]
+      },
+      "GroupCardDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "studentCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "name", "studentCount" ]
+      },
+      "GroupDetailsDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "students" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GroupMemberDto"
+            }
+          }
+        },
+        "required" : [ "id", "name", "students" ]
+      },
+      "GroupFormDto" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "null", "string" ]
+          },
+          "studentIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "name", "studentIds" ]
+      },
+      "GroupMemberDto" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "fullName", "id" ]
       },
       "GroupSelectionDto" : {
         "type" : "object",
@@ -2791,6 +3421,39 @@
         },
         "required" : [ "assessmentType", "description", "grade", "groupCount", "id", "lectureCount", "published", "subjectType", "testCount", "title" ]
       },
+      "SubjectFormDto" : {
+        "type" : "object",
+        "properties" : {
+          "assessmentType" : {
+            "type" : "string",
+            "enum" : [ "CREDIT", "DIFF_CREDIT", "EXAM" ]
+          },
+          "description" : {
+            "type" : [ "null", "string" ]
+          },
+          "groupIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "subjectType" : {
+            "type" : "string",
+            "enum" : [ "STANDARD", "COURSE_PROJECT", "PRACTICE", "DIPLOMA" ]
+          },
+          "teacherIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "title" : {
+            "type" : [ "null", "string" ]
+          }
+        },
+        "required" : [ "assessmentType", "description", "groupIds", "subjectType", "teacherIds", "title" ]
+      },
       "SubjectGroupDto" : {
         "type" : "object",
         "properties" : {
@@ -2806,6 +3469,45 @@
           }
         },
         "required" : [ "enrolled", "id", "name" ]
+      },
+      "SubjectRecordDto" : {
+        "type" : "object",
+        "properties" : {
+          "assessmentType" : {
+            "type" : "string",
+            "enum" : [ "CREDIT", "DIFF_CREDIT", "EXAM" ]
+          },
+          "description" : {
+            "type" : [ "null", "string" ]
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AssignedGroupDto"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "published" : {
+            "type" : "boolean"
+          },
+          "subjectType" : {
+            "type" : "string",
+            "enum" : [ "STANDARD", "COURSE_PROJECT", "PRACTICE", "DIPLOMA" ]
+          },
+          "teachers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AssignedTeacherDto"
+            }
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "assessmentType", "description", "groups", "id", "published", "subjectType", "teachers", "title" ]
       },
       "SubjectStatisticsDto" : {
         "type" : "object",

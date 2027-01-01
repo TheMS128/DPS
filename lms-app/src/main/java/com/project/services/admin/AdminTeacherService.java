@@ -70,9 +70,10 @@ public class AdminTeacherService {
      * Затем вызывает внутренний метод для синхронизации связей Many-to-Many с предметами.
      *
      * @param dto данные регистрационной формы нового преподавателя.
+     * @return идентификатор созданной записи.
      */
     @Transactional
-    public void createTeacher(CreateTeacherDto dto) {
+    public String createTeacher(CreateTeacherDto dto) {
         log.info("Creating new teacher account with email: {}", dto.getEmail());
         User teacher = User.builder()
                 .email(dto.getEmail())
@@ -85,6 +86,7 @@ public class AdminTeacherService {
         userRepository.save(teacher);
         updateTeacherSubjectsInternal(teacher, dto.getSelectedSubjectIds());
         log.info("Teacher successfully created with UUID: {}", teacher.getId());
+        return teacher.getId();
     }
 
     /**

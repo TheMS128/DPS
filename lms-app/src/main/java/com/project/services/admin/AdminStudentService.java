@@ -63,9 +63,10 @@ public class AdminStudentService {
      * автоматически устанавливает двунаправленную связь.
      *
      * @param dto данные для регистрации нового студента.
+     * @return идентификатор созданной записи.
      */
     @Transactional
-    public void createStudent(CreateStudentDto dto) {
+    public String createStudent(CreateStudentDto dto) {
         log.info("Registering new student with email: {}", dto.getEmail());
         User student = User.builder()
                 .email(dto.getEmail())
@@ -84,6 +85,7 @@ public class AdminStudentService {
 
         userRepository.save(student);
         log.info("Student successfully created with UUID: {}", student.getId());
+        return student.getId();
     }
 
     /**
