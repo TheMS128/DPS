@@ -130,9 +130,10 @@ public class AdminSubjectService {
      * вызывает внутренний метод для связывания курса с преподавателями и группами.
      *
      * @param dto данные из формы создания предмета.
+     * @return идентификатор созданного предмета.
      */
     @Transactional
-    public void createSubject(CreateSubjectDto dto) {
+    public Long createSubject(CreateSubjectDto dto) {
         log.info("Creating new subject with title: '{}', Type: {}, Assessment: {}",
                 dto.getTitle(), dto.getSubjectType(), dto.getAssessmentType());
 
@@ -150,6 +151,7 @@ public class AdminSubjectService {
         subjectRepository.save(subject);
         sectionService.createDefaultSections(subject);
         log.info("Subject successfully created with ID: {}", subject.getId());
+        return subject.getId();
     }
 
     /**

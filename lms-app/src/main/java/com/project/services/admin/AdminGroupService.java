@@ -145,13 +145,15 @@ public class AdminGroupService {
      * переданных ID студентов внутреннему методу обработки связей.
      *
      * @param dto данные для создания группы и список участников.
+     * @return идентификатор созданной группы.
      */
     @Transactional
-    public void createGroup(CreateGroupDto dto) {
+    public Long createGroup(CreateGroupDto dto) {
         log.info("Creating new group with name: '{}'", dto.getGroupName());
         Group group = groupRepository.save(Group.builder().groupName(dto.getGroupName()).build());
         assignStudentsToGroup(group, dto.getSelectedStudentIds());
         log.info("Group '{}' successfully created with ID: {}", group.getGroupName(), group.getId());
+        return group.getId();
     }
 
     /**

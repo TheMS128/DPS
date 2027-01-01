@@ -37,9 +37,10 @@ public class AdminDeaneryService {
      * которая дает доступ к модулям отчетов и ведомостей всех предметов.
      *
      * @param dto данные регистрационной формы сотрудника деканата.
+     * @return идентификатор созданной записи.
      */
     @Transactional
-    public void createDeanery(CreateDeaneryDto dto) {
+    public String createDeanery(CreateDeaneryDto dto) {
         log.info("Creating new deanery staff account with email: {}", dto.getEmail());
         User deanery = User.builder()
                 .fullName(dto.getFullName())
@@ -51,6 +52,7 @@ public class AdminDeaneryService {
 
         userRepository.save(deanery);
         log.info("Deanery staff account successfully created with UUID: {}", deanery.getId());
+        return deanery.getId();
     }
 
     /**
