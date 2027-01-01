@@ -27,7 +27,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.stream.Collectors;
 
 /**
  * Сервис для генерации аналитических отчетов и выгрузки их в формате XLSX (Excel).
@@ -117,9 +119,7 @@ public class ReportService {
     public byte[] generateStudentPerformanceExcel(String exportType, Long groupId, List<String> studentIds) {
         log.debug("Initiating student performance Excel export. Type: {}, Group ID: {}", exportType, groupId);
 
-        List<User> students = userRepository.findAll().stream()
-                .filter(u -> u.getRole() == Role.ROLE_STUDENT)
-                .toList();
+        List<User> students = userRepository.findByRoleOrderByFullNameAsc(Role.ROLE_STUDENT);
 
         if ("GROUP".equals(exportType) && groupId != null) {
             students = students.stream()
@@ -133,15 +133,16 @@ public class ReportService {
             log.debug("Filtered students by explicit ID list. Remaining: {}", students.size());
         }
 
+        Map<String, List<SubjectGrade>> signedGrades = subjectGradeRepository.findAllByIsSignedTrue().stream()
+                .collect(Collectors.groupingBy(grade -> grade.getStudent().getId()));
+
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("Успеваемость");
             createHeaderRow(sheet, "ФИО Студента", "Email", "Группа", "Утвержденных оценок", "Средний балл");
 
             int rowIdx = 1;
             for (User student : students) {
-                List<SubjectGrade> grades = subjectGradeRepository.findAll().stream()
-                        .filter(g -> g.getStudent().getId().equals(student.getId()) && g.getIsSigned())
-                        .toList();
+                List<SubjectGrade> grades = signedGrades.getOrDefault(student.getId(), List.of());
 
                 double avgScore = grades.stream()
                         .mapToDouble(g -> g.getManualScore() != null ? g.getManualScore() : g.getCalculatedScore())
@@ -182,9 +183,7 @@ public class ReportService {
     public byte[] generateTeacherActivityExcel(String exportType, List<String> teacherIds) {
         log.debug("Initiating teacher activity Excel export. Type: {}", exportType);
 
-        List<User> teachers = userRepository.findAll().stream()
-                .filter(u -> u.getRole() == Role.ROLE_TEACHER)
-                .toList();
+        List<User> teachers = userRepository.findByRoleOrderByFullNameAsc(Role.ROLE_TEACHER);
 
         if ("SELECTED".equals(exportType) && teacherIds != null && !teacherIds.isEmpty()) {
             teachers = teachers.stream()
@@ -193,21 +192,21 @@ public class ReportService {
             log.debug("Filtered teachers by explicit ID list. Remaining: {}", teachers.size());
         }
 
+        Map<String, Long> signedGrades = subjectGradeRepository.findAllByIsSignedTrue().stream()
+                .filter(grade -> grade.getSignedByTeacher() != null)
+                .collect(Collectors.groupingBy(grade -> grade.getSignedByTeacher().getId(), Collectors.counting()));
+
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("Активность");
             createHeaderRow(sheet, "ФИО Преподавателя", "Email", "Кол-во предметов", "Утверждено ведомостей");
 
             int rowIdx = 1;
             for (User teacher : teachers) {
-                long signedGradesCount = subjectGradeRepository.findAll().stream()
-                        .filter(g -> g.getIsSigned() && teacher.equals(g.getSignedByTeacher()))
-                        .count();
-
                 Row row = sheet.createRow(rowIdx++);
                 row.createCell(0).setCellValue(teacher.getFullName());
                 row.createCell(1).setCellValue(teacher.getEmail());
                 row.createCell(2).setCellValue(teacher.getAssignedSubjects().size());
-                row.createCell(3).setCellValue(signedGradesCount);
+                row.createCell(3).setCellValue(signedGrades.getOrDefault(teacher.getId(), 0L));
             }
 
             autoSizeColumns(sheet, 4);

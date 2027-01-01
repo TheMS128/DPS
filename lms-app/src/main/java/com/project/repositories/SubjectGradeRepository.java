@@ -40,4 +40,9 @@ public interface SubjectGradeRepository extends JpaRepository<SubjectGrade, Long
      */
     @EntityGraph(attributePaths = {"student", "student.group", "signedByTeacher"})
     List<SubjectGrade> findAllBySubjectId(Long subjectId);
+
+    /**
+     * Все утверждённые оценки, для сводных отчётов.
+     */
+    List<SubjectGrade> findAllByIsSignedTrue();
 }
