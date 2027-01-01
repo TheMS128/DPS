@@ -2,8 +2,12 @@ package com.project.services.coursecontent;
 
 import com.project.dto.api.ApiTime;
 import com.project.dto.api.TestFormDto;
+import com.project.dto.api.TestResultsDto;
+import com.project.dto.api.TestResultsDto.StudentTestResultDto;
 import com.project.dto.api.TestSettingsDto;
+import com.project.dto.course.tests.StudentResultDto;
 import com.project.dto.course.tests.TestDto;
+import com.project.dto.course.tests.TestStatsDto;
 import com.project.models.Test;
 import com.project.models.enums.ContentStatus;
 import com.project.models.enums.CourseItemType;
@@ -14,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -48,6 +53,23 @@ public class TestEditorService {
                         .map(question -> new TestSettingsDto.QuestionSummaryDto(
                                 question.getId(), question.getType(), question.getText(), question.getPoints()))
                         .toList());
+    }
+
+    /**
+     * Лучший балл, число попыток и время последней попытки каждого студента, завершавшего тест.
+     *
+     * @throws NoSuchElementException если теста нет
+     */
+    @Transactional(readOnly = true)
+    public TestResultsDto getResults(Long testId) {
+        TestStatsDto stats = testService.getTestStats(testId);
+        return new TestResultsDto(testId, stats.getSubjectId(), stats.getTestTitle(), stats.getResults().stream()
+                .sorted(Comparator.comparing(StudentResultDto::getBestScore).reversed()
+                        .thenComparing(StudentResultDto::getStudentName))
+                .map(result -> new StudentTestResultDto(result.getStudentId(), result.getStudentName(),
+                        result.getGroupName(), result.getBestScore(), result.getAttemptsCount(),
+                        ApiTime.toInstant(result.getLastAttemptDate())))
+                .toList());
     }
 
     /**
