@@ -7,9 +7,6 @@ import com.project.repositories.UserRepository;
 import com.project.services.report.ReportService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -19,8 +16,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -83,7 +78,7 @@ public class ReportsController {
         log.info("Initiated student performance export. Type: {}, GroupID: {}", exportType, groupId);
 
         byte[] data = reportService.generateStudentPerformanceExcel(exportType, groupId, studentIds);
-        return buildExcelResponse(data, "Успеваемость_Студентов_" + LocalDate.now() + ".xlsx");
+        return ExcelFile.respond(data, "Успеваемость_Студентов_" + LocalDate.now() + ".xlsx");
     }
 
     /**
@@ -102,22 +97,6 @@ public class ReportsController {
         log.info("Initiated teacher activity export. Type: {}", exportType);
 
         byte[] data = reportService.generateTeacherActivityExcel(exportType, teacherIds);
-        return buildExcelResponse(data, "Активность_Преподавателей_" + LocalDate.now() + ".xlsx");
-    }
-
-    /**
-     * Вспомогательный метод для формирования HTTP-ответа с файлом.
-     * <p>
-     *
-     * @param data     бинарные данные файла.
-     * @param filename имя файла для скачивания клиентом.
-     * @return сконфигурированный объект ResponseEntity.
-     */
-    private ResponseEntity<byte[]> buildExcelResponse(byte[] data, String filename) {
-        String encodedFilename = URLEncoder.encode(filename, StandardCharsets.UTF_8).replace("+", "%20");
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
-        headers.set(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + encodedFilename);
-        return new ResponseEntity<>(data, headers, HttpStatus.OK);
+        return ExcelFile.respond(data, "Активность_Преподавателей_" + LocalDate.now() + ".xlsx");
     }
 }

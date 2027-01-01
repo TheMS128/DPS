@@ -648,6 +648,82 @@
         "tags" : [ "test-editor-api-controller" ]
       }
     },
+    "/api/reports/options" : {
+      "get" : {
+        "operationId" : "getOptions",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportOptionsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-api-controller" ]
+      }
+    },
+    "/api/reports/students" : {
+      "post" : {
+        "operationId" : "exportStudents",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StudentReportDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-api-controller" ]
+      }
+    },
+    "/api/reports/teachers" : {
+      "post" : {
+        "operationId" : "exportTeachers",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TeacherReportDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-api-controller" ]
+      }
+    },
     "/api/session" : {
       "get" : {
         "operationId" : "getSession",
@@ -2313,6 +2389,61 @@
         },
         "required" : [ "consequence", "description", "place", "quote", "severity" ]
       },
+      "ReportGroupDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "ReportOptionsDto" : {
+        "type" : "object",
+        "properties" : {
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReportGroupDto"
+            }
+          },
+          "students" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReportPersonDto"
+            }
+          },
+          "teachers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReportPersonDto"
+            }
+          }
+        },
+        "required" : [ "groups", "students", "teachers" ]
+      },
+      "ReportPersonDto" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "group" : {
+            "type" : [ "null", "string" ]
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "group", "id", "name" ]
+      },
       "RequirementCheck" : {
         "type" : "object",
         "properties" : {
@@ -2501,6 +2632,22 @@
           }
         },
         "required" : [ "finalGrade", "missingWorks", "score" ]
+      },
+      "StudentReportDto" : {
+        "type" : "object",
+        "properties" : {
+          "groupId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "studentIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "groupId", "studentIds" ]
       },
       "StudentStatisticsDto" : {
         "type" : "object",
@@ -2694,6 +2841,18 @@
           }
         },
         "required" : [ "failingPercent", "failingStudents", "ranges", "students", "subjectId", "subjectTitle", "uncheckedLabs" ]
+      },
+      "TeacherReportDto" : {
+        "type" : "object",
+        "properties" : {
+          "teacherIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "teacherIds" ]
       },
       "TestDto" : {
         "type" : "object",
