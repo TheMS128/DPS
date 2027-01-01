@@ -1,5 +1,7 @@
 package com.project.services.gradebook;
 
+import com.project.dto.api.GradebookDto;
+import com.project.dto.api.GradebookDto.GradebookEntryDto;
 import com.project.dto.subjects.AdjustGradeDto;
 import com.project.dto.subjects.GradebookRowDto;
 import com.project.dto.subjects.StudentGradeDto;
@@ -17,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -104,6 +107,24 @@ public class GradebookService {
 
         log.debug("Gradebook generated successfully with {} rows for subject ID: {}", rows.size(), subjectId);
         return rows;
+    }
+
+    /**
+     * Та же ведомость для приложения.
+     *
+     * @throws NoSuchElementException если предмета нет.
+     */
+    @Transactional(readOnly = true)
+    public GradebookDto getGradebook(Long subjectId) {
+        Subject subject = subjectRepository.findById(subjectId).orElseThrow();
+        return new GradebookDto(subjectId, subject.getTitle(), subject.getAssessmentType(),
+                getGradebookRows(subjectId).stream()
+                        .sorted(Comparator.comparing(GradebookRowDto::getGroupName)
+                                .thenComparing(GradebookRowDto::getStudentName))
+                        .map(row -> new GradebookEntryDto(row.getStudentId(), row.getStudentName(), row.getGroupName(),
+                                row.getCalculatedScore(), row.getManualScore(), row.getTeacherComment(),
+                                row.getFinalGradeText(), row.isPassing(), row.getMissingWorks(), row.getIsSigned()))
+                        .toList());
     }
 
     /**

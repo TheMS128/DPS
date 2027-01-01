@@ -3,6 +3,7 @@ package com.project.controllers.api;
 import com.project.dto.api.QuestionEditDto;
 import com.project.dto.api.QuestionFormDto;
 import com.project.dto.api.TestFormDto;
+import com.project.dto.api.TestResultsDto;
 import com.project.dto.api.TestSettingsDto;
 import com.project.services.coursecontent.CourseDashboardService;
 import com.project.services.coursecontent.CourseQuestionService;
@@ -56,6 +57,12 @@ public class TestEditorApiController {
     public TestSettingsDto getSettings(@PathVariable Long id, Authentication auth) {
         checkTest(id, auth);
         return editorService.getSettings(id);
+    }
+
+    @GetMapping("/tests/{id}/results")
+    public TestResultsDto getResults(@PathVariable Long id, Authentication auth) {
+        checkTest(id, auth);
+        return editorService.getResults(id);
     }
 
     @PutMapping("/tests/{id}/settings")

@@ -768,6 +768,111 @@
         "tags" : [ "subject-api-controller" ]
       }
     },
+    "/api/subjects/{id}/gradebook" : {
+      "get" : {
+        "operationId" : "getGradebook",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GradebookDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "gradebook-api-controller" ]
+      }
+    },
+    "/api/subjects/{id}/gradebook/{studentId}/score" : {
+      "put" : {
+        "operationId" : "adjustGrade",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "studentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GradeAdjustmentDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GradebookDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "gradebook-api-controller" ]
+      }
+    },
+    "/api/subjects/{id}/gradebook/{studentId}/signature" : {
+      "post" : {
+        "operationId" : "signGrade",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "studentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GradebookDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "gradebook-api-controller" ]
+      }
+    },
     "/api/subjects/{id}/groups" : {
       "put" : {
         "operationId" : "setGroups",
@@ -1109,6 +1214,33 @@
               }
             },
             "description" : "Created"
+          }
+        },
+        "tags" : [ "test-editor-api-controller" ]
+      }
+    },
+    "/api/tests/{id}/results" : {
+      "get" : {
+        "operationId" : "getResults",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestResultsDto"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "test-editor-api-controller" ]
@@ -1473,6 +1605,19 @@
         },
         "required" : [ "id", "name" ]
       },
+      "GradeAdjustmentDto" : {
+        "type" : "object",
+        "properties" : {
+          "comment" : {
+            "type" : [ "null", "string" ]
+          },
+          "score" : {
+            "type" : [ "null", "number" ],
+            "format" : "float"
+          }
+        },
+        "required" : [ "comment", "score" ]
+      },
       "GradeDto" : {
         "type" : "object",
         "properties" : {
@@ -1488,6 +1633,70 @@
           }
         },
         "required" : [ "comment", "fromDraft", "score" ]
+      },
+      "GradebookDto" : {
+        "type" : "object",
+        "properties" : {
+          "assessmentType" : {
+            "type" : "string",
+            "enum" : [ "CREDIT", "DIFF_CREDIT", "EXAM" ]
+          },
+          "students" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GradebookEntryDto"
+            }
+          },
+          "subjectId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "subjectTitle" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "assessmentType", "students", "subjectId", "subjectTitle" ]
+      },
+      "GradebookEntryDto" : {
+        "type" : "object",
+        "properties" : {
+          "calculatedScore" : {
+            "type" : "number",
+            "format" : "float"
+          },
+          "comment" : {
+            "type" : [ "null", "string" ]
+          },
+          "grade" : {
+            "type" : "string"
+          },
+          "groupName" : {
+            "type" : "string"
+          },
+          "manualScore" : {
+            "type" : [ "null", "number" ],
+            "format" : "float"
+          },
+          "missingWorks" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "passing" : {
+            "type" : "boolean"
+          },
+          "signed" : {
+            "type" : "boolean"
+          },
+          "studentId" : {
+            "type" : "string"
+          },
+          "studentName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "calculatedScore", "comment", "grade", "groupName", "manualScore", "missingWorks", "passing", "signed", "studentId", "studentName" ]
       },
       "GroupSelectionDto" : {
         "type" : "object",
@@ -2334,6 +2543,33 @@
         },
         "required" : [ "attempts", "groupAverage", "labs", "progress", "requiredScore", "score", "subjectId", "subjectTitle", "tests" ]
       },
+      "StudentTestResultDto" : {
+        "type" : "object",
+        "properties" : {
+          "attempts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "bestScore" : {
+            "type" : "number",
+            "format" : "float"
+          },
+          "groupName" : {
+            "type" : "string"
+          },
+          "lastAttemptAt" : {
+            "type" : [ "null", "string" ],
+            "format" : "date-time"
+          },
+          "studentId" : {
+            "type" : "string"
+          },
+          "studentName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "attempts", "bestScore", "groupName", "lastAttemptAt", "studentId", "studentName" ]
+      },
       "SubjectAccessDto" : {
         "type" : "object",
         "properties" : {
@@ -2565,6 +2801,29 @@
           }
         },
         "required" : [ "attemptsUsed", "canTake", "deadline", "hasActiveAttempt", "hidden", "id", "maxAttempts", "results", "subjectId", "subjectTitle", "timeLimitMinutes", "title" ]
+      },
+      "TestResultsDto" : {
+        "type" : "object",
+        "properties" : {
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StudentTestResultDto"
+            }
+          },
+          "subjectId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "testId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "testTitle" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "results", "subjectId", "testId", "testTitle" ]
       },
       "TestScoresDto" : {
         "type" : "object",

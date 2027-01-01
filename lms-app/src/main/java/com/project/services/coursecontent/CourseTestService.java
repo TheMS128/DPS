@@ -273,6 +273,7 @@ public class CourseTestService {
                     User student = entry.getKey();
                     List<TestAttempt> attempts = entry.getValue();
                     StudentResultDto resultDto = new StudentResultDto();
+                    resultDto.setStudentId(student.getId());
                     resultDto.setStudentName(student.getFullName());
                     resultDto.setGroupName(student.getGroup() != null ? student.getGroup().getGroupName() : "Вне группы");
                     resultDto.setBestScore(attempts.stream().map(TestAttempt::getScore).max(Float::compare).orElse(0f));

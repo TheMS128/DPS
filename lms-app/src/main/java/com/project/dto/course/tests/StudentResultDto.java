@@ -16,6 +16,11 @@ import java.time.LocalDateTime;
 public class StudentResultDto {
 
     /**
+     * Идентификатор студента.
+     */
+    private String studentId;
+
+    /**
      * ФИО студента.
      */
     private String studentName;
